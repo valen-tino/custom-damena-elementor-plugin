@@ -1,0 +1,389 @@
+<?php
+namespace Damena_Elementor_Widgets;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Main Plugin Class (Singleton).
+ *
+ * Adheres to modular architecture, registering widgets, categories,
+ * shortcodes, admin settings, and scoped assets.
+ */
+final class Plugin {
+
+	/**
+	 * Single Instance reference.
+	 *
+	 * @var Plugin|null
+	 */
+	private static $instance = null;
+
+	/**
+	 * Get Instance.
+	 *
+	 * @return Plugin
+	 */
+	public static function instance() {
+		if ( is_null( self::$instance ) ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	/**
+	 * Constructor.
+	 */
+	private function __construct() {
+		$this->init_hooks();
+	}
+
+	/**
+	 * Check if a plugin feature is active.
+	 *
+	 * @param string $feature_key Feature identifier.
+	 * @param bool   $default     Default value.
+	 * @return bool
+	 */
+	public static function is_feature_enabled( $feature_key, $default = true ) {
+		require_once DAMENA_EWE_PATH . 'includes/admin/class-damena-admin-settings.php';
+		return \Damena_Elementor_Widgets\Admin\Damena_Admin_Settings::is_feature_enabled( $feature_key, $default );
+	}
+
+	/**
+	 * Initialize plugin hooks.
+	 */
+	private function init_hooks() {
+		// Internationalization
+		add_action( 'init', [ $this, 'i18n' ] );
+
+		// Load Feature Manager (Admin Options Page)
+		if ( is_admin() ) {
+			require_once DAMENA_EWE_PATH . 'includes/admin/class-damena-admin-settings.php';
+			\Damena_Elementor_Widgets\Admin\Damena_Admin_Settings::instance();
+		}
+
+		// Load Shortcodes if feature is enabled
+		if ( self::is_feature_enabled( 'shortcode_fish_source_tag' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/shortcodes/class-damena-shortcodes.php';
+			\Damena_Elementor_Widgets\Shortcodes\Damena_Shortcodes::instance();
+		}
+
+		// Load Fish Products Batch Importer if feature is enabled
+		if ( ( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) ) && self::is_feature_enabled( 'tool_fish_importer' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/importer/class-damena-fish-importer.php';
+			require_once DAMENA_EWE_PATH . 'includes/importer/class-damena-fish-importer-admin.php';
+			\Damena_Elementor_Widgets\Importer\Damena_Fish_Importer_Admin::instance();
+		}
+
+		// Load Elementor Query Manager (Related Fish Products Query IDs)
+		require_once DAMENA_EWE_PATH . 'includes/queries/class-damena-query-manager.php';
+		\Damena_Elementor_Widgets\Queries\Damena_Query_Manager::instance();
+
+		// Load URL Redirect Manager if feature is enabled
+		if ( self::is_feature_enabled( 'redirect_fish_product_archive' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/redirects/class-damena-redirect-manager.php';
+			\Damena_Elementor_Widgets\Redirects\Damena_Redirect_Manager::instance();
+		}
+
+		// Load Buyer Accounts (and its form guard) if feature is enabled
+		if ( self::is_feature_enabled( 'feature_buyer_accounts' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+			require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-buyer-accounts.php';
+			\Damena_Elementor_Widgets\Accounts\Damena_Buyer_Accounts::instance();
+		}
+
+		// Load Fish Product Template Gating if feature is enabled
+		if ( self::is_feature_enabled( 'feature_fish_template_gating' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/templates/class-damena-template-gating.php';
+			\Damena_Elementor_Widgets\Templates\Damena_Template_Gating::instance();
+		}
+
+		// Load Lottie Preloader if feature is enabled
+		if ( self::is_feature_enabled( 'feature_preloader' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/preloader/class-damena-preloader.php';
+			\Damena_Elementor_Widgets\Preloader\Damena_Preloader::instance();
+		}
+
+		// Register custom Elementor Category
+		add_action( 'elementor/elements/categories_registered', [ $this, 'register_category' ] );
+
+		// Register Widgets (Elementor 3.5+ uses elementor/widgets/register)
+		add_action( 'elementor/widgets/register', [ $this, 'register_widgets' ] );
+		// Legacy fallback
+		add_action( 'elementor/widgets/widgets_registered', [ $this, 'register_widgets_legacy' ] );
+
+		// Register Frontend Scripts & Styles
+		add_action( 'wp_enqueue_scripts', [ $this, 'register_assets' ] );
+		add_action( 'elementor/frontend/after_register_scripts', [ $this, 'register_assets' ] );
+		add_action( 'elementor/frontend/after_register_styles', [ $this, 'register_assets' ] );
+		add_action( 'elementor/frontend/after_enqueue_styles', [ $this, 'enqueue_elementor_preview_assets' ] );
+		add_action( 'elementor/preview/enqueue_styles', [ $this, 'enqueue_elementor_preview_assets' ] );
+		add_action( 'elementor/preview/enqueue_scripts', [ $this, 'enqueue_elementor_preview_assets' ] );
+		add_action( 'elementor/editor/after_enqueue_scripts', [ $this, 'enqueue_editor_assets' ] );
+	}
+
+	/**
+	 * Load Textdomain.
+	 */
+	public function i18n() {
+		load_plugin_textdomain( 'custom-damena-elementor-plugin', false, dirname( plugin_basename( DAMENA_EWE_FILE ) ) . '/languages' );
+	}
+
+	/**
+	 * Register Custom Elementor Category.
+	 *
+	 * @param \Elementor\Elements_Manager $elements_manager
+	 */
+	public function register_category( $elements_manager ) {
+		$elements_manager->add_category(
+			'damena-elements',
+			[
+				'title' => esc_html__( 'Damena Elements', 'custom-damena-elementor-plugin' ),
+				'icon'  => 'eicon-folder',
+			]
+		);
+	}
+
+	/**
+	 * Return list of widgets in this extension.
+	 * Only registers widgets whose feature toggle is enabled.
+	 *
+	 * @return array<string, string> Widget Class Name => File name inside includes/widgets/
+	 */
+	private function get_registered_widget_map() {
+		$widgets = [];
+
+		if ( self::is_feature_enabled( 'widget_process_timeline' ) ) {
+			$widgets['Damena_Process_Timeline'] = 'class-damena-process-timeline.php';
+		}
+
+		if ( self::is_feature_enabled( 'widget_fish_gallery' ) ) {
+			$widgets['Damena_Fish_Gallery'] = 'class-damena-fish-gallery.php';
+		}
+
+		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
+			$widgets['Damena_Auth_Bar'] = 'class-damena-auth-bar.php';
+		}
+
+		return $widgets;
+	}
+
+	/**
+	 * Register Widgets with Elementor 3.5+.
+	 *
+	 * @param \Elementor\Widgets_Manager $widgets_manager
+	 */
+	public function register_widgets( $widgets_manager ) {
+		foreach ( $this->get_registered_widget_map() as $class_name => $file_name ) {
+			$file_path = DAMENA_EWE_PATH . 'includes/widgets/' . $file_name;
+			if ( file_exists( $file_path ) ) {
+				require_once $file_path;
+				$full_class = __NAMESPACE__ . '\\Widgets\\' . $class_name;
+				if ( class_exists( $full_class ) ) {
+					$widgets_manager->register( new $full_class() );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Legacy Widget Registration fallback (Elementor < 3.5).
+	 *
+	 * @param \Elementor\Widgets_Manager $widgets_manager
+	 */
+	public function register_widgets_legacy( $widgets_manager ) {
+		if ( did_action( 'elementor/widgets/register' ) ) {
+			return; // Avoid duplicate registration
+		}
+		foreach ( $this->get_registered_widget_map() as $class_name => $file_name ) {
+			$file_path = DAMENA_EWE_PATH . 'includes/widgets/' . $file_name;
+			if ( file_exists( $file_path ) ) {
+				require_once $file_path;
+				$full_class = __NAMESPACE__ . '\\Widgets\\' . $class_name;
+				if ( class_exists( $full_class ) ) {
+					$widgets_manager->register_widget_type( new $full_class() );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Register Scripts & Styles.
+	 */
+	public function register_assets() {
+		// Plus Jakarta Sans Google Fonts
+		wp_register_style(
+			'damena-google-fonts',
+			'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+			[],
+			DAMENA_EWE_VERSION
+		);
+
+		// Fish Source Tags Pill Stylesheet
+		wp_register_style(
+			'damena-fish-tags',
+			DAMENA_EWE_URL . 'assets/css/damena-fish-tags.css',
+			[ 'damena-google-fonts' ],
+			DAMENA_EWE_VERSION
+		);
+
+		// Eagerly enqueue on frontend so it is available for Loop Grids and Loop Items
+		if ( self::is_feature_enabled( 'shortcode_fish_source_tag' ) ) {
+			wp_enqueue_style( 'damena-fish-tags' );
+		}
+
+		// Process Timeline Styles & Scripts (if widget is enabled)
+		if ( self::is_feature_enabled( 'widget_process_timeline' ) ) {
+			wp_register_style(
+				'damena-process-timeline',
+				DAMENA_EWE_URL . 'assets/css/damena-process-timeline.css',
+				[ 'damena-google-fonts' ],
+				DAMENA_EWE_VERSION
+			);
+
+			wp_register_script(
+				'damena-process-timeline',
+				DAMENA_EWE_URL . 'assets/js/damena-process-timeline.js',
+				[ 'jquery' ],
+				DAMENA_EWE_VERSION,
+				true
+			);
+		}
+
+		// Fish Gallery Styles & Scripts (if widget is enabled)
+		if ( self::is_feature_enabled( 'widget_fish_gallery' ) ) {
+			wp_register_style(
+				'damena-fish-gallery',
+				DAMENA_EWE_URL . 'assets/css/damena-fish-gallery.css',
+				[ 'damena-google-fonts' ],
+				DAMENA_EWE_VERSION
+			);
+
+			wp_register_script(
+				'damena-fish-gallery',
+				DAMENA_EWE_URL . 'assets/js/damena-fish-gallery.js',
+				[ 'jquery' ],
+				DAMENA_EWE_VERSION,
+				true
+			);
+		}
+
+		// Auth Bar Styles & Scripts (if widget is enabled)
+		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
+			wp_register_style(
+				'damena-auth-bar',
+				DAMENA_EWE_URL . 'assets/css/damena-auth-bar.css',
+				[ 'damena-google-fonts' ],
+				DAMENA_EWE_VERSION
+			);
+
+			wp_register_script(
+				'damena-auth-bar',
+				DAMENA_EWE_URL . 'assets/js/damena-auth-bar.js',
+				[ 'jquery' ],
+				DAMENA_EWE_VERSION,
+				true
+			);
+
+			// Font Awesome for the member-state icon. The site never
+			// loads FA by itself, and Elementor only registers its icon
+			// styles through icon machinery this widget bypasses, so
+			// the styles are registered here (the same files Elementor
+			// ships) and enqueued on the front end.
+			if ( defined( 'ELEMENTOR__FILE__' ) ) {
+				$fa_ver = defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '5.15';
+				if ( ! wp_style_is( 'elementor-icons-fa-regular', 'registered' ) ) {
+					wp_register_style(
+						'elementor-icons-fa-regular',
+						plugins_url( 'assets/lib/font-awesome/css/regular.min.css', ELEMENTOR__FILE__ ),
+						[],
+						$fa_ver
+					);
+				}
+				if ( ! wp_style_is( 'elementor-icons-fa-solid', 'registered' ) ) {
+					wp_register_style(
+						'elementor-icons-fa-solid',
+						plugins_url( 'assets/lib/font-awesome/css/solid.min.css', ELEMENTOR__FILE__ ),
+						[],
+						$fa_ver
+					);
+				}
+				if ( ! is_admin() ) {
+					wp_enqueue_style( 'elementor-icons-fa-regular' );
+					wp_enqueue_style( 'elementor-icons-fa-solid' );
+				}
+			}
+		}
+
+		// Site-Wide Micro-Interactions & Transitions
+		wp_register_style(
+			'damena-micro-interactions',
+			DAMENA_EWE_URL . 'assets/css/damena-micro-interactions.css',
+			[],
+			DAMENA_EWE_VERSION
+		);
+
+		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
+			wp_enqueue_style( 'damena-micro-interactions' );
+		}
+	}
+
+	/**
+	 * Enqueue Assets in Elementor Preview Iframe & Loop Item Canvas.
+	 */
+	public function enqueue_elementor_preview_assets() {
+		wp_enqueue_style( 'damena-google-fonts' );
+
+		if ( self::is_feature_enabled( 'shortcode_fish_source_tag' ) ) {
+			wp_enqueue_style( 'damena-fish-tags' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_process_timeline' ) ) {
+			wp_enqueue_style( 'damena-process-timeline' );
+			wp_enqueue_script( 'damena-process-timeline' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_fish_gallery' ) ) {
+			wp_enqueue_style( 'damena-fish-gallery' );
+			wp_enqueue_script( 'damena-fish-gallery' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
+			wp_enqueue_style( 'damena-auth-bar' );
+			wp_enqueue_script( 'damena-auth-bar' );
+		}
+
+		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
+			wp_enqueue_style( 'damena-micro-interactions' );
+		}
+	}
+
+	/**
+	 * Enqueue Editor Assets for live preview canvas.
+	 */
+	public function enqueue_editor_assets() {
+		wp_enqueue_style( 'damena-google-fonts' );
+		wp_enqueue_style( 'damena-fish-tags' );
+
+		if ( self::is_feature_enabled( 'widget_process_timeline' ) ) {
+			wp_enqueue_style( 'damena-process-timeline' );
+			wp_enqueue_script( 'damena-process-timeline' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_fish_gallery' ) ) {
+			wp_enqueue_style( 'damena-fish-gallery' );
+			wp_enqueue_script( 'damena-fish-gallery' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
+			wp_enqueue_style( 'damena-auth-bar' );
+			wp_enqueue_script( 'damena-auth-bar' );
+		}
+
+		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
+			wp_enqueue_style( 'damena-micro-interactions' );
+		}
+	}
+}

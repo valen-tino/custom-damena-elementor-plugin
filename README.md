@@ -1,0 +1,137 @@
+# Damena Elementor Widget Extensions
+
+A modular, lightweight WordPress plugin providing custom Elementor widgets for **Damena**, built strictly with **Elementor Free** core APIs.
+
+---
+
+## 🌟 Key Features
+
+- **Elementor Free Compatible**: Built cleanly using Elementor Core APIs (`Widget_Base`, `Repeater`, Core Controls, Group Controls) with no reliance on Elementor Pro.
+- **Dynamic Tags Active**: Every title, description, label, and media field is dynamic-ready (`'dynamic' => ['active' => true]`), enabling full integration with ACF, JetEngine, Pods, or standard custom fields.
+- **Plugin Feature Manager (Options Page)**: Centralized admin dashboard under **Damena Elements > Settings & Features** to toggle individual Elementor widgets, frontend shortcodes, and admin modules on/off.
+- **Fish Source Tags Shortcode (`[damena_fish_source_tag]`)**:
+  - Displays luxury pill badges indicating fish origin.
+  - **Farmed Fish**: Emerald green background with aquaculture icon.
+  - **Wild Caught**: Deep ocean navy background with oceanic wave/hook icon.
+  - Auto-detects taxonomy `fish-source` or SCF fields from current post, or accepts explicit `source="farmed"` / `source="wild-caught"`.
+  - Supports `style` (`solid`, `subtle`, `outline`) and `size` (`sm`, `md`, `lg`).
+- **Lottie Page Preloader**:
+  - Fullscreen branded preloader displaying an animated Damena logo on a crisp white backdrop.
+  - Powered by an optimized canvas-rendered Lottie animation (`lottie-logo-vertical-optimized.json`, reduced by ~86% to 1.89 MB with WebP frame compression).
+  - Configurable in **Damena Elements > Settings & Features** (background color, logo dimensions, session frequency, and safety timeout).
+  - Built-in fail-safe timeout prevents the site from hanging if external scripts fail.
+  - Automatically bypassed when editing or previewing inside Elementor.
+- **Site-Wide Micro-Interactions & Transitions**:
+  - Smooth ease-in transitions across interactive elements (`.elementor-button`, `.elementor-widget-image img`, `.elementor-nav-menu a`, `.e-con-inner`, `.elementor-widget-container`).
+  - Tactile button micro-interactions: elevation lift with subtle shadow on `:hover`, responsive scale compression on `:active`.
+  - Configurable in **Damena Elements > Settings & Features** and fully compliant with accessibility `prefers-reduced-motion` standards.
+- **Damena Process Timeline Widget**:
+  - **Animated Route Spine**: Vertical timeline with continuous connection line that animates downwards on scroll, connected to pulsing circular waypoint dots.
+  - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) allowing alternate descriptions/titles on specific steps while keeping shared steps in sync.
+  - **Alternating Stepped Layout**: Zig-zag 3-column alternating grid on desktop (>1024px) that reflows into a mobile-first 2-column layout (spine on the left, media cards stacked on the right).
+  - **Dual-Image Media Grid**: Two photography cards per step with subtle hover zoom effect and customizable focal positioning (`object-position`).
+  - **Live Editor Preview (`content_template`)**: Underscore.js template in the Elementor editor gives instant visual feedback as controls and repeater items are changed without refreshing the page.
+  - **Accessibility**: ARIA tab roles (`role="tab"`, `aria-selected`), arrow-key tab switching, and complete `prefers-reduced-motion` compliance.
+- **Buyer Accounts** (`includes/accounts/`):
+  - `[damena_register]`: branded buyer registration (email + password) that creates a **subscriber** account and logs the buyer in immediately, then sends them straight to the catalogue. No approval wall.
+  - `[damena_account]`: self-service account page for logged-in buyers: edit first/last/display name and email, change password (current password required), and delete the account (current password plus typed `DELETE` confirmation). Guests get a login prompt instead.
+  - `[damena_reset_password]`: branded password reset at `/reset-password/`. Request state sends the reset email (link back to `/reset-password/?action=rp&key=...&login=...`); confirm state validates the key and sets the new password. Uses core functions (`get_password_reset_key`, `check_password_reset_key`, `reset_password`).
+  - **Branded auth routing**: visitors never see a WordPress core login screen. `wp-login.php` **GET** visits route to `/login/` (or `/my-account/` when already signed in, `/reset-password/` with the "link sent" banner on `?checkemail=confirm`), while **login POSTs pass through to core authentication** — `login_form_login` fires before WordPress authenticates, so hijacking it would reject every attempt, correct password included. Failed logins are routed by `wp_login_failed` to `/login/?login_error=invalid` (styled banner, AJAX/REST/XML-RPC exempt), and successful buyer logins skip the dashboard via `login_redirect` (`/products/`). `wp-login.php?action=register` routes to `/register/`; `lostpassword` / `rp` / `resetpass` route to `/reset-password/` (carrying the key for emailed links). The `register_url` and `lostpassword_url` filters rebrand every matching link in WordPress, including the "Lost your password?" link of the Elementor Pro Login widget.
+  - Buyers are kept out of the WordPress admin panel (redirected to the site) and never see the admin bar.
+  - **Form Guard (honeypot + IP ban)** (`includes/security/class-damena-form-guard.php`): every plugin form renders a hidden honeypot field (`damena_hp`), checked server-side before nonce validation. A filled honeypot bans the submitting IP (stored in `wp_options`, autoload off); banned addresses have all further plugin-form submissions rejected with the generic "session timed out" message, while normal site browsing keeps working so shared IPs are never locked out. Manage the ban list (Unban per IP / Clear all) from the Damena Elements settings page, or switch the guard off with the "Form Guard" toggle.
+- **Damena Auth Bar Widget** (`includes/widgets/class-damena-auth-bar.php`):
+  - Login-state account links for headers and footers: **two buttons, Login + Register** for logged-out visitors, and an **account icon with a dropdown (My Account + Logout)** for logged-in visitors.
+  - The icon defaults to the circle-user glyph (`far fa-user-circle`, the Font Awesome 5 equivalent of `fa-regular fa-circle-user`, since the site's Elementor bundles FA5) and is swappable via an Icon control.
+  - Fully editable in the Elementor editor: labels, URLs, per-item visibility, the icon, button colors, hover states, typography, gap, padding, radius, dropdown background, border, radius, shadow, item colors and hover. An "Editor Preview" control picks which state the canvas renders (the dropdown shows open in the member preview so the menu can be styled); the front end always renders the state that matches the visitor.
+  - Dropdown behavior ships as scoped JS: click to toggle (the handler is rebound idempotently, because the ready and element_ready hooks both run on a normal page load and a stacked second handler would open and close the menu on the same click), closes on outside click and Escape, with `aria-expanded`/`aria-haspopup` and a screen-reader label. The base stylesheet lifts `.elementor-location-header` above page content so the open dropdown is never painted over by the sections below a sticky header, and a responsive Layout → Alignment control (left / center / right) aligns the bar's content.
+  - The base stylesheet is chained and scoped so theme rules for raw elements (hello-biz repaints raw buttons red on hover: `button:hover { background-color: #c36 }`) can never bleed into the widget; the editor's per-instance rules keep higher specificity and always win. The member icon renders through `Icons_Manager::render_icon`, and the plugin itself registers + enqueues Elementor's bundled Font Awesome 5 stylesheets (`elementor-icons-fa-regular` / `-fa-solid`) on the front end, because the site never loads Font Awesome globally. Plugin activation clears Elementor's generated-CSS cache so widget style changes apply without a manual editor re-save.
+- **Fish Product Template Gating** (`includes/templates/`):
+  - Elementor's Theme Builder has no logged-in/logged-out display conditions. This module supplies them at runtime for single fish products: **logged-in visitors get the Full template (ID 769)**, **logged-out visitors get the Limited template (ID 1096)**.
+  - Both templates carry the same base condition (`Singular > Fish Product`). On plugin activation, the base condition is assigned to either template **only when it has no conditions saved**; anything an admin sets manually is left untouched.
+  - The switch reads `_elementor_conditions` via the `get_post_metadata` filter on single fish-product front-end requests only, so the Elementor editor, REST API, AJAX, and CLI behave exactly as before.
+  - Template IDs are customizable via the `damena_fish_template_gating_ids` filter; the base condition via `damena_fish_template_gating_base_condition`.
+
+---
+
+## 📁 Architecture & Directory Structure
+
+```
+custom-damena-elementor-plugin/
+├── custom-damena-elementor-plugin.php   # Main plugin bootstrap & environment requirements check
+├── includes/
+│   ├── class-plugin.php                 # Core Plugin Singleton (Category, Widget Registry, Asset Management)
+│   ├── accounts/
+│   │   └── class-damena-buyer-accounts.php   # Buyer accounts: guard, nav links, [damena_register], [damena_account]
+│   ├── templates/
+│   │   └── class-damena-template-gating.php  # Login-state display conditions for single fish products
+│   ├── admin/
+│   │   └── class-damena-admin-settings.php # Feature Manager & Options Page
+│   ├── preloader/
+│   │   └── class-damena-preloader.php   # Lottie Preloader Lifecycle & Hook Manager
+│   ├── shortcodes/
+│   │   └── class-damena-shortcodes.php  # Fish Source Tags Shortcode ([damena_fish_source_tag])
+│   ├── importer/
+│   │   ├── class-damena-fish-importer.php       # Batch Importer ETL Engine
+│   │   ├── class-damena-fish-importer-admin.php # Batch Importer Admin Interface
+│   │   └── cli-import.php                       # Importer CLI Runner
+│   └── widgets/
+│       └── class-damena-process-timeline.php # Damena Process Timeline Widget Class
+├── assets/
+│   ├── css/
+│   │   ├── damena-admin-settings.css    # Options page admin styles
+│   │   ├── damena-fish-tags.css         # Scoped pill tags stylesheet
+│   │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
+│   │   ├── damena-preloader.css         # Preloader overlay & transitions stylesheet
+│   │   └── damena-process-timeline.css  # Scoped CSS (.damena-process-timeline-wrapper)
+│   ├── js/
+│   │   ├── damena-preloader.js          # Preloader client controller & lifecycle
+│   │   ├── damena-process-timeline.js   # Frontend IntersectionObserver & Tab Handler
+│   │   └── vendor/
+│   │       └── lottie.min.js            # Self-hosted Lottie-Web runtime (v5.12.2)
+│   ├── lottie/
+│   │   ├── lottie-logo-vertical-optimized.json # Compressed Lottie animation (1.89 MB)
+│   │   └── lottie-logo-vertical.json           # Original Lottie animation source
+│   └── images/
+│       └── damena-fish-placeholder.jpg  # Luxury placeholder image meeting SCF gallery specs
+├── tests/
+│   ├── preloader.html                   # Preloader test harness
+│   ├── preloader.spec.cjs               # Playwright automated test suite for preloader
+│   ├── process-timeline.html            # Standalone HTML mock harness
+│   ├── process-timeline.spec.cjs        # Playwright responsive & interaction test suite
+│   ├── fish-source-tags.html            # Fish source tags test harness
+│   ├── fish-source-tags.spec.cjs        # Playwright test suite for pill tags
+│   └── screenshots/                     # Verified visual regression screenshots
+├── playwright.config.js                 # Playwright test runner configuration
+└── package.json                         # Dependencies & test scripts
+```
+
+---
+
+## 🧪 Testing & Quality Assurance
+
+Run the automated Playwright responsive verification suite:
+
+```bash
+# Run headless test suite across all viewports
+npm test
+
+# Run tests in headed browser
+npm run test:headed
+```
+
+Validate PHP syntax across all files:
+
+```bash
+php -l custom-damena-elementor-plugin.php
+php -l includes/class-plugin.php
+php -l includes/widgets/class-damena-process-timeline.php
+```
+
+---
+
+## 🚀 Installation & Usage
+
+1. Copy or clone the `custom-damena-elementor-plugin` directory into your WordPress installation under `wp-content/plugins/custom-damena-elementor-plugin/`.
+2. Activate the plugin via **Plugins > Installed Plugins** in the WordPress Admin Dashboard.
+3. Open any page in the **Elementor Editor**.
+4. In the widget panel, search for **Damena Process Timeline** under the **Damena Elements** category and drop it onto the canvas.

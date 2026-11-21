@@ -1,0 +1,69 @@
+/**
+ * Damena Elementor Widget Extensions
+ * Site-Wide Micro-Interactions & Interactive Transitions
+ *
+ * Provides polished, responsive micro-interactions across standard Elementor
+ * interactive elements with accessibility (reduced motion) safeguards.
+ *
+ * @package Damena_Elementor_Widgets
+ * @version 2.2.0
+ */
+
+/* ==========================================================================
+   Interactive Elements Transitions
+   ========================================================================== */
+.elementor-button,
+.elementor-widget-image img,
+.elementor-nav-menu a,
+.e-con-inner,
+.elementor-widget-container {
+  transition: opacity .3s ease-in, transform .3s ease-in, box-shadow .3s ease-in;
+}
+
+/* ==========================================================================
+   Button Micro-Interactions
+   ========================================================================== */
+.elementor-button {
+  transition: transform .2s ease-in, box-shadow .2s ease-in, background-color .2s ease-in;
+  will-change: transform, box-shadow;
+  backface-visibility: hidden;
+}
+
+.elementor-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+}
+
+.elementor-button:active {
+  transform: translateY(0) scale(.97);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .10);
+}
+
+/* ==========================================================================
+   Elementor Editor Canvas Safety
+   Prevent transitions during drag-and-drop reordering inside Elementor editor
+   ========================================================================== */
+.elementor-editor-active .ui-sortable-helper,
+.elementor-editor-active .elementor-draggable-over,
+.elementor-editor-active .elementor-ghost {
+  transition: none !important;
+}
+
+/* ==========================================================================
+   Accessibility & Reduced Motion
+   Respect user preferences for vestibular motion sensitivity
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .elementor-button,
+  .elementor-widget-image img,
+  .elementor-nav-menu a,
+  .e-con-inner,
+  .elementor-widget-container {
+    transition: none !important;
+  }
+
+  .elementor-button:hover,
+  .elementor-button:active {
+    transform: none !important;
+  }
+}

@@ -1,0 +1,1066 @@
+<?php
+namespace Damena_Elementor_Widgets\Widgets;
+
+use Elementor\Widget_Base;
+use Elementor\Controls_Manager;
+use Elementor\Repeater;
+use Elementor\Group_Control_Typography;
+use Elementor\Group_Control_Box_Shadow;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Damena Process Timeline Widget.
+ *
+ * Interactive process route & workflow timeline with central animated route spine,
+ * dual-variant tabs, alternating desktop layout, and mobile-optimized card stacking.
+ */
+class Damena_Process_Timeline extends Widget_Base {
+
+	/**
+	 * Get widget name.
+	 *
+	 * @return string Widget name.
+	 */
+	public function get_name() {
+		return 'damena-process-timeline';
+	}
+
+	/**
+	 * Get widget title.
+	 *
+	 * @return string Widget title.
+	 */
+	public function get_title() {
+		return esc_html__( 'Damena Process Timeline', 'custom-damena-elementor-plugin' );
+	}
+
+	/**
+	 * Get widget icon.
+	 *
+	 * @return string Widget icon.
+	 */
+	public function get_icon() {
+		return 'eicon-time-line';
+	}
+
+	/**
+	 * Get widget categories.
+	 *
+	 * @return array Widget categories.
+	 */
+	public function get_categories() {
+		return [ 'damena-elements' ];
+	}
+
+	/**
+	 * Get widget keywords.
+	 *
+	 * @return array Widget keywords.
+	 */
+	public function get_keywords() {
+		return [ 'damena', 'process', 'timeline', 'workflow', 'steps', 'spine', 'seafood', 'route' ];
+	}
+
+	/**
+	 * Get style dependencies.
+	 *
+	 * @return array Style dependencies.
+	 */
+	public function get_style_depends() {
+		return [ 'damena-google-fonts', 'damena-process-timeline' ];
+	}
+
+	/**
+	 * Get script dependencies.
+	 *
+	 * @return array Script dependencies.
+	 */
+	public function get_script_depends() {
+		return [ 'jquery', 'damena-process-timeline' ];
+	}
+
+	/**
+	 * Register widget controls.
+	 */
+	protected function register_controls() {
+		// Content Sections
+		$this->register_content_header_section();
+		$this->register_content_tabs_section();
+		$this->register_content_steps_section();
+
+		// Style Sections
+		$this->register_style_layout_section();
+		$this->register_style_header_section();
+		$this->register_style_tabs_section();
+		$this->register_style_spine_section();
+		$this->register_style_steps_section();
+		$this->register_style_media_section();
+	}
+
+	/**
+	 * Content: Header Section.
+	 */
+	private function register_content_header_section() {
+		$this->start_controls_section(
+			'section_header_content',
+			[
+				'label' => esc_html__( 'Header & Intro', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'eyebrow_text',
+			[
+				'label'       => esc_html__( 'Eyebrow Text', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Our process', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'Enter eyebrow label', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'heading_text',
+			[
+				'label'       => esc_html__( 'Main Heading', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'A clear route from receiving to dispatch.', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'Enter process headline', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'heading_tag',
+			[
+				'label'   => esc_html__( 'Heading Tag', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => 'h2',
+				'options' => [
+					'h1'   => 'H1',
+					'h2'   => 'H2',
+					'h3'   => 'H3',
+					'h4'   => 'H4',
+					'div'  => 'div',
+					'p'    => 'p',
+				],
+			]
+		);
+
+		$this->add_control(
+			'intro_text',
+			[
+				'label'       => esc_html__( 'Intro Description', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 4,
+				'default'     => esc_html__( 'This standard process for skin-on fillets ensures that each hand-off serves a defined purpose to protecting quality, preserving the cold chain, and preparing the exact format requested by the buyer with specific differences between skin-on and skin-off methods detailed in the corresponding tab.', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'Enter intro text', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Tabs Section.
+	 */
+	private function register_content_tabs_section() {
+		$this->start_controls_section(
+			'section_tabs_content',
+			[
+				'label' => esc_html__( 'Variant Switcher Tabs', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'enable_tabs',
+			[
+				'label'        => esc_html__( 'Enable Dual Process Tabs', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'description'  => esc_html__( 'Toggle between two variant processes (e.g. Skin-On vs Skin-Off). When disabled, steps only show primary content.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tab_primary_label',
+			[
+				'label'       => esc_html__( 'Primary Tab Label', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' ),
+				'condition'   => [ 'enable_tabs' => 'yes' ],
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'tab_secondary_label',
+			[
+				'label'       => esc_html__( 'Secondary Tab Label', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' ),
+				'condition'   => [ 'enable_tabs' => 'yes' ],
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Process Steps Section (Repeater).
+	 */
+	private function register_content_steps_section() {
+		$this->start_controls_section(
+			'section_steps_content',
+			[
+				'label' => esc_html__( 'Timeline Steps', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$repeater = new Repeater();
+
+		$repeater->add_control(
+			'step_number',
+			[
+				'label'       => esc_html__( 'Step Number', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '01',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'primary_title',
+			[
+				'label'       => esc_html__( 'Primary Title', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Receiving and Quality Inspection', 'custom-damena-elementor-plugin' ),
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'primary_desc',
+			[
+				'label'       => esc_html__( 'Primary Description', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 4,
+				'default'     => esc_html__( 'Every fresh delivery passes three checks at our receiving dock. We evaluate the gills, eyes, and flesh texture for freshness, probe internal temperatures to verify the fish stayed cold during transit, and sort the catch by size.', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'has_secondary',
+			[
+				'label'        => esc_html__( 'Custom Secondary Variant?', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'no',
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_title',
+			[
+				'label'       => esc_html__( 'Secondary Title (Tab 2)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'label_block' => true,
+				'condition'   => [ 'has_secondary' => 'yes' ],
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_desc',
+			[
+				'label'       => esc_html__( 'Secondary Description (Tab 2)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 4,
+				'default'     => '',
+				'condition'   => [ 'has_secondary' => 'yes' ],
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'image_1',
+			[
+				'label'   => esc_html__( 'Left Image (Photo 1)', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::MEDIA,
+				'default' => [
+					'url' => '',
+				],
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'image_1_position',
+			[
+				'label'       => esc_html__( 'Photo 1 Focal Position', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => 'center 34%',
+				'placeholder' => 'e.g. center 34% or center center',
+			]
+		);
+
+		$repeater->add_control(
+			'image_2',
+			[
+				'label'   => esc_html__( 'Right Image (Photo 2)', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::MEDIA,
+				'default' => [
+					'url' => '',
+				],
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'image_2_position',
+			[
+				'label'       => esc_html__( 'Photo 2 Focal Position', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => 'center 32%',
+				'placeholder' => 'e.g. center 32% or center center',
+			]
+		);
+
+		$this->add_control(
+			'steps',
+			[
+				'label'       => esc_html__( 'Process Steps', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::REPEATER,
+				'fields'      => $repeater->get_controls(),
+				'title_field' => '{{{ step_number }}} - {{{ primary_title }}}',
+				'default'     => [
+					[
+						'step_number'      => '01',
+						'primary_title'    => esc_html__( 'Receiving and Quality Inspection', 'custom-damena-elementor-plugin' ),
+						'primary_desc'     => esc_html__( "Every fresh delivery passes three checks at our receiving dock. We evaluate the gills, eyes, and flesh texture for freshness, probe internal temperatures to verify the fish stayed cold during transit, and sort the catch by size. Any fish failing our benchmarks return immediately to the supplier. Accepted fish are weighed and transferred straight to the preparation floor.", 'custom-damena-elementor-plugin' ),
+						'has_secondary'    => 'no',
+						'image_1_position' => 'center 34%',
+						'image_2_position' => 'center 32%',
+					],
+					[
+						'step_number'      => '02',
+						'primary_title'    => esc_html__( 'Descaling and Cold Stabilization', 'custom-damena-elementor-plugin' ),
+						'primary_desc'     => esc_html__( "Cutters run pressurized descaling tools across each fish, stripping outer scales while leaving the dermal membrane and natural color intact. The fish then rest in insulated ice-slurry tanks to stabilize cold core temperatures before entering the cutting room.", 'custom-damena-elementor-plugin' ),
+						'has_secondary'    => 'yes',
+						'secondary_title'  => esc_html__( 'Friction-Free Cold Bypass', 'custom-damena-elementor-plugin' ),
+						'secondary_desc'   => esc_html__( "Fish bypass descaling completely. Because the skin will be discarded anyway, skipping this step saves time and shields the meat from unnecessary friction. The fish move directly into insulated ice-slurry tanks to stabilize cold core temperatures before entering the cutting room.", 'custom-damena-elementor-plugin' ),
+						'image_1_position' => '82% center',
+						'image_2_position' => 'center 42%',
+					],
+					[
+						'step_number'      => '03',
+						'primary_title'    => esc_html__( 'Filleting and Surface Cleaning', 'custom-damena-elementor-plugin' ),
+						'primary_desc'     => esc_html__( "Cutters slice flat along the backbone to release the fillet, keeping the skin firmly attached so it can serve as a structural heat shield during searing and grilling. Once portioned, the fillets pass through the swabbing station, where clean, lint-free food pads wipe down each cut to remove surface fluids, loose scales, and moisture.", 'custom-damena-elementor-plugin' ),
+						'has_secondary'    => 'yes',
+						'secondary_title'  => esc_html__( 'Skinning, Filleting and Surface Cleaning', 'custom-damena-elementor-plugin' ),
+						'secondary_desc'   => esc_html__( "Cutters slice the side free and feed it across a calibrated blade that peels off both the skin and the silver subcutaneous membrane in a single pass, leaving pure, uniform muscle tissue. The fillets move immediately to the swabbing station, where clean, lint-free food pads wipe down each portion to remove surface fluids and moisture.", 'custom-damena-elementor-plugin' ),
+						'image_1_position' => 'center 42%',
+						'image_2_position' => 'center 44%',
+					],
+					[
+						'step_number'      => '04',
+						'primary_title'    => esc_html__( 'Treatment Options (Natural vs. Carbon Monoxide)', 'custom-damena-elementor-plugin' ),
+						'primary_desc'     => esc_html__( "Both lines rejoin at the treatment station, where buyers choose between two finishing paths. Fillets on the natural path receive no gas or additives; we weigh them right after cleaning to maintain their natural color gradient and delicate flavor.\n\nFillets ordered with color-lock treatment enter a sealed chamber with food-grade carbon monoxide, which bonds with muscle myoglobin to set an even pink or red tone before a secondary swab and final edge trim.", 'custom-damena-elementor-plugin' ),
+						'has_secondary'    => 'no',
+						'image_1_position' => 'center 43%',
+						'image_2_position' => 'center 38%',
+					],
+					[
+						'step_number'      => '05',
+						'primary_title'    => esc_html__( 'Packaging and Vacuum Sealing', 'custom-damena-elementor-plugin' ),
+						'primary_desc'     => esc_html__( "Portions are weighed accurately against order specifications on digital scales and wrapped in food-grade film to shield the delicate meat.\n\nWe then pass the wrapped fish through vacuum sealers, drawing out all air from each pouch. Removing oxygen stops surface oxidation, shields against freezer burn, and extends quality throughout storage.", 'custom-damena-elementor-plugin' ),
+						'has_secondary'    => 'no',
+						'image_1_position' => 'center 44%',
+						'image_2_position' => 'center 43%',
+					],
+					[
+						'step_number'      => '06',
+						'primary_title'    => esc_html__( 'Cold Storage and Dispatch', 'custom-damena-elementor-plugin' ),
+						'primary_desc'     => esc_html__( "Sealed packages wait inside a temperature-controlled holding room while logistics teams prepare the final manifest and delivery schedule.\n\nWhen the transport fleet arrives, workers load the cartons directly into refrigerated vehicles to keep the cold chain fully intact all the way to final delivery.", 'custom-damena-elementor-plugin' ),
+						'has_secondary'    => 'no',
+						'image_1_position' => 'center 46%',
+						'image_2_position' => 'center 45%',
+					],
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Layout & Section Background.
+	 */
+	private function register_style_layout_section() {
+		$this->start_controls_section(
+			'section_style_layout',
+			[
+				'label' => esc_html__( 'Container & Background', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'section_bg_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#efe7d6',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => 'background-color: {{VALUE}}; --damena-pt-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'container_max_width',
+			[
+				'label'      => esc_html__( 'Container Max Width', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%' ],
+				'range'      => [
+					'px' => [
+						'min'  => 800,
+						'max'  => 1600,
+						'step' => 10,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 1240,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-pt-hero, {{WRAPPER}} .damena-pt-list' => 'max-width: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'section_padding',
+			[
+				'label'              => esc_html__( 'Section Padding (Top & Bottom)', 'custom-damena-elementor-plugin' ),
+				'type'               => Controls_Manager::DIMENSIONS,
+				'allowed_dimensions' => 'vertical',
+				'size_units'         => [ 'px', 'em', 'rem' ],
+				'selectors'          => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => 'padding-top: {{TOP}}{{UNIT}}; padding-bottom: {{BOTTOM}}{{UNIT}}; padding-left: 0px !important; padding-right: 0px !important;',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Header Section.
+	 */
+	private function register_style_header_section() {
+		$this->start_controls_section(
+			'section_style_header',
+			[
+				'label' => esc_html__( 'Header Typography & Colors', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'eyebrow_color',
+			[
+				'label'     => esc_html__( 'Eyebrow Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-eyebrow' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'eyebrow_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-eyebrow',
+			]
+		);
+
+		$this->add_control(
+			'heading_color',
+			[
+				'label'     => esc_html__( 'Heading Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-hero h1, {{WRAPPER}} .damena-pt-hero h2, {{WRAPPER}} .damena-pt-hero h3, {{WRAPPER}} .damena-pt-title' => 'color: {{VALUE}};',
+				],
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'heading_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-hero h1, {{WRAPPER}} .damena-pt-hero h2, {{WRAPPER}} .damena-pt-hero h3, {{WRAPPER}} .damena-pt-title',
+			]
+		);
+
+		$this->add_control(
+			'intro_color',
+			[
+				'label'     => esc_html__( 'Intro Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495d',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-intro' => 'color: {{VALUE}};',
+				],
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'intro_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-intro',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Tabs Section.
+	 */
+	private function register_style_tabs_section() {
+		$this->start_controls_section(
+			'section_style_tabs',
+			[
+				'label'     => esc_html__( 'Variant Switcher Tabs', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [ 'enable_tabs' => 'yes' ],
+			]
+		);
+
+		$this->add_control(
+			'tabs_bg_color',
+			[
+				'label'     => esc_html__( 'Container Background', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => 'rgba(216, 205, 182, 0.42)',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-tabs' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_normal_color',
+			[
+				'label'     => esc_html__( 'Tab Normal Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-tab' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_normal_border_color',
+			[
+				'label'     => esc_html__( 'Tab Normal Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ada492',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-tab' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_active_bg_color',
+			[
+				'label'     => esc_html__( 'Tab Active Background', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-tab[aria-selected="true"]' => 'background-color: {{VALUE}}; border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_active_text_color',
+			[
+				'label'     => esc_html__( 'Tab Active Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ffffff',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-tab[aria-selected="true"]' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'tab_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-tab',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Route Spine Section.
+	 */
+	private function register_style_spine_section() {
+		$this->start_controls_section(
+			'section_style_spine',
+			[
+				'label' => esc_html__( 'Timeline Route Spine', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'spine_line_color',
+			[
+				'label'     => esc_html__( 'Line Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-route-spine::after' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'spine_dot_color',
+			[
+				'label'     => esc_html__( 'Dot Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-route-spine span' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'spine_glow_color',
+			[
+				'label'     => esc_html__( 'Dot Glow Ring Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => 'rgba(16, 39, 60, 0.08)',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-step[data-visible="true"] .damena-pt-route-spine span' => 'box-shadow: 0 0 0 8px {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'spine_dot_size',
+			[
+				'label'      => esc_html__( 'Dot Diameter', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min'  => 10,
+						'max'  => 36,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 18,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-pt-route-spine span' => 'width: {{SIZE}}{{UNIT}}; height: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Steps Section.
+	 */
+	private function register_style_steps_section() {
+		$this->start_controls_section(
+			'section_style_steps',
+			[
+				'label' => esc_html__( 'Step Copy & Typography', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'step_number_color',
+			[
+				'label'     => esc_html__( 'Number Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-step-number' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'step_number_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-step-number',
+			]
+		);
+
+		$this->add_control(
+			'step_title_color',
+			[
+				'label'     => esc_html__( 'Step Title Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-step-copy-inner h2, {{WRAPPER}} .damena-pt-step-copy-inner h3, {{WRAPPER}} .damena-pt-step-title' => 'color: {{VALUE}};',
+				],
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'step_title_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-step-copy-inner h2, {{WRAPPER}} .damena-pt-step-copy-inner h3, {{WRAPPER}} .damena-pt-step-title',
+			]
+		);
+
+		$this->add_control(
+			'step_desc_color',
+			[
+				'label'     => esc_html__( 'Step Description Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495d',
+				'selectors' => [
+					'{{WRAPPER}} .damena-pt-step-desc' => 'color: {{VALUE}};',
+				],
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'step_desc_typography',
+				'selector' => '{{WRAPPER}} .damena-pt-step-desc',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Media Section.
+	 */
+	private function register_style_media_section() {
+		$this->start_controls_section(
+			'section_style_media',
+			[
+				'label' => esc_html__( 'Media & Photography Cards', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_responsive_control(
+			'image_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 40,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 16,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-pt-image-card' => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'image_box_shadow',
+				'selector' => '{{WRAPPER}} .damena-pt-image-card',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render widget output on the frontend.
+	 */
+	protected function render() {
+		$settings = $this->get_settings_for_display();
+
+		$eyebrow    = ! empty( $settings['eyebrow_text'] ) ? $settings['eyebrow_text'] : '';
+		$heading    = ! empty( $settings['heading_text'] ) ? $settings['heading_text'] : '';
+		$tag        = ! empty( $settings['heading_tag'] ) ? $settings['heading_tag'] : 'h2';
+		$intro      = ! empty( $settings['intro_text'] ) ? $settings['intro_text'] : '';
+		$has_tabs   = 'yes' === $settings['enable_tabs'];
+		$tab_prim   = ! empty( $settings['tab_primary_label'] ) ? $settings['tab_primary_label'] : esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' );
+		$tab_sec    = ! empty( $settings['tab_secondary_label'] ) ? $settings['tab_secondary_label'] : esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' );
+		$steps      = ! empty( $settings['steps'] ) ? $settings['steps'] : [];
+
+		if ( empty( $steps ) ) {
+			return;
+		}
+		?>
+		<div class="damena-process-timeline-wrapper" data-active-tab="primary">
+			<header class="damena-pt-hero">
+				<?php if ( ! empty( $eyebrow ) ) : ?>
+					<p class="damena-pt-eyebrow"><?php echo esc_html( $eyebrow ); ?></p>
+				<?php endif; ?>
+
+				<?php if ( ! empty( $heading ) ) : ?>
+					<<?php echo esc_attr( $tag ); ?> class="damena-pt-title">
+						<?php echo esc_html( $heading ); ?>
+					</<?php echo esc_attr( $tag ); ?>>
+				<?php endif; ?>
+
+				<?php if ( ! empty( $intro ) ) : ?>
+					<p class="damena-pt-intro"><?php echo nl2br( esc_html( $intro ) ); ?></p>
+				<?php endif; ?>
+
+				<?php if ( $has_tabs ) : ?>
+					<div class="damena-pt-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Choose fillet process', 'custom-damena-elementor-plugin' ); ?>">
+						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="primary" aria-selected="true">
+							<?php echo esc_html( $tab_prim ); ?>
+						</button>
+						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="secondary" aria-selected="false">
+							<?php echo esc_html( $tab_sec ); ?>
+						</button>
+					</div>
+				<?php endif; ?>
+			</header>
+
+			<section class="damena-pt-list" aria-label="<?php esc_attr_e( 'Process Timeline Steps', 'custom-damena-elementor-plugin' ); ?>">
+				<?php
+				foreach ( $steps as $index => $step ) :
+					$step_num  = ! empty( $step['step_number'] ) ? $step['step_number'] : sprintf( '%02d', $index + 1 );
+					$prim_tit  = ! empty( $step['primary_title'] ) ? $step['primary_title'] : '';
+					$prim_desc = ! empty( $step['primary_desc'] ) ? $step['primary_desc'] : '';
+					$has_sec   = 'yes' === ( $step['has_secondary'] ?? 'no' );
+					$sec_tit   = ( $has_sec && ! empty( $step['secondary_title'] ) ) ? $step['secondary_title'] : $prim_tit;
+					$sec_desc  = ( $has_sec && ! empty( $step['secondary_desc'] ) ) ? $step['secondary_desc'] : $prim_desc;
+
+					$img_1_url = ! empty( $step['image_1']['url'] ) ? $step['image_1']['url'] : '';
+					$img_1_pos = ! empty( $step['image_1_position'] ) ? $step['image_1_position'] : 'center center';
+					$img_2_url = ! empty( $step['image_2']['url'] ) ? $step['image_2']['url'] : '';
+					$img_2_pos = ! empty( $step['image_2_position'] ) ? $step['image_2_position'] : 'center center';
+
+					$delay_ms  = min( $index * 35, 140 );
+					?>
+					<article class="damena-pt-step" data-visible="false" style="--step-delay: <?php echo esc_attr( $delay_ms ); ?>ms;">
+						<div class="damena-pt-step-content">
+							<div class="damena-pt-step-text">
+								<div class="damena-pt-step-copy">
+									<span class="damena-pt-step-number" aria-hidden="true"><?php echo esc_html( $step_num ); ?></span>
+									<div class="damena-pt-step-copy-inner">
+										<!-- Primary Variant (Tab 1) -->
+										<div class="damena-pt-variant damena-pt-variant-primary">
+											<h3 class="damena-pt-step-title"><?php echo esc_html( $prim_tit ); ?></h3>
+											<p class="damena-pt-step-desc"><?php echo nl2br( esc_html( $prim_desc ) ); ?></p>
+										</div>
+
+										<!-- Secondary Variant (Tab 2) -->
+										<div class="damena-pt-variant damena-pt-variant-secondary">
+											<h3 class="damena-pt-step-title"><?php echo esc_html( $sec_tit ); ?></h3>
+											<p class="damena-pt-step-desc"><?php echo nl2br( esc_html( $sec_desc ) ); ?></p>
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<div class="damena-pt-route-spine" aria-hidden="true">
+								<span></span>
+							</div>
+
+							<div class="damena-pt-step-media">
+								<div class="damena-pt-image-pair" aria-label="<?php echo esc_attr( sprintf( __( 'Photography for %s', 'custom-damena-elementor-plugin' ), $prim_tit ) ); ?>">
+									<figure class="damena-pt-image-card">
+										<?php if ( ! empty( $img_1_url ) ) : ?>
+											<img src="<?php echo esc_url( $img_1_url ); ?>" alt="" loading="<?php echo 0 === $index ? 'eager' : 'lazy'; ?>" style="object-position: <?php echo esc_attr( $img_1_pos ); ?>;">
+										<?php else : ?>
+											<div class="damena-pt-image-placeholder" aria-hidden="true">
+												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+											</div>
+										<?php endif; ?>
+									</figure>
+
+									<figure class="damena-pt-image-card">
+										<?php if ( ! empty( $img_2_url ) ) : ?>
+											<img src="<?php echo esc_url( $img_2_url ); ?>" alt="" loading="<?php echo 0 === $index ? 'eager' : 'lazy'; ?>" style="object-position: <?php echo esc_attr( $img_2_pos ); ?>;">
+										<?php else : ?>
+											<div class="damena-pt-image-placeholder" aria-hidden="true">
+												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+											</div>
+										<?php endif; ?>
+									</figure>
+								</div>
+							</div>
+						</div>
+					</article>
+				<?php endforeach; ?>
+			</section>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render widget output in the Elementor live editor (Underscore.js template).
+	 */
+	protected function content_template() {
+		?>
+		<#
+		var eyebrow   = settings.eyebrow_text || '';
+		var heading   = settings.heading_text || '';
+		var tag       = settings.heading_tag || 'h2';
+		var intro     = settings.intro_text || '';
+		var hasTabs   = settings.enable_tabs === 'yes';
+		var tabPrim   = settings.tab_primary_label || 'Skin-On';
+		var tabSec    = settings.tab_secondary_label || 'Skin-Off';
+		var steps     = settings.steps || [];
+
+		if ( ! steps.length ) {
+			return;
+		}
+		#>
+		<div class="damena-process-timeline-wrapper is-edit-mode" data-active-tab="primary">
+			<header class="damena-pt-hero">
+				<# if ( eyebrow ) { #>
+					<p class="damena-pt-eyebrow">{{{ eyebrow }}}</p>
+				<# } #>
+
+				<# if ( heading ) { #>
+					<{{{ tag }}} class="damena-pt-title">{{{ heading }}}</{{{ tag }}}>
+				<# } #>
+
+				<# if ( intro ) { #>
+					<p class="damena-pt-intro">{{{ intro.replace(/\n/g, '<br>') }}}</p>
+				<# } #>
+
+				<# if ( hasTabs ) { #>
+					<div class="damena-pt-tabs" role="tablist">
+						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="primary" aria-selected="true">
+							{{{ tabPrim }}}
+						</button>
+						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="secondary" aria-selected="false">
+							{{{ tabSec }}}
+						</button>
+					</div>
+				<# } #>
+			</header>
+
+			<section class="damena-pt-list">
+				<# _.each( steps, function( step, index ) {
+					var stepNum  = step.step_number || ( ( index + 1 < 10 ? '0' : '' ) + ( index + 1 ) );
+					var primTit  = step.primary_title || '';
+					var primDesc = step.primary_desc || '';
+					var hasSec   = step.has_secondary === 'yes';
+					var secTit   = ( hasSec && step.secondary_title ) ? step.secondary_title : primTit;
+					var secDesc  = ( hasSec && step.secondary_desc ) ? step.secondary_desc : primDesc;
+
+					var img1Url  = step.image_1 && step.image_1.url ? step.image_1.url : '';
+					var img1Pos  = step.image_1_position || 'center center';
+					var img2Url  = step.image_2 && step.image_2.url ? step.image_2.url : '';
+					var img2Pos  = step.image_2_position || 'center center';
+					var delayMs  = Math.min( index * 35, 140 );
+				#>
+					<article class="damena-pt-step" data-visible="true" style="--step-delay: {{ delayMs }}ms;">
+						<div class="damena-pt-step-content">
+							<div class="damena-pt-step-text">
+								<div class="damena-pt-step-copy">
+									<span class="damena-pt-step-number" aria-hidden="true">{{{ stepNum }}}</span>
+									<div class="damena-pt-step-copy-inner">
+										<div class="damena-pt-variant damena-pt-variant-primary">
+											<h3 class="damena-pt-step-title">{{{ primTit }}}</h3>
+											<p class="damena-pt-step-desc">{{{ primDesc.replace(/\n/g, '<br>') }}}</p>
+										</div>
+
+										<div class="damena-pt-variant damena-pt-variant-secondary">
+											<h3 class="damena-pt-step-title">{{{ secTit }}}</h3>
+											<p class="damena-pt-step-desc">{{{ secDesc.replace(/\n/g, '<br>') }}}</p>
+										</div>
+									</div>
+								</div>
+							</div>
+
+							<div class="damena-pt-route-spine" aria-hidden="true">
+								<span></span>
+							</div>
+
+							<div class="damena-pt-step-media">
+								<div class="damena-pt-image-pair">
+									<figure class="damena-pt-image-card">
+										<# if ( img1Url ) { #>
+											<img src="{{ img1Url }}" alt="" style="object-position: {{ img1Pos }};">
+										<# } else { #>
+											<div class="damena-pt-image-placeholder" aria-hidden="true">
+												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+											</div>
+										<# } #>
+									</figure>
+
+									<figure class="damena-pt-image-card">
+										<# if ( img2Url ) { #>
+											<img src="{{ img2Url }}" alt="" style="object-position: {{ img2Pos }};">
+										<# } else { #>
+											<div class="damena-pt-image-placeholder" aria-hidden="true">
+												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+											</div>
+										<# } #>
+									</figure>
+								</div>
+							</div>
+						</div>
+					</article>
+				<# }); #>
+			</section>
+		</div>
+		<?php
+	}
+}

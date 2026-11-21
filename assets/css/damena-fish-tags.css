@@ -1,0 +1,165 @@
+/**
+ * Damena Fish Source Tags - Scoped Stylesheet
+ * Luxury pill badge styling for Farmed vs Wild Caught fish products.
+ */
+
+.damena-source-tag {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	border-radius: 9999px;
+	font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	line-height: 1;
+	white-space: nowrap;
+	vertical-align: middle;
+	user-select: none;
+	transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.damena-source-tag__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	line-height: 0;
+}
+
+.damena-source-tag__icon svg {
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+	display: block;
+}
+
+.damena-source-tag__label {
+	display: inline-block;
+	line-height: 1;
+}
+
+/* ==========================================================================
+   Size Variants
+   ========================================================================== */
+
+.damena-source-tag--size-sm {
+	padding: 4px 10px;
+	font-size: 10px;
+	gap: 5px;
+}
+.damena-source-tag--size-sm .damena-source-tag__icon {
+	font-size: 11px;
+}
+
+.damena-source-tag--size-md {
+	padding: 6px 14px;
+	font-size: 11.5px;
+	gap: 6px;
+}
+.damena-source-tag--size-md .damena-source-tag__icon {
+	font-size: 13px;
+}
+
+.damena-source-tag--size-lg {
+	padding: 8px 18px;
+	font-size: 13px;
+	gap: 8px;
+}
+.damena-source-tag--size-lg .damena-source-tag__icon {
+	font-size: 15px;
+}
+
+/* ==========================================================================
+   Farmed Fish (Green Palette)
+   ========================================================================== */
+
+/* Solid Style (Default) */
+.damena-source-tag--farmed.damena-source-tag--style-solid {
+	background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
+	color: #ffffff;
+	border: 1px solid rgba(52, 211, 153, 0.35);
+	box-shadow: 0 2px 6px rgba(4, 120, 87, 0.22);
+}
+
+.damena-source-tag--farmed.damena-source-tag--style-solid:hover {
+	background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+	border-color: rgba(52, 211, 153, 0.5);
+	box-shadow: 0 4px 10px rgba(4, 120, 87, 0.3);
+}
+
+/* Subtle Style */
+.damena-source-tag--farmed.damena-source-tag--style-subtle {
+	background: #ecfdf5;
+	color: #065f46;
+	border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+/* Outline Style */
+.damena-source-tag--farmed.damena-source-tag--style-outline {
+	background: transparent;
+	color: #047857;
+	border: 1.5px solid #047857;
+}
+
+/* ==========================================================================
+   Wild Caught (Dark Blue / Deep Ocean Palette)
+   ========================================================================== */
+
+/* Solid Style (Default) */
+.damena-source-tag--wild.damena-source-tag--style-solid {
+	background: linear-gradient(135deg, #091729 0%, #0f2744 100%);
+	color: #ffffff;
+	border: 1px solid rgba(56, 189, 248, 0.32);
+	box-shadow: 0 2px 6px rgba(9, 23, 41, 0.28);
+}
+
+.damena-source-tag--wild.damena-source-tag--style-solid:hover {
+	background: linear-gradient(135deg, #0f2744 0%, #163a63 100%);
+	border-color: rgba(56, 189, 248, 0.5);
+	box-shadow: 0 4px 10px rgba(9, 23, 41, 0.35);
+}
+
+/* Subtle Style */
+.damena-source-tag--wild.damena-source-tag--style-subtle {
+	background: #f0f7ff;
+	color: #0a2540;
+	border: 1px solid rgba(14, 116, 144, 0.25);
+}
+
+/* Outline Style */
+.damena-source-tag--wild.damena-source-tag--style-outline {
+	background: transparent;
+	color: #0a2540;
+	border: 1.5px solid #0a2540;
+}
+
+/* ==========================================================================
+   Default / Neutral Fallback
+   ========================================================================== */
+
+.damena-source-tag--neutral.damena-source-tag--style-solid {
+	background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+	color: #ffffff;
+	border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.damena-source-tag--neutral.damena-source-tag--style-subtle {
+	background: #f1f5f9;
+	color: #1e293b;
+	border: 1px solid #cbd5e1;
+}
+
+.damena-source-tag--neutral.damena-source-tag--style-outline {
+	background: transparent;
+	color: #334155;
+	border: 1.5px solid #334155;
+}
+
+/* Accessibility: Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+	.damena-source-tag {
+		transition: none !important;
+	}
+}

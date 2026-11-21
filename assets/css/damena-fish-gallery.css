@@ -1,0 +1,323 @@
+/**
+ * Damena Fish Product Gallery Widget Styles
+ *
+ * Scoped styling for the luxury seafood gallery showcasing
+ * featured product image + SCF gallery images with active border indicator.
+ */
+
+.damena-fish-gallery-wrapper {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	font-family: inherit;
+}
+
+/* ==========================================================================
+   Main Showcase Image
+   ========================================================================== */
+
+.damena-fg-main {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	background-color: #f1f5f9;
+	border-radius: var(--damena-fg-main-radius, 20px);
+	aspect-ratio: var(--damena-fg-main-aspect, 1 / 1);
+	box-shadow: var(--damena-fg-main-shadow, none);
+	box-sizing: border-box;
+	user-select: none;
+	touch-action: pan-y;
+}
+
+.damena-fg-main__inner {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	border-radius: inherit;
+}
+
+.damena-fish-gallery-wrapper .damena-fg-main-img {
+	width: 100% !important;
+	height: 100% !important;
+	max-width: none !important;
+	max-height: none !important;
+	object-fit: var(--damena-fg-main-fit, cover) !important;
+	object-position: var(--damena-fg-main-position, center center) !important;
+	display: block !important;
+	border-radius: inherit;
+	opacity: 1;
+	transform: scale(1);
+	transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.damena-fg-main-img.is-transitioning {
+	opacity: 0.85;
+	transform: scale(0.995);
+}
+
+/* ==========================================================================
+   Thumbnails Strip (Static Grid when <= 4 Images)
+   ========================================================================== */
+
+.damena-fg-thumbnails {
+	width: 100%;
+	margin-top: var(--damena-fg-gap, 16px);
+	display: grid;
+	grid-template-columns: repeat(var(--damena-fg-thumb-cols, 4), 1fr);
+	gap: var(--damena-fg-thumb-gap, 14px);
+	box-sizing: border-box;
+	list-style: none;
+	padding: 0;
+	margin-bottom: 0;
+}
+
+.damena-fg-thumb-item {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.damena-fg-thumb {
+	appearance: none;
+	-webkit-appearance: none;
+	background: transparent !important;
+	background-color: transparent !important;
+	color: inherit !important;
+	padding: 0;
+	margin: 0;
+	cursor: pointer;
+	position: relative;
+	width: 100%;
+	aspect-ratio: var(--damena-fg-thumb-aspect, 1 / 1);
+	display: block;
+	box-sizing: border-box;
+	border: var(--damena-fg-active-border-width, 2.5px) solid transparent;
+	border-radius: var(--damena-fg-thumb-radius, 14px);
+	overflow: hidden;
+	opacity: var(--damena-fg-thumb-opacity, 0.88);
+	transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+	            border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+	            transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+	touch-action: manipulation;
+	outline: none;
+}
+
+/* Overriding theme default button hover styles (e.g. Red theme color) */
+.damena-fg-thumb:hover,
+.damena-fg-thumb:focus {
+	background: transparent !important;
+	background-color: transparent !important;
+	color: inherit !important;
+	border-color: var(--damena-fg-hover-border-color, transparent) !important;
+	opacity: var(--damena-fg-thumb-hover-opacity, 1);
+	transform: translateY(-1px);
+	box-shadow: none !important;
+	outline: none;
+}
+
+.damena-fg-thumb.is-active,
+.damena-fg-thumb.is-active:hover,
+.damena-fg-thumb.is-active:focus {
+	opacity: 1 !important;
+	border-color: var(--damena-fg-active-border-color, #0b1e28) !important;
+	transform: translateY(0);
+}
+
+.damena-fg-thumb:focus-visible {
+	outline: 2px solid var(--damena-fg-active-border-color, #0b1e28);
+	outline-offset: 2px;
+}
+
+.damena-fish-gallery-wrapper .damena-fg-thumb-img {
+	width: 100% !important;
+	height: 100% !important;
+	max-width: none !important;
+	max-height: none !important;
+	object-fit: var(--damena-fg-thumb-fit, cover) !important;
+	object-position: center !important;
+	display: block !important;
+	border-radius: calc(var(--damena-fg-thumb-radius, 14px) - var(--damena-fg-active-border-width, 2.5px));
+	pointer-events: none;
+}
+
+/* ==========================================================================
+   Carousel Mode (When > 4 Images)
+   ========================================================================== */
+
+.damena-fg-carousel-container {
+	display: flex !important;
+	flex-direction: row !important;
+	flex-wrap: nowrap !important;
+	align-items: center !important;
+	position: relative !important;
+	width: 100% !important;
+	margin-top: var(--damena-fg-gap, 16px);
+	gap: 12px !important;
+	box-sizing: border-box !important;
+}
+
+.damena-fg-carousel-track-wrapper {
+	flex: 1 1 0% !important;
+	min-width: 0 !important;
+	width: auto !important;
+	max-width: 100% !important;
+	overflow-x: auto !important;
+	overflow-y: hidden !important;
+	scroll-behavior: smooth !important;
+	scrollbar-width: none !important;
+	-ms-overflow-style: none !important;
+	-webkit-overflow-scrolling: touch !important;
+	scroll-snap-type: x mandatory !important;
+	padding: 4px 0 !important;
+	box-sizing: border-box !important;
+}
+
+.damena-fg-carousel-track-wrapper::-webkit-scrollbar {
+	display: none;
+}
+
+.damena-fg-carousel-track {
+	display: flex !important;
+	flex-direction: row !important;
+	flex-wrap: nowrap !important;
+	grid-template-columns: none !important;
+	gap: var(--damena-fg-thumb-gap, 14px) !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	list-style: none !important;
+	width: max-content !important;
+	min-width: 100% !important;
+}
+
+.is-carousel-mode .damena-fg-thumb-item {
+	flex: 0 0 var(--damena-fg-item-w, calc((100% - (3 * var(--damena-fg-thumb-gap, 14px))) / 4)) !important;
+	max-width: var(--damena-fg-item-w, calc((100% - (3 * var(--damena-fg-thumb-gap, 14px))) / 4)) !important;
+	width: var(--damena-fg-item-w, calc((100% - (3 * var(--damena-fg-thumb-gap, 14px))) / 4)) !important;
+	min-width: 60px !important;
+	scroll-snap-align: start !important;
+	box-sizing: border-box !important;
+}
+
+/* Carousel Nav Buttons - Fully theme-immune circular arrows */
+.damena-fg-nav-btn {
+	appearance: none !important;
+	-webkit-appearance: none !important;
+	flex: 0 0 36px !important;
+	width: 36px !important;
+	height: 36px !important;
+	min-width: 36px !important;
+	min-height: 36px !important;
+	background: #0b1e28 !important;
+	background-color: #0b1e28 !important;
+	color: #ffffff !important;
+	border: 1px solid rgba(255, 255, 255, 0.15) !important;
+	border-radius: 50% !important;
+	display: inline-flex !important;
+	align-items: center !important;
+	justify-content: center !important;
+	cursor: pointer !important;
+	padding: 0 !important;
+	margin: 0 !important;
+	transition: background-color 0.2s ease, opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease !important;
+	flex-shrink: 0 !important;
+	z-index: 5 !important;
+	outline: none !important;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+
+.damena-fg-nav-btn:hover:not(:disabled),
+.damena-fg-nav-btn:focus:not(:disabled) {
+	background: #1b384a !important;
+	background-color: #1b384a !important;
+	color: #ffffff !important;
+	border-color: rgba(255, 255, 255, 0.35) !important;
+	transform: scale(1.08) !important;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+	outline: none !important;
+}
+
+.damena-fg-nav-btn:active:not(:disabled) {
+	transform: scale(0.94) !important;
+}
+
+.damena-fg-nav-btn:disabled,
+.damena-fg-nav-btn.is-disabled {
+	opacity: 0.2 !important;
+	cursor: not-allowed !important;
+	pointer-events: none !important;
+	transform: none !important;
+	box-shadow: none !important;
+}
+
+.damena-fg-nav-btn svg {
+	display: block !important;
+	pointer-events: none !important;
+	width: 18px !important;
+	height: 18px !important;
+	stroke: currentColor !important;
+}
+
+/* ==========================================================================
+   Responsive Adaptations
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+	.damena-fg-thumbnails {
+		grid-template-columns: repeat(var(--damena-fg-thumb-cols-tablet, 4), 1fr);
+		gap: var(--damena-fg-thumb-gap-tablet, 12px);
+		margin-top: var(--damena-fg-gap-tablet, 14px);
+	}
+
+	.damena-fg-carousel-container {
+		margin-top: var(--damena-fg-gap-tablet, 14px);
+		gap: 8px !important;
+	}
+
+	.is-carousel-mode .damena-fg-thumb-item {
+		flex: 0 0 var(--damena-fg-item-w, calc((100% - (3 * var(--damena-fg-thumb-gap-tablet, 12px))) / 4)) !important;
+		max-width: var(--damena-fg-item-w, calc((100% - (3 * var(--damena-fg-thumb-gap-tablet, 12px))) / 4)) !important;
+		width: var(--damena-fg-item-w, calc((100% - (3 * var(--damena-fg-thumb-gap-tablet, 12px))) / 4)) !important;
+	}
+}
+
+@media (max-width: 767px) {
+	.damena-fg-thumbnails {
+		grid-template-columns: repeat(var(--damena-fg-thumb-cols-mobile, 4), 1fr);
+		gap: var(--damena-fg-thumb-gap-mobile, 10px);
+		margin-top: var(--damena-fg-gap-mobile, 12px);
+	}
+
+	.damena-fg-carousel-container {
+		margin-top: var(--damena-fg-gap-mobile, 12px);
+		gap: 6px !important;
+	}
+
+	.is-carousel-mode .damena-fg-thumb-item {
+		flex: 0 0 var(--damena-fg-item-w, calc((100% - (2 * var(--damena-fg-thumb-gap-mobile, 10px))) / 3.2)) !important;
+		max-width: var(--damena-fg-item-w, calc((100% - (2 * var(--damena-fg-thumb-gap-mobile, 10px))) / 3.2)) !important;
+		width: var(--damena-fg-item-w, calc((100% - (2 * var(--damena-fg-thumb-gap-mobile, 10px))) / 3.2)) !important;
+	}
+
+	.damena-fg-thumb {
+		min-width: 44px;
+		min-height: 44px;
+	}
+
+	.damena-fg-nav-btn {
+		flex: 0 0 32px !important;
+		width: 32px !important;
+		height: 32px !important;
+		min-width: 32px !important;
+		min-height: 32px !important;
+	}
+
+	.damena-fg-nav-btn svg {
+		width: 16px !important;
+		height: 16px !important;
+	}
+}
