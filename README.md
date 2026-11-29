@@ -27,11 +27,16 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Configurable in **Damena Elements > Settings & Features** and fully compliant with accessibility `prefers-reduced-motion` standards.
 - **Damena Process Timeline Widget**:
   - **Animated Route Spine**: Vertical timeline with continuous connection line that animates downwards on scroll, connected to pulsing circular waypoint dots.
-  - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) allowing alternate descriptions/titles on specific steps while keeping shared steps in sync.
+  - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
+  - **Per-Variant Step Text Spacing**: Independent responsive gap controls for step number spacing and per-variant title-to-description text content containers (`Skin-On` / `Skin-Off`).
   - **Alternating Stepped Layout**: Zig-zag 3-column alternating grid on desktop (>1024px) that reflows into a mobile-first 2-column layout (spine on the left, media cards stacked on the right).
   - **Dual-Image Media Grid**: Two photography cards per step with subtle hover zoom effect and customizable focal positioning (`object-position`).
   - **Live Editor Preview (`content_template`)**: Underscore.js template in the Elementor editor gives instant visual feedback as controls and repeater items are changed without refreshing the page.
   - **Accessibility**: ARIA tab roles (`role="tab"`, `aria-selected`), arrow-key tab switching, and complete `prefers-reduced-motion` compliance.
+- **Damena Mobile Menu & Close Widgets** (`includes/widgets/class-damena-mobile-menu.php`, `includes/widgets/class-damena-mobile-menu-close.php`):
+  - **Separate Open & Close Buttons**: Dedicated **Damena Mobile Menu** (Bars Open button + drawer container) and **Damena Mobile Menu Close** (Cross Close button to place anywhere inside your menu template), built with native `<button type="button">` elements and Font Awesome 5 icons (`fas fa-bars` / `fas fa-times`) via `Icons_Manager`.
+  - **Elementor Template Shortcode Support**: Renders `[elementor-template id="584"]` (configurable shortcode or numeric template ID, with an Elementor Free `get_builder_content_for_display()` fallback).
+  - **Real Mobile Touch Reliability**: Uses Top-Layer `<dialog>.showModal()` portaled outside Elementor Sticky header clones (`.elementor-sticky__spacer`) and `transform` containers, `100dvh` drawer sizing with `overscroll-behavior: contain`, `44x44px` minimum touch targets with `touch-action: manipulation`, delegated click handling, backdrop light-dismiss (with iOS Safari fallback), `Esc` / back-gesture dismissal, and auto-close on same-page anchor links.
 - **Buyer Accounts** (`includes/accounts/`):
   - `[damena_register]`: branded buyer registration (email + password) that creates a **subscriber** account and logs the buyer in immediately, then sends them straight to the catalogue. No approval wall.
   - `[damena_account]`: self-service account page for logged-in buyers: edit first/last/display name and email, change password (current password required), and delete the account (current password plus typed `DELETE` confirmation). Guests get a login prompt instead.
@@ -75,17 +80,28 @@ custom-damena-elementor-plugin/
 │   │   ├── class-damena-fish-importer-admin.php # Batch Importer Admin Interface
 │   │   └── cli-import.php                       # Importer CLI Runner
 │   └── widgets/
-│       └── class-damena-process-timeline.php # Damena Process Timeline Widget Class
+│       ├── trait-damena-mobile-menu-button.php  # Shared Open/Close Mobile Menu button helpers
+│       ├── class-damena-auth-bar.php            # Damena Auth Bar Widget Class
+│       ├── class-damena-fish-gallery.php        # Damena Fish Gallery Widget Class
+│       ├── class-damena-mobile-menu.php         # Mobile Menu Open Trigger & Top-Layer Drawer
+│       ├── class-damena-mobile-menu-close.php   # Standalone Mobile Menu Close Button
+│       └── class-damena-process-timeline.php    # Damena Process Timeline Widget Class
 ├── assets/
 │   ├── css/
 │   │   ├── damena-admin-settings.css    # Options page admin styles
+│   │   ├── damena-auth-bar.css          # Scoped Auth Bar styles
+│   │   ├── damena-fish-gallery.css      # Scoped Fish Gallery styles
 │   │   ├── damena-fish-tags.css         # Scoped pill tags stylesheet
 │   │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
+│   │   ├── damena-mobile-menu.css       # Touch-safe Mobile Menu & <dialog> drawer styles
 │   │   ├── damena-preloader.css         # Preloader overlay & transitions stylesheet
 │   │   └── damena-process-timeline.css  # Scoped CSS (.damena-process-timeline-wrapper)
 │   ├── js/
+│   │   ├── damena-auth-bar.js           # Auth Bar dropdown controller
+│   │   ├── damena-fish-gallery.js       # Fish Gallery carousel & touch swipe controller
+│   │   ├── damena-mobile-menu.js        # Touch-safe Top-Layer <dialog> drawer controller
 │   │   ├── damena-preloader.js          # Preloader client controller & lifecycle
-│   │   ├── damena-process-timeline.js   # Frontend IntersectionObserver & Tab Handler
+│   │   ├── damena-process-timeline.js   # Frontend IntersectionObserver, Tabs & Sticky Handler
 │   │   └── vendor/
 │   │       └── lottie.min.js            # Self-hosted Lottie-Web runtime (v5.12.2)
 │   ├── lottie/

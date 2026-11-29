@@ -57,6 +57,7 @@ class Damena_Admin_Settings {
 			'widget_process_timeline'        => 1,
 			'widget_fish_gallery'            => 1,
 			'widget_auth_bar'                => 1,
+			'widget_mobile_menu'             => 1,
 			'shortcode_fish_source_tag'      => 1,
 			'shortcode_product_terms'        => 1,
 			'redirect_fish_product_archive'  => 1,
@@ -261,6 +262,7 @@ class Damena_Admin_Settings {
 		$is_timeline_active        = ! empty( $settings['widget_process_timeline'] );
 		$is_gallery_active         = ! empty( $settings['widget_fish_gallery'] );
 		$is_auth_bar_active        = isset( $settings['widget_auth_bar'] ) ? ! empty( $settings['widget_auth_bar'] ) : true;
+		$is_mobile_menu_active     = isset( $settings['widget_mobile_menu'] ) ? ! empty( $settings['widget_mobile_menu'] ) : true;
 		$is_shortcode_active       = ! empty( $settings['shortcode_fish_source_tag'] );
 		$is_terms_shortcode_active = isset( $settings['shortcode_product_terms'] ) ? ! empty( $settings['shortcode_product_terms'] ) : true;
 		$is_redirect_active        = isset( $settings['redirect_fish_product_archive'] ) ? ! empty( $settings['redirect_fish_product_archive'] ) : true;
@@ -373,6 +375,28 @@ class Damena_Admin_Settings {
 								<?php echo $is_gallery_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
 							</span>
 							<span><?php esc_html_e( 'Widget Slug: damena-fish-gallery', 'custom-damena-elementor-plugin' ); ?></span>
+						</div>
+					</div>
+
+					<!-- Feature: Mobile Menu Open & Close Widgets -->
+					<div class="damena-feature-card">
+						<div class="damena-feature-card__top">
+							<div class="damena-feature-card__info">
+								<h3 class="damena-feature-card__name"><?php esc_html_e( 'Damena Mobile Menu (Open & Close)', 'custom-damena-elementor-plugin' ); ?></h3>
+								<p class="damena-feature-card__desc">
+									<?php esc_html_e( 'Separate touch-safe Open (Bars) and Close (Cross) button widgets with a Top-Layer drawer rendering an Elementor template shortcode (such as [elementor-template id="584"]). Built to work reliably on real mobile browsers.', 'custom-damena-elementor-plugin' ); ?>
+								</p>
+							</div>
+							<label class="damena-switch">
+								<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[widget_mobile_menu]" value="1" <?php checked( $is_mobile_menu_active ); ?>>
+								<span class="damena-switch__slider"></span>
+							</label>
+						</div>
+						<div class="damena-feature-card__meta">
+							<span class="damena-feature-card__status <?php echo $is_mobile_menu_active ? 'damena-feature-card__status--active' : 'damena-feature-card__status--disabled'; ?>">
+								<?php echo $is_mobile_menu_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
+							</span>
+							<span><?php esc_html_e( 'Slugs: damena-mobile-menu, damena-mobile-menu-close', 'custom-damena-elementor-plugin' ); ?></span>
 						</div>
 					</div>
 				</div>

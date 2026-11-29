@@ -19,6 +19,21 @@
 }
 
 .damena-process-timeline-wrapper {
+	--damena-pt-tabs-gap: 8px;
+	--damena-pt-tab-normal-text: var(--damena-pt-text-dark);
+	--damena-pt-tab-normal-bg: transparent;
+	--damena-pt-tab-normal-border: var(--damena-pt-tab-border);
+	--damena-pt-tab-hover-text: var(--damena-pt-text-dark);
+	--damena-pt-tab-hover-bg: #e5dcc7;
+	--damena-pt-tab-hover-border: var(--damena-pt-text-dark);
+	--damena-pt-tabs-floating-bg: rgba(239, 231, 214, 0.94);
+	--damena-pt-tabs-floating-border: rgba(16, 39, 60, 0.14);
+	--damena-pt-tabs-floating-shadow: 0 12px 28px rgba(16, 39, 60, 0.16);
+	--damena-pt-sticky-mode: top;
+	--damena-pt-sticky-top-gap: 48px;
+	--damena-pt-sticky-bottom: 40px;
+	--damena-pt-step-copy-gap: 8px;
+	--damena-pt-variant-gap: 16px;
 	box-sizing: border-box;
 	width: 100%;
 	position: relative;
@@ -81,26 +96,87 @@
 	text-wrap: pretty;
 }
 
-/* Tab Switcher */
-.damena-pt-tabs {
-	position: relative;
+/* Tab Switcher & Hero Reservation Slot */
+.damena-pt-tabs-slot {
 	display: inline-flex;
-	gap: 8px;
+	justify-content: center;
 	margin-top: 32px;
-	padding: 4px;
-	border-radius: 999px;
-	background: var(--damena-pt-tab-bg);
 }
 
-.damena-pt-tab {
-	min-width: 104px;
-	height: 40px;
-	padding: 8px 18px;
-	border: 1px solid var(--damena-pt-tab-border);
+.damena-pt-tabs-slot.has-sticky-active {
+	min-height: var(--damena-pt-tabs-slot-h, 50px);
+	min-width: var(--damena-pt-tabs-slot-w, auto);
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--damena-pt-tabs-gap, 8px);
+	margin-top: 0;
+	padding: 4px;
+	border: 1px solid transparent;
 	border-radius: 999px;
-	color: var(--damena-pt-text-dark);
-	background: transparent;
+	background-color: var(--damena-pt-tab-bg);
+	transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-floating,
+.damena-process-timeline-wrapper .damena-pt-tabs.is-docked {
+	z-index: 50;
+	margin-top: 0;
+	background-color: var(--damena-pt-tabs-floating-bg);
+	border-color: var(--damena-pt-tabs-floating-border);
+	box-shadow: var(--damena-pt-tabs-floating-shadow);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-floating {
+	position: fixed;
+	left: var(--damena-pt-dock-x, 50%);
+	transform: translateX(-50%);
+	max-width: calc(100vw - 32px);
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-floating--top {
+	top: var(--damena-pt-floating-top, 128px);
+	bottom: auto;
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-floating--bottom {
+	top: auto;
+	bottom: max(var(--damena-pt-sticky-bottom, 24px), env(safe-area-inset-bottom, 0px));
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-docked {
+	position: absolute;
+	top: auto;
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: calc(100% - 32px);
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-docked--from-top {
+	bottom: var(--damena-pt-sticky-bottom, 40px);
+}
+
+.damena-process-timeline-wrapper .damena-pt-tabs.is-docked--from-bottom {
+	bottom: max(var(--damena-pt-sticky-bottom, 24px), env(safe-area-inset-bottom, 0px));
+}
+
+.damena-process-timeline-wrapper .damena-pt-tab {
+	min-width: 104px;
+	min-height: 40px;
+	height: auto;
+	padding: 8px 18px;
+	border: 1px solid var(--damena-pt-tab-normal-border);
+	border-radius: 999px;
+	color: var(--damena-pt-tab-normal-text);
+	background-color: var(--damena-pt-tab-normal-bg);
 	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
 	font-family: inherit;
 	font-size: 14px;
 	font-weight: 500;
@@ -111,24 +187,27 @@
 	transition: color 220ms ease, background-color 220ms ease, border-color 220ms ease, transform 180ms ease, box-shadow 220ms ease;
 }
 
-.damena-pt-tab:hover {
+.damena-process-timeline-wrapper .damena-pt-tab:not([aria-selected="true"]):hover {
 	transform: translateY(-2px);
-	border-color: var(--damena-pt-text-dark);
+	color: var(--damena-pt-tab-hover-text);
+	background-color: var(--damena-pt-tab-hover-bg);
+	border-color: var(--damena-pt-tab-hover-border);
 }
 
-.damena-pt-tab:active {
+.damena-process-timeline-wrapper .damena-pt-tab:active {
 	transform: translateY(0) scale(0.97);
 }
 
-.damena-pt-tab[aria-selected="true"] {
-	border-color: var(--damena-pt-tab-active-bg);
+.damena-process-timeline-wrapper .damena-pt-tab[aria-selected="true"],
+.damena-process-timeline-wrapper .damena-pt-tab[aria-selected="true"]:hover {
+	border-color: var(--damena-pt-tab-active-border, var(--damena-pt-tab-active-bg));
 	color: var(--damena-pt-tab-active-text);
-	background: var(--damena-pt-tab-active-bg);
+	background-color: var(--damena-pt-tab-active-bg);
 	box-shadow: 0 6px 18px rgba(16, 39, 60, 0.18);
 }
 
-.damena-pt-tab:focus-visible {
-	outline: 3px solid #cc3d22;
+.damena-process-timeline-wrapper .damena-pt-tab:focus-visible {
+	outline: 3px solid #14415f;
 	outline-offset: 3px;
 }
 
@@ -137,6 +216,10 @@
 	width: min(100% - 40px, 1240px);
 	margin-inline: auto;
 	padding-bottom: clamp(36px, 6vw, 84px);
+}
+
+.damena-process-timeline-wrapper[data-sticky-tabs="yes"] .damena-pt-list {
+	padding-bottom: clamp(96px, 10vw, 132px);
 }
 
 /* Individual Process Step */
@@ -181,7 +264,7 @@
 .damena-pt-step-copy {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--damena-pt-step-copy-gap, 8px);
 }
 
 .damena-pt-step-number {
@@ -194,7 +277,6 @@
 .damena-pt-step-copy-inner {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
 }
 
 .damena-pt-step-copy-inner h2,
@@ -218,7 +300,17 @@
 
 /* Tab Variant Switching in Steps */
 .damena-pt-variant {
+	display: flex;
+	flex-direction: column;
 	transition: opacity 250ms ease;
+}
+
+.damena-pt-variant-primary {
+	gap: var(--damena-pt-variant-primary-gap, var(--damena-pt-variant-gap, 16px));
+}
+
+.damena-pt-variant-secondary {
+	gap: var(--damena-pt-variant-secondary-gap, var(--damena-pt-variant-gap, 16px));
 }
 
 .damena-process-timeline-wrapper[data-active-tab="primary"] .damena-pt-variant-secondary {
@@ -226,7 +318,7 @@
 }
 
 .damena-process-timeline-wrapper[data-active-tab="primary"] .damena-pt-variant-primary {
-	display: block !important;
+	display: flex !important;
 }
 
 .damena-process-timeline-wrapper[data-active-tab="secondary"] .damena-pt-variant-primary {
@@ -234,7 +326,7 @@
 }
 
 .damena-process-timeline-wrapper[data-active-tab="secondary"] .damena-pt-variant-secondary {
-	display: block !important;
+	display: flex !important;
 }
 
 /* Central Route Spine */
@@ -333,6 +425,11 @@
 
 /* Responsive: Tablet Viewport */
 @media (max-width: 1024px) {
+	.damena-process-timeline-wrapper {
+		--damena-pt-sticky-mode: bottom;
+		--damena-pt-sticky-bottom: 24px;
+	}
+
 	.damena-pt-hero {
 		width: min(100% - 48px, 820px);
 	}
@@ -373,6 +470,10 @@
 
 /* Responsive: Mobile Viewport */
 @media (max-width: 767px) {
+	.damena-process-timeline-wrapper {
+		--damena-pt-sticky-bottom: 16px;
+	}
+
 	.damena-pt-hero,
 	.damena-pt-list {
 		width: min(100% - 32px, 560px);
@@ -398,14 +499,30 @@
 		line-height: 26px;
 	}
 
-	.damena-pt-tabs {
+	.damena-pt-tabs-slot {
 		width: 100%;
 		max-width: 280px;
 		margin-top: 26px;
 	}
 
-	.damena-pt-tab {
+	.damena-process-timeline-wrapper .damena-pt-tabs {
+		width: 100%;
+		max-width: 280px;
+	}
+
+	.damena-process-timeline-wrapper .damena-pt-tabs.is-floating {
+		width: min(calc(100vw - 32px), 280px);
+		max-width: min(calc(100vw - 32px), 280px);
+	}
+
+	.damena-process-timeline-wrapper .damena-pt-tabs.is-docked {
+		width: min(calc(100% - 32px), 280px);
+		max-width: min(calc(100% - 32px), 280px);
+	}
+
+	.damena-process-timeline-wrapper .damena-pt-tab {
 		min-width: 0;
+		min-height: 44px;
 		flex: 1;
 	}
 
@@ -515,4 +632,11 @@
 .elementor-editor-active .damena-pt-route-spine span,
 .damena-process-timeline-wrapper.is-edit-mode .damena-pt-route-spine span {
 	transform: scale(1) !important;
+}
+
+.elementor-editor-active .damena-pt-tabs,
+.damena-process-timeline-wrapper.is-edit-mode .damena-pt-tabs {
+	position: relative !important;
+	inset: auto !important;
+	transform: none !important;
 }

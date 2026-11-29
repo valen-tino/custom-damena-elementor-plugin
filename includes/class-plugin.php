@@ -167,6 +167,11 @@ final class Plugin {
 			$widgets['Damena_Auth_Bar'] = 'class-damena-auth-bar.php';
 		}
 
+		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
+			$widgets['Damena_Mobile_Menu']       = 'class-damena-mobile-menu.php';
+			$widgets['Damena_Mobile_Menu_Close'] = 'class-damena-mobile-menu-close.php';
+		}
+
 		return $widgets;
 	}
 
@@ -286,12 +291,31 @@ final class Plugin {
 				DAMENA_EWE_VERSION,
 				true
 			);
+		}
 
-			// Font Awesome for the member-state icon. The site never
-			// loads FA by itself, and Elementor only registers its icon
-			// styles through icon machinery this widget bypasses, so
-			// the styles are registered here (the same files Elementor
-			// ships) and enqueued on the front end.
+		// Mobile Menu Open & Close Widgets Styles & Scripts (if enabled)
+		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
+			wp_register_style(
+				'damena-mobile-menu',
+				DAMENA_EWE_URL . 'assets/css/damena-mobile-menu.css',
+				[ 'damena-google-fonts' ],
+				DAMENA_EWE_VERSION
+			);
+
+			wp_register_script(
+				'damena-mobile-menu',
+				DAMENA_EWE_URL . 'assets/js/damena-mobile-menu.js',
+				[ 'jquery' ],
+				DAMENA_EWE_VERSION,
+				true
+			);
+		}
+
+		// Font Awesome for widget icons (Auth Bar and Mobile Menu Open/Close).
+		// The site never loads FA by itself, and Elementor only registers its icon
+		// styles through icon machinery these widgets bypass, so the styles are
+		// registered here (the same files Elementor ships) and enqueued on the front end.
+		if ( self::is_feature_enabled( 'widget_auth_bar' ) || self::is_feature_enabled( 'widget_mobile_menu' ) ) {
 			if ( defined( 'ELEMENTOR__FILE__' ) ) {
 				$fa_ver = defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '5.15';
 				if ( ! wp_style_is( 'elementor-icons-fa-regular', 'registered' ) ) {
@@ -355,6 +379,11 @@ final class Plugin {
 			wp_enqueue_script( 'damena-auth-bar' );
 		}
 
+		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
+			wp_enqueue_style( 'damena-mobile-menu' );
+			wp_enqueue_script( 'damena-mobile-menu' );
+		}
+
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
 			wp_enqueue_style( 'damena-micro-interactions' );
 		}
@@ -380,6 +409,11 @@ final class Plugin {
 		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
 			wp_enqueue_style( 'damena-auth-bar' );
 			wp_enqueue_script( 'damena-auth-bar' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
+			wp_enqueue_style( 'damena-mobile-menu' );
+			wp_enqueue_script( 'damena-mobile-menu' );
 		}
 
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {

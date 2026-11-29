@@ -213,6 +213,58 @@ class Damena_Process_Timeline extends Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'enable_sticky_tabs',
+			[
+				'label'        => esc_html__( 'Sticky Switcher on Scroll', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'condition'    => [ 'enable_tabs' => 'yes' ],
+				'separator'    => 'before',
+				'description'  => esc_html__( 'Keeps the variant switcher visible while scrolling through steps until the end of the widget.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_responsive_control(
+			'sticky_mode',
+			[
+				'label'          => esc_html__( 'Sticky Placement', 'custom-damena-elementor-plugin' ),
+				'type'           => Controls_Manager::SELECT,
+				'default'        => 'top',
+				'tablet_default' => 'bottom',
+				'mobile_default' => 'bottom',
+				'options'        => [
+					'top'    => esc_html__( 'Below Sticky Header (Top)', 'custom-damena-elementor-plugin' ),
+					'bottom' => esc_html__( 'Bottom of Screen', 'custom-damena-elementor-plugin' ),
+				],
+				'condition'      => [
+					'enable_tabs'        => 'yes',
+					'enable_sticky_tabs' => 'yes',
+				],
+				'selectors'      => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-sticky-mode: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'sticky_header_selector',
+			[
+				'label'       => esc_html__( 'Sticky Header Selector', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '.sticky-menu, .elementor-location-header .elementor-sticky--active, .elementor-sticky--active',
+				'placeholder' => '.sticky-menu',
+				'condition'   => [
+					'enable_tabs'        => 'yes',
+					'enable_sticky_tabs' => 'yes',
+				],
+				'description' => esc_html__( 'CSS selector for the site sticky header so the switcher clears it dynamically.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -569,55 +621,30 @@ class Damena_Process_Timeline extends Widget_Base {
 				'type'      => Controls_Manager::COLOR,
 				'default'   => 'rgba(216, 205, 182, 0.42)',
 				'selectors' => [
-					'{{WRAPPER}} .damena-pt-tabs' => 'background-color: {{VALUE}};',
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-bg: {{VALUE}};',
 				],
 			]
 		);
 
-		$this->add_control(
-			'tab_normal_color',
+		$this->add_responsive_control(
+			'tabs_gap',
 			[
-				'label'     => esc_html__( 'Tab Normal Text Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#10273c',
-				'selectors' => [
-					'{{WRAPPER}} .damena-pt-tab' => 'color: {{VALUE}};',
+				'label'      => esc_html__( 'Gap Between Tabs', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 32,
+						'step' => 1,
+					],
 				],
-			]
-		);
-
-		$this->add_control(
-			'tab_normal_border_color',
-			[
-				'label'     => esc_html__( 'Tab Normal Border Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#ada492',
-				'selectors' => [
-					'{{WRAPPER}} .damena-pt-tab' => 'border-color: {{VALUE}};',
+				'default'    => [
+					'unit' => 'px',
+					'size' => 8,
 				],
-			]
-		);
-
-		$this->add_control(
-			'tab_active_bg_color',
-			[
-				'label'     => esc_html__( 'Tab Active Background', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#10273c',
-				'selectors' => [
-					'{{WRAPPER}} .damena-pt-tab[aria-selected="true"]' => 'background-color: {{VALUE}}; border-color: {{VALUE}};',
-				],
-			]
-		);
-
-		$this->add_control(
-			'tab_active_text_color',
-			[
-				'label'     => esc_html__( 'Tab Active Text Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#ffffff',
-				'selectors' => [
-					'{{WRAPPER}} .damena-pt-tab[aria-selected="true"]' => 'color: {{VALUE}};',
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tabs-gap: {{SIZE}}{{UNIT}};',
 				],
 			]
 		);
@@ -626,7 +653,263 @@ class Damena_Process_Timeline extends Widget_Base {
 			Group_Control_Typography::get_type(),
 			[
 				'name'     => 'tab_typography',
-				'selector' => '{{WRAPPER}} .damena-pt-tab',
+				'selector' => '{{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-tab',
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_tab_states' );
+
+		$this->start_controls_tab(
+			'tab_state_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tab_normal_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-normal-text: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_normal_bg_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => 'transparent',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-normal-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_normal_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ada492',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-normal-border: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_state_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tab_hover_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-hover-text: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_hover_bg_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#e5dcc7',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-hover-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_hover_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-hover-border: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'tab_hover_box_shadow',
+				'selector' => '{{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-tab:not([aria-selected="true"]):hover',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_state_active',
+			[
+				'label' => esc_html__( 'Active', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tab_active_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ffffff',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-active-text: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_active_bg_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-active-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tab_active_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tab-active-border: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'tab_active_box_shadow',
+				'selector' => '{{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-tab[aria-selected="true"]',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->add_control(
+			'tabs_sticky_heading',
+			[
+				'label'     => esc_html__( 'Sticky Floating Appearance', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+				'condition' => [ 'enable_sticky_tabs' => 'yes' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'sticky_top_gap',
+			[
+				'label'      => esc_html__( 'Clearance Below Sticky Header', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 160,
+						'step' => 2,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 48,
+				],
+				'condition'  => [ 'enable_sticky_tabs' => 'yes' ],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-sticky-top-gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'sticky_bottom_offset',
+			[
+				'label'          => esc_html__( 'Bottom Offset (Floating & End Dock)', 'custom-damena-elementor-plugin' ),
+				'type'           => Controls_Manager::SLIDER,
+				'size_units'     => [ 'px' ],
+				'range'          => [
+					'px' => [
+						'min'  => 8,
+						'max'  => 120,
+						'step' => 2,
+					],
+				],
+				'default'        => [
+					'unit' => 'px',
+					'size' => 40,
+				],
+				'tablet_default' => [
+					'unit' => 'px',
+					'size' => 24,
+				],
+				'mobile_default' => [
+					'unit' => 'px',
+					'size' => 16,
+				],
+				'condition'      => [ 'enable_sticky_tabs' => 'yes' ],
+				'selectors'      => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-sticky-bottom: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tabs_floating_bg_color',
+			[
+				'label'     => esc_html__( 'Floating Container Background', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => 'rgba(239, 231, 214, 0.94)',
+				'condition' => [ 'enable_sticky_tabs' => 'yes' ],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tabs-floating-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tabs_floating_border_color',
+			[
+				'label'     => esc_html__( 'Floating Container Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => 'rgba(16, 39, 60, 0.14)',
+				'condition' => [ 'enable_sticky_tabs' => 'yes' ],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-tabs-floating-border: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'      => 'tabs_floating_shadow',
+				'condition' => [ 'enable_sticky_tabs' => 'yes' ],
+				'selector'  => '{{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-tabs.is-floating, {{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-tabs.is-docked',
 			]
 		);
 
@@ -781,6 +1064,128 @@ class Damena_Process_Timeline extends Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'step_copy_spacing_heading',
+			[
+				'label'     => esc_html__( 'Tab Text Content Spacing', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_responsive_control(
+			'step_copy_gap',
+			[
+				'label'      => esc_html__( 'Step Number to Content Gap', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 60,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 8,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-step-copy-gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'tab_text_content_gap',
+			[
+				'label'      => esc_html__( 'Tab Text Content Container Gap', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 60,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 16,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-variant-gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'enable_per_variant_gaps',
+			[
+				'label'        => esc_html__( 'Independent Gap Overrides Per Variant?', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'no',
+				'condition'    => [ 'enable_tabs' => 'yes' ],
+			]
+		);
+
+		$this->add_responsive_control(
+			'primary_tab_content_gap',
+			[
+				'label'      => esc_html__( 'Primary Tab Text Gap Override', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 60,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => '',
+				],
+				'condition'  => [
+					'enable_tabs'             => 'yes',
+					'enable_per_variant_gaps' => 'yes',
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-variant-primary-gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'secondary_tab_content_gap',
+			[
+				'label'      => esc_html__( 'Secondary Tab Text Gap Override', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 60,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => '',
+				],
+				'condition'  => [
+					'enable_tabs'             => 'yes',
+					'enable_per_variant_gaps' => 'yes',
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-variant-secondary-gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -836,20 +1241,25 @@ class Damena_Process_Timeline extends Widget_Base {
 	protected function render() {
 		$settings = $this->get_settings_for_display();
 
-		$eyebrow    = ! empty( $settings['eyebrow_text'] ) ? $settings['eyebrow_text'] : '';
-		$heading    = ! empty( $settings['heading_text'] ) ? $settings['heading_text'] : '';
-		$tag        = ! empty( $settings['heading_tag'] ) ? $settings['heading_tag'] : 'h2';
-		$intro      = ! empty( $settings['intro_text'] ) ? $settings['intro_text'] : '';
-		$has_tabs   = 'yes' === $settings['enable_tabs'];
-		$tab_prim   = ! empty( $settings['tab_primary_label'] ) ? $settings['tab_primary_label'] : esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' );
-		$tab_sec    = ! empty( $settings['tab_secondary_label'] ) ? $settings['tab_secondary_label'] : esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' );
-		$steps      = ! empty( $settings['steps'] ) ? $settings['steps'] : [];
+		$eyebrow     = ! empty( $settings['eyebrow_text'] ) ? $settings['eyebrow_text'] : '';
+		$heading     = ! empty( $settings['heading_text'] ) ? $settings['heading_text'] : '';
+		$tag         = ! empty( $settings['heading_tag'] ) ? $settings['heading_tag'] : 'h2';
+		$intro       = ! empty( $settings['intro_text'] ) ? $settings['intro_text'] : '';
+		$has_tabs    = 'yes' === ( $settings['enable_tabs'] ?? 'yes' );
+		$sticky_tabs = $has_tabs && 'yes' === ( $settings['enable_sticky_tabs'] ?? 'yes' );
+		$header_sel  = ! empty( $settings['sticky_header_selector'] ) ? $settings['sticky_header_selector'] : '.sticky-menu, .elementor-location-header .elementor-sticky--active, .elementor-sticky--active';
+		$tab_prim    = ! empty( $settings['tab_primary_label'] ) ? $settings['tab_primary_label'] : esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' );
+		$tab_sec     = ! empty( $settings['tab_secondary_label'] ) ? $settings['tab_secondary_label'] : esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' );
+		$steps       = ! empty( $settings['steps'] ) ? $settings['steps'] : [];
 
 		if ( empty( $steps ) ) {
 			return;
 		}
 		?>
-		<div class="damena-process-timeline-wrapper" data-active-tab="primary">
+		<div class="damena-process-timeline-wrapper"
+		     data-active-tab="primary"
+		     data-sticky-tabs="<?php echo $sticky_tabs ? 'yes' : 'no'; ?>"
+		     data-sticky-header-selector="<?php echo esc_attr( $header_sel ); ?>">
 			<header class="damena-pt-hero">
 				<?php if ( ! empty( $eyebrow ) ) : ?>
 					<p class="damena-pt-eyebrow"><?php echo esc_html( $eyebrow ); ?></p>
@@ -866,13 +1276,15 @@ class Damena_Process_Timeline extends Widget_Base {
 				<?php endif; ?>
 
 				<?php if ( $has_tabs ) : ?>
-					<div class="damena-pt-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Choose fillet process', 'custom-damena-elementor-plugin' ); ?>">
-						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="primary" aria-selected="true">
-							<?php echo esc_html( $tab_prim ); ?>
-						</button>
-						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="secondary" aria-selected="false">
-							<?php echo esc_html( $tab_sec ); ?>
-						</button>
+					<div class="damena-pt-tabs-slot">
+						<div class="damena-pt-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Choose fillet process', 'custom-damena-elementor-plugin' ); ?>">
+							<button type="button" role="tab" class="damena-pt-tab" data-tab-type="primary" aria-selected="true">
+								<?php echo esc_html( $tab_prim ); ?>
+							</button>
+							<button type="button" role="tab" class="damena-pt-tab" data-tab-type="secondary" aria-selected="false">
+								<?php echo esc_html( $tab_sec ); ?>
+							</button>
+						</div>
 					</div>
 				<?php endif; ?>
 			</header>
@@ -956,20 +1368,21 @@ class Damena_Process_Timeline extends Widget_Base {
 	protected function content_template() {
 		?>
 		<#
-		var eyebrow   = settings.eyebrow_text || '';
-		var heading   = settings.heading_text || '';
-		var tag       = settings.heading_tag || 'h2';
-		var intro     = settings.intro_text || '';
-		var hasTabs   = settings.enable_tabs === 'yes';
-		var tabPrim   = settings.tab_primary_label || 'Skin-On';
-		var tabSec    = settings.tab_secondary_label || 'Skin-Off';
-		var steps     = settings.steps || [];
+		var eyebrow    = settings.eyebrow_text || '';
+		var heading    = settings.heading_text || '';
+		var tag        = settings.heading_tag || 'h2';
+		var intro      = settings.intro_text || '';
+		var hasTabs    = settings.enable_tabs === 'yes';
+		var stickyTabs = hasTabs && settings.enable_sticky_tabs === 'yes';
+		var tabPrim    = settings.tab_primary_label || 'Skin-On';
+		var tabSec     = settings.tab_secondary_label || 'Skin-Off';
+		var steps      = settings.steps || [];
 
 		if ( ! steps.length ) {
 			return;
 		}
 		#>
-		<div class="damena-process-timeline-wrapper is-edit-mode" data-active-tab="primary">
+		<div class="damena-process-timeline-wrapper is-edit-mode" data-active-tab="primary" data-sticky-tabs="{{ stickyTabs ? 'yes' : 'no' }}">
 			<header class="damena-pt-hero">
 				<# if ( eyebrow ) { #>
 					<p class="damena-pt-eyebrow">{{{ eyebrow }}}</p>
@@ -984,13 +1397,15 @@ class Damena_Process_Timeline extends Widget_Base {
 				<# } #>
 
 				<# if ( hasTabs ) { #>
-					<div class="damena-pt-tabs" role="tablist">
-						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="primary" aria-selected="true">
-							{{{ tabPrim }}}
-						</button>
-						<button type="button" role="tab" class="damena-pt-tab" data-tab-type="secondary" aria-selected="false">
-							{{{ tabSec }}}
-						</button>
+					<div class="damena-pt-tabs-slot">
+						<div class="damena-pt-tabs" role="tablist">
+							<button type="button" role="tab" class="damena-pt-tab" data-tab-type="primary" aria-selected="true">
+								{{{ tabPrim }}}
+							</button>
+							<button type="button" role="tab" class="damena-pt-tab" data-tab-type="secondary" aria-selected="false">
+								{{{ tabSec }}}
+							</button>
+						</div>
 					</div>
 				<# } #>
 			</header>

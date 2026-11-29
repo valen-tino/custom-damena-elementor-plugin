@@ -1,0 +1,250 @@
+/**
+ * Damena Mobile Menu Widget Stylesheet
+ * Scoped to .damena-mm-open-wrap, .damena-mm-close-wrap, and .damena-mm-dialog.
+ * Uses native <button> touch rules and Top-Layer <dialog> presentation so
+ * taps work reliably on mobile devices without theme hover/stacking conflicts.
+ */
+
+.damena-mm-open-wrap,
+.damena-mm-close-wrap {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+}
+
+.damena-mm-open-wrap .damena-mm-btn,
+.damena-mm-close-wrap .damena-mm-btn,
+dialog.damena-mm-dialog .damena-mm-btn {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 44px;
+	min-height: 44px;
+	padding: 10px;
+	margin: 0;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	background-color: transparent;
+	color: #10273c;
+	font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
+	user-select: none;
+	transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+/* Chained hover/focus rules defeat theme raw button overrides (e.g. hello-biz button:hover) */
+.damena-mm-open-wrap .damena-mm-btn:hover,
+.damena-mm-close-wrap .damena-mm-btn:hover,
+dialog.damena-mm-dialog .damena-mm-btn:hover,
+.damena-mm-open-wrap .damena-mm-btn:focus-visible,
+.damena-mm-close-wrap .damena-mm-btn:focus-visible,
+dialog.damena-mm-dialog .damena-mm-btn:focus-visible {
+	background-color: rgba(16, 39, 60, 0.08);
+	color: #14415f;
+	border-color: transparent;
+}
+
+.damena-mm-open-wrap .damena-mm-btn:focus-visible,
+.damena-mm-close-wrap .damena-mm-btn:focus-visible,
+dialog.damena-mm-dialog .damena-mm-btn:focus-visible {
+	outline: 2px solid #14415f;
+	outline-offset: 2px;
+}
+
+.damena-mm-open-wrap .damena-mm-btn:active,
+.damena-mm-close-wrap .damena-mm-btn:active,
+dialog.damena-mm-dialog .damena-mm-btn:active {
+	transform: scale(0.96);
+}
+
+.damena-mm-btn__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+	pointer-events: none;
+}
+
+.damena-mm-btn__icon i,
+.damena-mm-btn__icon svg {
+	font-size: 22px;
+	line-height: 1;
+	pointer-events: none;
+}
+
+.damena-mm-btn__icon svg {
+	display: block;
+	width: 1em;
+	height: 1em;
+	fill: currentColor;
+}
+
+.damena-mm-btn__label {
+	pointer-events: none;
+}
+
+/* Top-Layer <dialog> Drawer */
+dialog.damena-mm-dialog {
+	--damena-mm-drawer-width: 380px;
+	--damena-mm-drawer-bg: #fbf8f1;
+	--damena-mm-drawer-padding: 0px;
+	--damena-mm-backdrop: rgba(16, 39, 60, 0.52);
+	--damena-mm-z-index: 999;
+	box-sizing: border-box;
+	inset: 0;
+	width: 100%;
+	height: 100vh;
+	height: 100dvh;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	overflow: hidden;
+	z-index: var(--damena-mm-z-index, 999);
+}
+
+dialog.damena-mm-dialog[open] {
+	display: flex;
+	align-items: stretch;
+}
+
+dialog.damena-mm-dialog[data-stacking="z-index"][open] {
+	position: fixed;
+	background-color: var(--damena-mm-backdrop, rgba(16, 39, 60, 0.52));
+}
+
+dialog.damena-mm-dialog:modal {
+	overscroll-behavior: contain;
+}
+
+dialog.damena-mm-dialog::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background-color: var(--damena-mm-backdrop, rgba(16, 39, 60, 0.52));
+	opacity: 0;
+	transition: opacity 240ms ease;
+}
+
+dialog.damena-mm-dialog.is-open::backdrop {
+	opacity: 1;
+}
+
+dialog.damena-mm-dialog.is-closing::backdrop {
+	opacity: 0;
+}
+
+dialog.damena-mm-dialog .damena-mm-panel {
+	box-sizing: border-box;
+	position: relative;
+	width: min(var(--damena-mm-drawer-width, 380px), 100vw);
+	max-width: 100%;
+	height: 100vh;
+	height: 100dvh;
+	padding: var(--damena-mm-drawer-padding, 0px);
+	background-color: var(--damena-mm-drawer-bg, #fbf8f1);
+	overflow-y: auto;
+	-webkit-overflow-scrolling: touch;
+	overscroll-behavior: contain;
+	box-shadow: -12px 0 36px rgba(16, 39, 60, 0.18);
+	will-change: transform, opacity;
+}
+
+dialog.damena-mm-dialog[data-position="right"] .damena-mm-panel {
+	margin-left: auto;
+	transform: translateX(100%);
+	transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.damena-mm-dialog[data-position="left"] .damena-mm-panel {
+	margin-right: auto;
+	box-shadow: 12px 0 36px rgba(16, 39, 60, 0.18);
+	transform: translateX(-100%);
+	transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.damena-mm-dialog[data-position="fullscreen"] .damena-mm-panel {
+	width: 100%;
+	box-shadow: none;
+	opacity: 0;
+	transform: translateY(8px);
+	transition: opacity 220ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.damena-mm-dialog.is-open .damena-mm-panel {
+	transform: translate3d(0, 0, 0);
+	opacity: 1;
+}
+
+dialog.damena-mm-dialog.is-closing[data-position="right"] .damena-mm-panel {
+	transform: translateX(100%);
+}
+
+dialog.damena-mm-dialog.is-closing[data-position="left"] .damena-mm-panel {
+	transform: translateX(-100%);
+}
+
+dialog.damena-mm-dialog.is-closing[data-position="fullscreen"] .damena-mm-panel {
+	opacity: 0;
+	transform: translateY(8px);
+}
+
+.damena-mm-builtin-close {
+	display: flex;
+	justify-content: flex-end;
+	padding: 12px 16px 0;
+}
+
+.damena-mm-template-content {
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.damena-mm-editor-notice {
+	padding: 20px;
+	margin: 16px;
+	border: 1px dashed #8c826e;
+	border-radius: 8px;
+	background-color: #f5efe2;
+	color: #10273c;
+	font-size: 14px;
+	line-height: 1.5;
+	text-align: center;
+}
+
+/* Editor Canvas Preview Mode */
+dialog.damena-mm-dialog.is-editor-preview[open] {
+	position: fixed;
+	z-index: var(--damena-mm-z-index, 999);
+	background-color: var(--damena-mm-backdrop, rgba(16, 39, 60, 0.52));
+}
+
+dialog.damena-mm-dialog.is-editor-preview .damena-mm-panel {
+	transform: none;
+	opacity: 1;
+}
+
+@media (max-width: 767px) {
+	dialog.damena-mm-dialog {
+		--damena-mm-drawer-width: 100%;
+	}
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+	.damena-mm-open-wrap .damena-mm-btn,
+	.damena-mm-close-wrap .damena-mm-btn,
+	dialog.damena-mm-dialog .damena-mm-btn,
+	dialog.damena-mm-dialog::backdrop,
+	dialog.damena-mm-dialog .damena-mm-panel {
+		transition: none !important;
+	}
+}

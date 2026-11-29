@@ -1,0 +1,519 @@
+<?php
+namespace Damena_Elementor_Widgets\Widgets;
+
+use Elementor\Widget_Base;
+use Elementor\Controls_Manager;
+use Elementor\Group_Control_Box_Shadow;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+require_once __DIR__ . '/trait-damena-mobile-menu-button.php';
+
+/**
+ * Damena Mobile Menu Widget (Open Trigger + Drawer Container).
+ *
+ * Renders a native touch-safe <button> trigger (default Font Awesome Bars icon)
+ * and a native Top-Layer <dialog> drawer displaying an Elementor template
+ * shortcode (default [elementor-template id="584"]). Pairs with the standalone
+ * Damena Mobile Menu Close widget placed inside the template.
+ */
+class Damena_Mobile_Menu extends Widget_Base {
+
+	use Damena_Mobile_Menu_Button_Trait;
+
+	/**
+	 * Default Font Awesome 5 Bars icon.
+	 */
+	const DEFAULT_OPEN_ICON = 'fas fa-bars';
+
+	/**
+	 * Get widget name.
+	 *
+	 * @return string
+	 */
+	public function get_name() {
+		return 'damena-mobile-menu';
+	}
+
+	/**
+	 * Get widget title.
+	 *
+	 * @return string
+	 */
+	public function get_title() {
+		return esc_html__( 'Damena Mobile Menu', 'custom-damena-elementor-plugin' );
+	}
+
+	/**
+	 * Get widget icon.
+	 *
+	 * @return string
+	 */
+	public function get_icon() {
+		return 'eicon-menu-bar';
+	}
+
+	/**
+	 * Get widget categories.
+	 *
+	 * @return array
+	 */
+	public function get_categories() {
+		return [ 'damena-elements' ];
+	}
+
+	/**
+	 * Get widget keywords.
+	 *
+	 * @return array
+	 */
+	public function get_keywords() {
+		return [ 'damena', 'mobile', 'menu', 'drawer', 'popup', 'hamburger', 'bars', 'nav', 'template' ];
+	}
+
+	/**
+	 * Get style dependencies.
+	 *
+	 * @return array
+	 */
+	public function get_style_depends() {
+		return [ 'damena-google-fonts', 'elementor-icons-fa-solid', 'elementor-icons-fa-regular', 'damena-mobile-menu' ];
+	}
+
+	/**
+	 * Get script dependencies.
+	 *
+	 * @return array
+	 */
+	public function get_script_depends() {
+		return [ 'jquery', 'damena-mobile-menu' ];
+	}
+
+	/**
+	 * Register widget controls.
+	 */
+	protected function register_controls() {
+		$this->register_content_controls();
+		$this->register_style_controls();
+	}
+
+	/**
+	 * Register Content Controls.
+	 */
+	protected function register_content_controls() {
+		$this->start_controls_section(
+			'section_mm_open_button',
+			[
+				'label' => esc_html__( 'Open Button', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'open_icon',
+			[
+				'label'   => esc_html__( 'Open Icon', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::ICONS,
+				'default' => [
+					'value'   => self::DEFAULT_OPEN_ICON,
+					'library' => 'fa-solid',
+				],
+			]
+		);
+
+		$this->add_control(
+			'open_label',
+			[
+				'label'       => esc_html__( 'Button Text (Optional)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => esc_html__( 'Menu', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'open_aria_label',
+			[
+				'label'   => esc_html__( 'Accessible Label', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Open mobile menu', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->register_menu_button_align_control(
+			'open_btn_align',
+			'{{WRAPPER}} .damena-mm-open-wrap'
+		);
+
+		$this->end_controls_section();
+
+		$this->start_controls_section(
+			'section_mm_drawer_content',
+			[
+				'label' => esc_html__( 'Mobile Menu Template & Drawer', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'menu_id',
+			[
+				'label'       => esc_html__( 'Menu Identifier', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => 'mobile-menu',
+				'description' => esc_html__( 'Match this ID in the Damena Mobile Menu Close widget placed inside your template.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'template_shortcode',
+			[
+				'label'       => esc_html__( 'Template Shortcode', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '[elementor-template id="584"]',
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'description' => esc_html__( 'Paste an Elementor template shortcode (default [elementor-template id="584"]) or a numeric template ID.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'drawer_position',
+			[
+				'label'   => esc_html__( 'Drawer Reveal', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::SELECT,
+				'default' => 'right',
+				'options' => [
+					'right'      => esc_html__( 'Slide from Right', 'custom-damena-elementor-plugin' ),
+					'left'       => esc_html__( 'Slide from Left', 'custom-damena-elementor-plugin' ),
+					'fullscreen' => esc_html__( 'Fullscreen Fade', 'custom-damena-elementor-plugin' ),
+				],
+			]
+		);
+
+		$this->add_control(
+			'drawer_stacking',
+			[
+				'label'       => esc_html__( 'Drawer Layering', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'top-layer',
+				'options'     => [
+					'top-layer' => esc_html__( 'Top Layer Modal (Above Sticky Header)', 'custom-damena-elementor-plugin' ),
+					'z-index'   => esc_html__( 'Z-Index Overlay (Uses Drawer Z-Index)', 'custom-damena-elementor-plugin' ),
+				],
+				'description' => esc_html__( 'Top Layer uses native modal rendering so the drawer clears sticky headers (z-index 99990).', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'show_builtin_close',
+			[
+				'label'        => esc_html__( 'Show Built-In Close Button', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'no',
+				'description'  => esc_html__( 'Optional fallback close button inside the drawer header if your template does not include the Damena Mobile Menu Close widget.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'close_on_backdrop',
+			[
+				'label'        => esc_html__( 'Close on Backdrop Tap', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+			]
+		);
+
+		$this->add_control(
+			'close_on_anchor_click',
+			[
+				'label'        => esc_html__( 'Close on Same-Page Link Tap', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+			]
+		);
+
+		$this->end_controls_section();
+
+		$this->start_controls_section(
+			'section_mm_preview',
+			[
+				'label' => esc_html__( 'Editor Preview', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'preview_drawer',
+			[
+				'label'       => esc_html__( 'Preview State', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'closed',
+				'options'     => [
+					'closed' => esc_html__( 'Closed (Open Button Only)', 'custom-damena-elementor-plugin' ),
+					'open'   => esc_html__( 'Open Drawer (Preview & Style)', 'custom-damena-elementor-plugin' ),
+				],
+				'description' => esc_html__( 'Editor canvas only: open the drawer in the canvas to inspect template layout and styling.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Register Style Controls.
+	 */
+	protected function register_style_controls() {
+		$this->register_menu_button_style_section(
+			'open_btn',
+			esc_html__( 'Open Button', 'custom-damena-elementor-plugin' ),
+			'{{WRAPPER}} .damena-mm-open-btn'
+		);
+
+		$this->start_controls_section(
+			'section_style_mm_drawer',
+			[
+				'label' => esc_html__( 'Menu Drawer & Backdrop', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_responsive_control(
+			'drawer_width',
+			[
+				'label'          => esc_html__( 'Drawer Width', 'custom-damena-elementor-plugin' ),
+				'type'           => Controls_Manager::SLIDER,
+				'size_units'     => [ 'px', 'vw', '%' ],
+				'range'          => [
+					'px' => [
+						'min'  => 240,
+						'max'  => 720,
+						'step' => 4,
+					],
+					'%'  => [
+						'min' => 40,
+						'max' => 100,
+					],
+					'vw' => [
+						'min' => 40,
+						'max' => 100,
+					],
+				],
+				'default'        => [
+					'unit' => 'px',
+					'size' => 380,
+				],
+				'mobile_default' => [
+					'unit' => '%',
+					'size' => 100,
+				],
+				'selectors'      => [
+					'{{WRAPPER}} .damena-mm-dialog, .damena-mm-dialog-{{ID}}' => '--damena-mm-drawer-width: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'drawer_z_index',
+			[
+				'label'     => esc_html__( 'Drawer Z-Index', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::NUMBER,
+				'min'       => 1,
+				'max'       => 999999,
+				'default'   => 999,
+				'selectors' => [
+					'{{WRAPPER}} .damena-mm-dialog, .damena-mm-dialog-{{ID}}' => '--damena-mm-z-index: {{VALUE}}; z-index: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'drawer_bg_color',
+			[
+				'label'     => esc_html__( 'Drawer Background', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#fbf8f1',
+				'selectors' => [
+					'{{WRAPPER}} .damena-mm-dialog, .damena-mm-dialog-{{ID}}' => '--damena-mm-drawer-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'drawer_padding',
+			[
+				'label'      => esc_html__( 'Drawer Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '0',
+					'right'    => '0',
+					'bottom'   => '0',
+					'left'     => '0',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-mm-dialog, .damena-mm-dialog-{{ID}}' => '--damena-mm-drawer-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'backdrop_color',
+			[
+				'label'     => esc_html__( 'Backdrop Overlay Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => 'rgba(16, 39, 60, 0.52)',
+				'selectors' => [
+					'{{WRAPPER}} .damena-mm-dialog, .damena-mm-dialog-{{ID}}' => '--damena-mm-backdrop: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'drawer_box_shadow',
+				'selector' => '{{WRAPPER}} .damena-mm-dialog .damena-mm-panel, .damena-mm-dialog-{{ID}} .damena-mm-panel',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Render the Elementor template shortcode with Elementor Free fallback and recursion guard.
+	 *
+	 * @param string $shortcode Raw shortcode or numeric template ID.
+	 * @param bool   $is_edit_mode Whether rendering inside the Elementor editor.
+	 * @return string
+	 */
+	protected function render_menu_template_content( $shortcode, $is_edit_mode ) {
+		$shortcode = trim( (string) $shortcode );
+		if ( '' === $shortcode ) {
+			return '';
+		}
+
+		$template_id = 0;
+		if ( ctype_digit( $shortcode ) ) {
+			$template_id = (int) $shortcode;
+		} elseif ( preg_match( '/\[elementor-template\s+[^\]]*id=["\']?(\d+)["\']?[^\]]*\]/i', $shortcode, $matches ) ) {
+			$template_id = (int) $matches[1];
+		}
+
+		if ( $template_id > 0 && (int) get_the_ID() === $template_id ) {
+			if ( $is_edit_mode ) {
+				return '<div class="damena-mm-editor-notice">' . esc_html__( 'Template preview skipped inside itself to prevent recursion.', 'custom-damena-elementor-plugin' ) . '</div>';
+			}
+			return '';
+		}
+
+		$rendered = '';
+		if ( ! ctype_digit( $shortcode ) ) {
+			$rendered = do_shortcode( $shortcode );
+			if ( trim( $rendered ) === $shortcode ) {
+				$rendered = '';
+			}
+		}
+
+		if ( '' === trim( $rendered ) && $template_id > 0 && class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->frontend ) ) {
+			$rendered = \Elementor\Plugin::$instance->frontend->get_builder_content_for_display( $template_id, true );
+		}
+
+		if ( '' === trim( (string) $rendered ) && $is_edit_mode ) {
+			return '<div class="damena-mm-editor-notice">' . esc_html(
+				sprintf(
+					/* translators: %s: template shortcode string */
+					__( 'Mobile menu template content (%s) will render here on the site.', 'custom-damena-elementor-plugin' ),
+					$shortcode
+				)
+			) . '</div>';
+		}
+
+		return (string) $rendered;
+	}
+
+	/**
+	 * Render widget output on the frontend and editor canvas.
+	 */
+	protected function render() {
+		$settings       = $this->get_settings_for_display();
+		$widget_id      = sanitize_html_class( $this->get_id() );
+		$menu_id        = ! empty( $settings['menu_id'] ) ? sanitize_html_class( $settings['menu_id'] ) : 'mobile-menu';
+		$dialog_dom_id  = 'damena-mm-dialog-' . $widget_id;
+		$shortcode      = ! empty( $settings['template_shortcode'] ) ? $settings['template_shortcode'] : '[elementor-template id="584"]';
+		$position       = ! empty( $settings['drawer_position'] ) ? $settings['drawer_position'] : 'right';
+		$stacking       = ! empty( $settings['drawer_stacking'] ) ? $settings['drawer_stacking'] : 'top-layer';
+		$builtin_close  = 'yes' === ( $settings['show_builtin_close'] ?? 'no' );
+		$close_backdrop = 'yes' === ( $settings['close_on_backdrop'] ?? 'yes' );
+		$close_anchor   = 'yes' === ( $settings['close_on_anchor_click'] ?? 'yes' );
+		$open_label     = isset( $settings['open_label'] ) ? trim( (string) $settings['open_label'] ) : '';
+		$aria_label     = ! empty( $settings['open_aria_label'] ) ? $settings['open_aria_label'] : esc_html__( 'Open mobile menu', 'custom-damena-elementor-plugin' );
+		$open_icon      = $this->normalize_menu_icon( $settings['open_icon'] ?? null, self::DEFAULT_OPEN_ICON );
+
+		$is_edit_mode = class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->editor->is_edit_mode();
+		$is_preview_open = $is_edit_mode && 'open' === ( $settings['preview_drawer'] ?? 'closed' );
+
+		$template_html = $this->render_menu_template_content( $shortcode, $is_edit_mode );
+		?>
+		<div class="damena-mm-open-wrap"
+		     data-damena-mm-widget="<?php echo esc_attr( $widget_id ); ?>"
+		     data-menu-id="<?php echo esc_attr( $menu_id ); ?>">
+			<button type="button"
+			        class="damena-mm-btn damena-mm-open-btn"
+			        data-damena-mm-open="<?php echo esc_attr( $menu_id ); ?>"
+			        aria-haspopup="dialog"
+			        aria-expanded="<?php echo $is_preview_open ? 'true' : 'false'; ?>"
+			        aria-controls="<?php echo esc_attr( $dialog_dom_id ); ?>"
+			        aria-label="<?php echo esc_attr( $aria_label ); ?>">
+				<?php $this->render_menu_button_inner( $open_icon, $open_label ); ?>
+			</button>
+
+			<dialog class="damena-mm-dialog damena-mm-dialog-<?php echo esc_attr( $widget_id ); ?><?php echo $is_preview_open ? ' is-open is-editor-preview' : ''; ?>"
+			        id="<?php echo esc_attr( $dialog_dom_id ); ?>"
+			        data-dialog-uid="<?php echo esc_attr( $widget_id ); ?>"
+			        data-menu-id="<?php echo esc_attr( $menu_id ); ?>"
+			        data-position="<?php echo esc_attr( $position ); ?>"
+			        data-stacking="<?php echo esc_attr( $stacking ); ?>"
+			        data-close-backdrop="<?php echo $close_backdrop ? 'yes' : 'no'; ?>"
+			        data-close-anchor="<?php echo $close_anchor ? 'yes' : 'no'; ?>"
+			        <?php echo $close_backdrop ? 'closedby="any"' : 'closedby="closerequest"'; ?>
+			        <?php echo $is_preview_open ? 'open' : ''; ?>
+			        aria-label="<?php echo esc_attr__( 'Mobile menu', 'custom-damena-elementor-plugin' ); ?>">
+				<div class="damena-mm-panel">
+					<?php if ( $builtin_close ) : ?>
+						<div class="damena-mm-builtin-close">
+							<button type="button"
+							        class="damena-mm-btn damena-mm-close-btn damena-mm-close-btn--builtin"
+							        data-damena-mm-close="<?php echo esc_attr( $menu_id ); ?>"
+							        aria-label="<?php esc_attr_e( 'Close mobile menu', 'custom-damena-elementor-plugin' ); ?>">
+								<span class="damena-mm-btn__icon" aria-hidden="true">
+									<?php \Elementor\Icons_Manager::render_icon( [ 'value' => 'fas fa-times', 'library' => 'fa-solid' ], [ 'aria-hidden' => 'true' ] ); ?>
+								</span>
+							</button>
+						</div>
+					<?php endif; ?>
+
+					<div class="damena-mm-template-content">
+						<?php echo $template_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</div>
+				</div>
+			</dialog>
+		</div>
+		<?php
+	}
+}

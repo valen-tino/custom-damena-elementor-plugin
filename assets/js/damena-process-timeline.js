@@ -1,10 +1,86 @@
 /**
  * Damena Process Timeline Widget Frontend Controller
- * Handles IntersectionObserver scroll transitions, active tab toggling, and Elementor lifecycle hooks.
+ * Handles IntersectionObserver scroll transitions, active tab toggling,
+ * responsive sticky positioning, and Elementor lifecycle hooks.
  */
 
 (function ($) {
 	'use strict';
+
+	/**
+	 * Measure bottom coordinate of the active site sticky header (plus WP admin bar).
+	 *
+	 * @param {HTMLElement} wrapperEl Timeline root element.
+	 * @param {string} selector Comma-separated sticky header selector.
+	 * @return {number} Bottom Y position in viewport pixels.
+	 */
+	function getStickyHeaderBottom(wrapperEl, selector) {
+		let maxBottom = 0;
+		const maxHeaderRatio = 0.45;
+		const adminBar = document.getElementById('wpadminbar');
+
+		if (adminBar) {
+			const adminStyle = window.getComputedStyle(adminBar);
+			const adminRect = adminBar.getBoundingClientRect();
+			if (
+				adminStyle.display !== 'none' &&
+				adminStyle.visibility !== 'hidden' &&
+				(adminStyle.position === 'fixed' || adminStyle.position === 'sticky') &&
+				adminRect.height > 0 &&
+				adminRect.bottom > 0
+			) {
+				maxBottom = Math.max(maxBottom, adminRect.bottom);
+			}
+		}
+
+		if (!selector) {
+			return maxBottom;
+		}
+
+		let candidates = [];
+		try {
+			candidates = document.querySelectorAll(selector);
+		} catch (err) {
+			return maxBottom;
+		}
+
+		candidates.forEach(function (el) {
+			if (wrapperEl.contains(el) || el.closest('.elementor-sticky__spacer')) {
+				return;
+			}
+			const style = window.getComputedStyle(el);
+			if (style.display === 'none' || style.visibility === 'hidden') {
+				return;
+			}
+			if (style.position !== 'fixed' && style.position !== 'sticky') {
+				return;
+			}
+			const rect = el.getBoundingClientRect();
+			if (
+				rect.height > 0 &&
+				rect.bottom > 0 &&
+				rect.top < window.innerHeight * maxHeaderRatio
+			) {
+				maxBottom = Math.max(maxBottom, rect.bottom);
+			}
+		});
+
+		return maxBottom;
+	}
+
+	/**
+	 * Read numeric CSS custom property value from an element.
+	 *
+	 * @param {HTMLElement} el Element to inspect.
+	 * @param {string} prop CSS custom property name.
+	 * @param {number} fallback Fallback numeric value.
+	 * @return {number}
+	 */
+	function readNumericCssVar(el, prop, fallback) {
+		const raw = window.getComputedStyle(el).getPropertyValue(prop).trim();
+		const parsed = parseFloat(raw);
+		return Number.isFinite(parsed) ? parsed : fallback;
+	}
 
 	/**
 	 * Main Widget Handler.
@@ -18,6 +94,12 @@
 		}
 
 		const wrapperEl = $wrapper[0];
+
+		if (typeof wrapperEl._damenaPtCleanup === 'function') {
+			wrapperEl._damenaPtCleanup();
+			wrapperEl._damenaPtCleanup = null;
+		}
+
 		const isEditMode = Boolean(
 			window.elementorFrontend &&
 			window.elementorFrontend.isEditMode &&
@@ -30,14 +112,15 @@
 
 		// 1. Intersection Observer for Step Scroll Reveal
 		const steps = wrapperEl.querySelectorAll('.damena-pt-step');
+		let stepObserver = null;
 
 		if ('IntersectionObserver' in window && !isEditMode) {
-			const observer = new IntersectionObserver(
+			stepObserver = new IntersectionObserver(
 				function (entries) {
 					entries.forEach(function (entry) {
 						if (entry.isIntersecting) {
 							entry.target.setAttribute('data-visible', 'true');
-							observer.unobserve(entry.target);
+							stepObserver.unobserve(entry.target);
 						}
 					});
 				},
@@ -48,10 +131,9 @@
 			);
 
 			steps.forEach(function (step) {
-				observer.observe(step);
+				stepObserver.observe(step);
 			});
 		} else {
-			// Fallback or Edit mode: make all visible immediately
 			steps.forEach(function (step) {
 				step.setAttribute('data-visible', 'true');
 			});
@@ -60,7 +142,7 @@
 		// 2. Interactive Tab Switching (Primary / Secondary Process Variants)
 		const $tabs = $wrapper.find('.damena-pt-tab');
 
-		$tabs.on('click', function (e) {
+		$tabs.off('click.damenaPt').on('click.damenaPt', function (e) {
 			e.preventDefault();
 			const $clickedTab = $(this);
 			const targetType = $clickedTab.data('tab-type') || 'primary';
@@ -70,15 +152,14 @@
 
 			$wrapper.attr('data-active-tab', targetType);
 
-			// Trigger custom DOM event for external listeners / analytics
 			$wrapper.trigger('damena:process_tab_change', {
 				activeTab: targetType,
 				wrapper: wrapperEl,
 			});
 		});
 
-		// 3. Keyboard Navigation for Tab List (Arrow Left / Right)
-		$tabs.on('keydown', function (e) {
+		// 3. Keyboard Navigation for Tab List (Arrow Keys)
+		$tabs.off('keydown.damenaPt').on('keydown.damenaPt', function (e) {
 			const currentIndex = $tabs.index(this);
 			let nextIndex = null;
 
@@ -93,6 +174,167 @@
 				$tabs.eq(nextIndex).focus().trigger('click');
 			}
 		});
+
+		// 4. Responsive Sticky Variant Switcher Controller
+		const slotEl = wrapperEl.querySelector('.damena-pt-tabs-slot');
+		const tabsContainerEl = wrapperEl.querySelector('.damena-pt-tabs');
+		const stickyEnabled = wrapperEl.getAttribute('data-sticky-tabs') === 'yes';
+		const headerSelector =
+			wrapperEl.getAttribute('data-sticky-header-selector') ||
+			'.sticky-menu, .elementor-location-header .elementor-sticky--active, .elementor-sticky--active';
+
+		let rafId = null;
+		let resizeObserver = null;
+		let currentState = 'inline';
+		let currentMode = 'top';
+
+		function applyStickyClasses(nextState, nextMode) {
+			if (currentState === nextState && currentMode === nextMode) {
+				return;
+			}
+			currentState = nextState;
+			currentMode = nextMode;
+
+			slotEl.classList.toggle('has-sticky-active', nextState !== 'inline');
+			tabsContainerEl.classList.toggle('is-floating', nextState === 'floating');
+			tabsContainerEl.classList.toggle(
+				'is-floating--top',
+				nextState === 'floating' && nextMode === 'top'
+			);
+			tabsContainerEl.classList.toggle(
+				'is-floating--bottom',
+				nextState === 'floating' && nextMode === 'bottom'
+			);
+			tabsContainerEl.classList.toggle('is-docked', nextState === 'docked');
+			tabsContainerEl.classList.toggle(
+				'is-docked--from-top',
+				nextState === 'docked' && nextMode === 'top'
+			);
+			tabsContainerEl.classList.toggle(
+				'is-docked--from-bottom',
+				nextState === 'docked' && nextMode === 'bottom'
+			);
+		}
+
+		function updateStickyState() {
+			rafId = null;
+
+			if (!slotEl || !tabsContainerEl || isEditMode || !stickyEnabled) {
+				return;
+			}
+
+			const tabsHeight = tabsContainerEl.offsetHeight;
+			const tabsWidth = tabsContainerEl.offsetWidth;
+			if (tabsHeight > 0) {
+				slotEl.style.setProperty('--damena-pt-tabs-slot-h', tabsHeight + 'px');
+			}
+			if (tabsWidth > 0 && currentState === 'inline') {
+				slotEl.style.setProperty('--damena-pt-tabs-slot-w', tabsWidth + 'px');
+			}
+
+			const minFloatSpan = slotEl.offsetTop + slotEl.offsetHeight + tabsHeight + 48;
+			if (wrapperEl.offsetHeight <= minFloatSpan) {
+				applyStickyClasses('inline', currentMode);
+				return;
+			}
+
+			const modeRaw = window
+				.getComputedStyle(wrapperEl)
+				.getPropertyValue('--damena-pt-sticky-mode')
+				.replace(/['"]/g, '')
+				.trim();
+			const mode =
+				modeRaw === 'top' || modeRaw === 'bottom'
+					? modeRaw
+					: window.innerWidth <= 1024
+						? 'bottom'
+						: 'top';
+
+			const slotRect = slotEl.getBoundingClientRect();
+			const wrapperRect = wrapperEl.getBoundingClientRect();
+			const headerBottom = getStickyHeaderBottom(wrapperEl, headerSelector);
+			const topGap = readNumericCssVar(wrapperEl, '--damena-pt-sticky-top-gap', 48);
+			const bottomOffset = readNumericCssVar(
+				wrapperEl,
+				'--damena-pt-sticky-bottom',
+				mode === 'top' ? 40 : 24
+			);
+
+			const centerX = wrapperRect.left + wrapperRect.width / 2;
+			tabsContainerEl.style.setProperty('--damena-pt-dock-x', Math.round(centerX) + 'px');
+
+			if (mode === 'top') {
+				const floatingTop = Math.round(headerBottom + topGap);
+				const borderBottom = parseFloat(window.getComputedStyle(wrapperEl).borderBottomWidth) || 0;
+				const dockTopViewport = wrapperRect.bottom - borderBottom - bottomOffset - tabsHeight;
+
+				tabsContainerEl.style.setProperty('--damena-pt-floating-top', floatingTop + 'px');
+
+				if (slotRect.top >= floatingTop) {
+					applyStickyClasses('inline', mode);
+				} else if (dockTopViewport > floatingTop) {
+					applyStickyClasses('floating', mode);
+				} else {
+					applyStickyClasses('docked', mode);
+				}
+			} else {
+				const topTrigger = Math.round(headerBottom);
+
+				if (slotRect.top >= topTrigger) {
+					applyStickyClasses('inline', mode);
+				} else if (wrapperRect.bottom > window.innerHeight) {
+					applyStickyClasses('floating', mode);
+				} else {
+					applyStickyClasses('docked', mode);
+				}
+			}
+		}
+
+		function scheduleStickyUpdate() {
+			if (rafId !== null) {
+				return;
+			}
+			rafId = window.requestAnimationFrame(updateStickyState);
+		}
+
+		if (slotEl && tabsContainerEl && stickyEnabled && !isEditMode) {
+			window.addEventListener('scroll', scheduleStickyUpdate, { passive: true });
+			window.addEventListener('resize', scheduleStickyUpdate, { passive: true });
+			$wrapper.on('damena:process_tab_change.damenaPtSticky', scheduleStickyUpdate);
+
+			if ('ResizeObserver' in window) {
+				resizeObserver = new ResizeObserver(scheduleStickyUpdate);
+				resizeObserver.observe(wrapperEl);
+				try {
+					document.querySelectorAll(headerSelector).forEach(function (headerEl) {
+						if (!wrapperEl.contains(headerEl) && !headerEl.closest('.elementor-sticky__spacer')) {
+							resizeObserver.observe(headerEl);
+						}
+					});
+				} catch (err) {
+					// Ignore invalid custom header selector during observer setup.
+				}
+			}
+
+			updateStickyState();
+		}
+
+		wrapperEl._damenaPtCleanup = function () {
+			if (stepObserver) {
+				stepObserver.disconnect();
+			}
+			if (resizeObserver) {
+				resizeObserver.disconnect();
+			}
+			if (rafId !== null) {
+				window.cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+			window.removeEventListener('scroll', scheduleStickyUpdate);
+			window.removeEventListener('resize', scheduleStickyUpdate);
+			$wrapper.off('damena:process_tab_change.damenaPtSticky');
+			$tabs.off('click.damenaPt keydown.damenaPt');
+		};
 	}
 
 	// Attach to Elementor Frontend Lifecycle
@@ -113,5 +355,4 @@
 			});
 		}
 	});
-
 })(jQuery);
