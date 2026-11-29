@@ -34,6 +34,15 @@
 	--damena-pt-sticky-bottom: 40px;
 	--damena-pt-step-copy-gap: 8px;
 	--damena-pt-variant-gap: 16px;
+	--damena-pt-badge-gap: 12px;
+	--damena-pt-badge-align: center;
+	--damena-pt-badge-color: #ffffff;
+	--damena-pt-badge-bg: #10273c;
+	--damena-pt-badge-border-color: #10273c;
+	--damena-pt-badge-border-width: 1px;
+	--damena-pt-badge-radius: 999px;
+	--damena-pt-badge-padding: 6px 12px;
+	--damena-pt-badge-sep-color: var(--damena-pt-text-muted);
 	box-sizing: border-box;
 	width: 100%;
 	position: relative;
@@ -267,11 +276,54 @@
 	gap: var(--damena-pt-step-copy-gap, 8px);
 }
 
+.damena-pt-step-number-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: var(--damena-pt-badge-align, center);
+	gap: 8px var(--damena-pt-badge-gap, 12px);
+}
+
 .damena-pt-step-number {
 	font-size: 38px;
 	font-weight: 500;
 	line-height: 42px;
 	color: var(--damena-pt-text-dark);
+}
+
+.damena-pt-step-badge-sep {
+	display: inline-flex;
+	align-items: center;
+	font-size: 20px;
+	font-weight: 500;
+	line-height: 1;
+	color: var(--damena-pt-badge-sep-color, var(--damena-pt-text-muted));
+}
+
+.damena-process-timeline-wrapper .damena-pt-step-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--damena-pt-badge-padding, 6px 12px);
+	border: var(--damena-pt-badge-border-width, 1px) solid var(--damena-pt-badge-border-color, #10273c);
+	border-radius: var(--damena-pt-badge-radius, 999px);
+	background-color: var(--damena-pt-badge-bg, #10273c);
+	color: var(--damena-pt-badge-color, #ffffff);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.damena-process-timeline-wrapper[data-active-tab="primary"] .damena-pt-step-badge,
+.damena-process-timeline-wrapper[data-active-tab="primary"] .damena-pt-step-badge-sep {
+	display: none !important;
+}
+
+.damena-process-timeline-wrapper[data-active-tab="secondary"] .damena-pt-step-badge,
+.damena-process-timeline-wrapper[data-active-tab="secondary"] .damena-pt-step-badge-sep {
+	display: inline-flex !important;
 }
 
 .damena-pt-step-copy-inner {

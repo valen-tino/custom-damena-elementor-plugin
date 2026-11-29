@@ -208,6 +208,37 @@ dialog.damena-mm-dialog.is-closing[data-position="fullscreen"] .damena-mm-panel 
 	padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Override Elementor Pro / PRO Elements default display:none on Popup templates
+   when rendered inside the Mobile Menu drawer container. */
+.damena-mm-template-content .elementor-location-popup,
+.damena-mm-template-content [data-elementor-type="popup"],
+.damena-mm-template-content .elementor-popup-modal,
+.damena-mm-template-content .elementor-popup-modal .dialog-widget-content,
+.damena-mm-template-content .elementor-popup-modal .dialog-message {
+	display: block !important;
+	position: static !important;
+	inset: auto !important;
+	width: 100% !important;
+	max-width: 100% !important;
+	height: auto !important;
+	max-height: none !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	opacity: 1 !important;
+	visibility: visible !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	transform: none !important;
+	z-index: auto !important;
+}
+
+/* Reveal Elementor entrance-animated widgets inside an open drawer */
+dialog.damena-mm-dialog.is-open .damena-mm-template-content .elementor-invisible,
+dialog.damena-mm-dialog.is-editor-preview .damena-mm-template-content .elementor-invisible {
+	visibility: visible !important;
+	opacity: 1 !important;
+}
+
 .damena-mm-editor-notice {
 	padding: 20px;
 	margin: 16px;

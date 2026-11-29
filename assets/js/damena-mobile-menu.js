@@ -149,9 +149,15 @@
 
 		syncTriggerExpanded(dialog, true);
 
+		// Ensure animated or lazy Elementor elements inside the template display cleanly on open.
+		dialog.querySelectorAll('.damena-mm-template-content .elementor-invisible').forEach(function (el) {
+			el.classList.remove('elementor-invisible');
+		});
+
 		window.requestAnimationFrame(function () {
 			window.requestAnimationFrame(function () {
 				dialog.classList.add('is-open');
+				window.dispatchEvent(new Event('resize'));
 			});
 		});
 	}

@@ -396,17 +396,28 @@ class Damena_Mobile_Menu extends Widget_Base {
 	}
 
 	/**
-	 * Render the Elementor template shortcode with Elementor Free fallback and recursion guard.
+	 * Render the Elementor template shortcode with Elementor Free, Popup document,
+	 * smart-quote normalization, CSS enqueue, and recursion guard support.
 	 *
-	 * @param string $shortcode Raw shortcode or numeric template ID.
+	 * @param string $shortcode    Raw shortcode or numeric template ID.
 	 * @param bool   $is_edit_mode Whether rendering inside the Elementor editor.
-	 * @return string
+	 * @return array{ html: string, status: string }
 	 */
 	protected function render_menu_template_content( $shortcode, $is_edit_mode ) {
 		$shortcode = trim( (string) $shortcode );
 		if ( '' === $shortcode ) {
-			return '';
+			return [
+				'html'   => '',
+				'status' => 'empty-shortcode',
+			];
 		}
+
+		$shortcode = html_entity_decode( $shortcode, ENT_QUOTES, 'UTF-8' );
+		$shortcode = str_replace(
+			[ "\xe2\x80\x9c", "\xe2\x80\x9d", "\xe2\x80\x98", "\xe2\x80\x99", "\xe2\x80\xb3", "\xe2\x80\xb2" ],
+			[ '"', '"', "'", "'", '"', "'" ],
+			$shortcode
+		);
 
 		$template_id = 0;
 		if ( ctype_digit( $shortcode ) ) {
@@ -416,35 +427,77 @@ class Damena_Mobile_Menu extends Widget_Base {
 		}
 
 		if ( $template_id > 0 && (int) get_the_ID() === $template_id ) {
-			if ( $is_edit_mode ) {
-				return '<div class="damena-mm-editor-notice">' . esc_html__( 'Template preview skipped inside itself to prevent recursion.', 'custom-damena-elementor-plugin' ) . '</div>';
+			return [
+				'html'   => $is_edit_mode ? '<div class="damena-mm-editor-notice">' . esc_html__( 'Template preview skipped inside itself to prevent recursion.', 'custom-damena-elementor-plugin' ) . '</div>' : '',
+				'status' => 'recursion',
+			];
+		}
+
+		$status = 'rendered';
+		if ( $template_id > 0 ) {
+			$post_obj = get_post( $template_id );
+			if ( ! $post_obj ) {
+				$status = 'missing';
+			} elseif ( 'publish' !== $post_obj->post_status && ! $is_edit_mode ) {
+				$status = 'unpublished';
 			}
-			return '';
+
+			if ( class_exists( '\Elementor\Core\Files\CSS\Post' ) ) {
+				\Elementor\Core\Files\CSS\Post::create( $template_id )->enqueue();
+			}
 		}
 
 		$rendered = '';
 		if ( ! ctype_digit( $shortcode ) ) {
 			$rendered = do_shortcode( $shortcode );
-			if ( trim( $rendered ) === $shortcode ) {
+			if ( trim( (string) $rendered ) === $shortcode ) {
 				$rendered = '';
 			}
 		}
 
-		if ( '' === trim( $rendered ) && $template_id > 0 && class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->frontend ) ) {
+		if ( '' === trim( (string) $rendered ) && $template_id > 0 && class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->frontend ) ) {
 			$rendered = \Elementor\Plugin::$instance->frontend->get_builder_content_for_display( $template_id, true );
 		}
 
-		if ( '' === trim( (string) $rendered ) && $is_edit_mode ) {
-			return '<div class="damena-mm-editor-notice">' . esc_html(
-				sprintf(
-					/* translators: %s: template shortcode string */
-					__( 'Mobile menu template content (%s) will render here on the site.', 'custom-damena-elementor-plugin' ),
-					$shortcode
-				)
-			) . '</div>';
+		if ( '' === trim( (string) $rendered ) && $template_id > 0 && 'missing' !== $status && 'unpublished' !== $status && class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance->documents ) ) {
+			$document = \Elementor\Plugin::$instance->documents->get( $template_id );
+			if ( $document && method_exists( $document, 'get_elements_data' ) ) {
+				$elements_data = $document->get_elements_data();
+				if ( ! empty( $elements_data ) ) {
+					\Elementor\Plugin::$instance->documents->switch_to_document( $document );
+					try {
+						ob_start();
+						$document->print_elements_with_wrapper( $elements_data );
+						$rendered = ob_get_clean();
+					} finally {
+						\Elementor\Plugin::$instance->documents->restore_document();
+					}
+					if ( '' !== trim( (string) $rendered ) ) {
+						$status = 'rendered-fallback';
+					}
+				}
+			}
 		}
 
-		return (string) $rendered;
+		if ( '' === trim( (string) $rendered ) ) {
+			if ( 'rendered' === $status ) {
+				$status = 'empty';
+			}
+			if ( $is_edit_mode ) {
+				$rendered = '<div class="damena-mm-editor-notice">' . esc_html(
+					sprintf(
+						/* translators: %s: template shortcode string */
+						__( 'Mobile menu template content (%s) will render here on the site.', 'custom-damena-elementor-plugin' ),
+						$shortcode
+					)
+				) . '</div>';
+			}
+		}
+
+		return [
+			'html'   => (string) $rendered,
+			'status' => $status,
+		];
 	}
 
 	/**
@@ -468,7 +521,7 @@ class Damena_Mobile_Menu extends Widget_Base {
 		$is_edit_mode = class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->editor->is_edit_mode();
 		$is_preview_open = $is_edit_mode && 'open' === ( $settings['preview_drawer'] ?? 'closed' );
 
-		$template_html = $this->render_menu_template_content( $shortcode, $is_edit_mode );
+		$template_result = $this->render_menu_template_content( $shortcode, $is_edit_mode );
 		?>
 		<div class="damena-mm-open-wrap"
 		     data-damena-mm-widget="<?php echo esc_attr( $widget_id ); ?>"
@@ -508,8 +561,8 @@ class Damena_Mobile_Menu extends Widget_Base {
 						</div>
 					<?php endif; ?>
 
-					<div class="damena-mm-template-content">
-						<?php echo $template_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<div class="damena-mm-template-content" data-template-status="<?php echo esc_attr( $template_result['status'] ); ?>">
+						<?php echo $template_result['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 				</div>
 			</dialog>

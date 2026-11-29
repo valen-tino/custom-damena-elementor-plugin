@@ -27,7 +27,7 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Configurable in **Damena Elements > Settings & Features** and fully compliant with accessibility `prefers-reduced-motion` standards.
 - **Damena Process Timeline Widget**:
   - **Animated Route Spine**: Vertical timeline with continuous connection line that animates downwards on scroll, connected to pulsing circular waypoint dots.
-  - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
+  - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls, configurable secondary step pill labels beside step numbers (`Skin Off Only`), and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
   - **Per-Variant Step Text Spacing**: Independent responsive gap controls for step number spacing and per-variant title-to-description text content containers (`Skin-On` / `Skin-Off`).
   - **Alternating Stepped Layout**: Zig-zag 3-column alternating grid on desktop (>1024px) that reflows into a mobile-first 2-column layout (spine on the left, media cards stacked on the right).
   - **Dual-Image Media Grid**: Two photography cards per step with subtle hover zoom effect, customizable focal positioning (`object-position`), and optional per-step secondary tab image overrides (`Skin-Off`).

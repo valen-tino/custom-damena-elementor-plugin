@@ -97,6 +97,7 @@ class Damena_Process_Timeline extends Widget_Base {
 		$this->register_style_tabs_section();
 		$this->register_style_spine_section();
 		$this->register_style_steps_section();
+		$this->register_style_step_badge_section();
 		$this->register_style_media_section();
 	}
 
@@ -210,6 +211,78 @@ class Damena_Process_Timeline extends Widget_Base {
 				'default'     => esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' ),
 				'condition'   => [ 'enable_tabs' => 'yes' ],
 				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'secondary_badge_heading',
+			[
+				'label'     => esc_html__( 'Secondary Variant Step Pill', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+				'condition' => [ 'enable_tabs' => 'yes' ],
+			]
+		);
+
+		$this->add_control(
+			'enable_secondary_badge',
+			[
+				'label'        => esc_html__( 'Show Variant Pill Beside Step Number', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'condition'    => [ 'enable_tabs' => 'yes' ],
+			]
+		);
+
+		$this->add_control(
+			'secondary_badge_default_label',
+			[
+				'label'       => esc_html__( 'Default Pill Label', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Skin Off Only', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'e.g. Skin Off Only', 'custom-damena-elementor-plugin' ),
+				'condition'   => [
+					'enable_tabs'            => 'yes',
+					'enable_secondary_badge' => 'yes',
+				],
+				'dynamic'     => [ 'active' => true ],
+				'description' => esc_html__( 'Shown beside the step number when the secondary tab is selected unless overridden per step.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'secondary_badge_visibility',
+			[
+				'label'     => esc_html__( 'Display Pill On', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => 'custom_steps',
+				'options'   => [
+					'custom_steps'  => esc_html__( 'Steps with Secondary Text or Images', 'custom-damena-elementor-plugin' ),
+					'all_steps'     => esc_html__( 'All Steps', 'custom-damena-elementor-plugin' ),
+					'per_step_only' => esc_html__( 'Only Steps with Explicit Pill Override', 'custom-damena-elementor-plugin' ),
+				],
+				'condition' => [
+					'enable_tabs'            => 'yes',
+					'enable_secondary_badge' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_badge_separator',
+			[
+				'label'       => esc_html__( 'Optional Separator Before Pill', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => '-',
+				'condition'   => [
+					'enable_tabs'            => 'yes',
+					'enable_secondary_badge' => 'yes',
+				],
+				'description' => esc_html__( 'Optional separator between step number and pill (e.g. "-" for "02 - Skin Off Only").', 'custom-damena-elementor-plugin' ),
 			]
 		);
 
@@ -346,6 +419,18 @@ class Damena_Process_Timeline extends Widget_Base {
 				'rows'        => 4,
 				'default'     => '',
 				'condition'   => [ 'has_secondary' => 'yes' ],
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_badge_label',
+			[
+				'label'       => esc_html__( 'Secondary Pill Label Override (Tab 2)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'label_block' => true,
+				'placeholder' => esc_html__( 'Inherits Default Pill Label if blank', 'custom-damena-elementor-plugin' ),
 				'dynamic'     => [ 'active' => true ],
 			]
 		);
@@ -1252,6 +1337,205 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
+	 * Style: Secondary Step Pill Section.
+	 */
+	private function register_style_step_badge_section() {
+		$this->start_controls_section(
+			'section_style_step_badge',
+			[
+				'label'     => esc_html__( 'Secondary Step Pill', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'enable_tabs'            => 'yes',
+					'enable_secondary_badge' => 'yes',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'step_badge_gap',
+			[
+				'label'      => esc_html__( 'Gap Beside Step Number', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 40,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 12,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'step_badge_align',
+			[
+				'label'     => esc_html__( 'Vertical Alignment', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::CHOOSE,
+				'default'   => 'center',
+				'options'   => [
+					'flex-start' => [
+						'title' => esc_html__( 'Top', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-v-align-top',
+					],
+					'center'     => [
+						'title' => esc_html__( 'Middle', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-v-align-middle',
+					],
+					'baseline'   => [
+						'title' => esc_html__( 'Baseline', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-align-start-v',
+					],
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-align: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'step_badge_typography',
+				'selector' => '{{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-step-badge',
+			]
+		);
+
+		$this->add_control(
+			'step_badge_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#ffffff',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'step_badge_bg_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'step_badge_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273c',
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'step_badge_border_width',
+			[
+				'label'      => esc_html__( 'Border Width', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 6,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 1,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-border-width: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'step_badge_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%' ],
+				'range'      => [
+					'px' => [
+						'min'  => 0,
+						'max'  => 999,
+						'step' => 1,
+					],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 999,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-radius: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'step_badge_padding',
+			[
+				'label'      => esc_html__( 'Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '6',
+					'right'    => '12',
+					'bottom'   => '6',
+					'left'     => '12',
+					'unit'     => 'px',
+					'isLinked' => false,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'step_badge_separator_color',
+			[
+				'label'     => esc_html__( 'Separator Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495d',
+				'condition' => [ 'secondary_badge_separator!' => '' ],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-badge-sep-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'step_badge_box_shadow',
+				'selector' => '{{WRAPPER}} .damena-process-timeline-wrapper .damena-pt-step-badge',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
 	 * Style: Media Section.
 	 */
 	private function register_style_media_section() {
@@ -1338,6 +1622,47 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
+	 * Resolve optional secondary-variant pill label for a step.
+	 *
+	 * @param array $settings Widget display settings.
+	 * @param array $step     Step repeater item.
+	 * @return string Empty string when no pill should display for this step.
+	 */
+	protected function resolve_step_secondary_badge( $settings, $step ) {
+		$has_tabs      = 'yes' === ( $settings['enable_tabs'] ?? 'yes' );
+		$badge_enabled = $has_tabs && 'yes' === ( $settings['enable_secondary_badge'] ?? 'yes' );
+
+		if ( ! $badge_enabled ) {
+			return '';
+		}
+
+		$step_override = isset( $step['secondary_badge_label'] ) ? trim( (string) $step['secondary_badge_label'] ) : '';
+		$default_label = isset( $settings['secondary_badge_default_label'] ) ? trim( (string) $settings['secondary_badge_default_label'] ) : esc_html__( 'Skin Off Only', 'custom-damena-elementor-plugin' );
+		$visibility    = ! empty( $settings['secondary_badge_visibility'] ) ? $settings['secondary_badge_visibility'] : 'custom_steps';
+
+		if ( 'per_step_only' === $visibility ) {
+			return $step_override;
+		}
+
+		if ( 'all_steps' === $visibility ) {
+			return '' !== $step_override ? $step_override : $default_label;
+		}
+
+		$has_sec_text = 'yes' === ( $step['has_secondary'] ?? 'no' );
+		$has_sec_imgs = 'yes' === ( $step['has_secondary_images'] ?? 'no' ) && ( ! empty( $step['secondary_image_1']['url'] ) || ! empty( $step['secondary_image_2']['url'] ) );
+
+		if ( '' !== $step_override ) {
+			return $step_override;
+		}
+
+		if ( $has_sec_text || $has_sec_imgs ) {
+			return $default_label;
+		}
+
+		return '';
+	}
+
+	/**
 	 * Render widget output on the frontend.
 	 */
 	protected function render() {
@@ -1352,6 +1677,7 @@ class Damena_Process_Timeline extends Widget_Base {
 		$header_sel  = ! empty( $settings['sticky_header_selector'] ) ? $settings['sticky_header_selector'] : '.sticky-menu, .elementor-location-header .elementor-sticky--active, .elementor-sticky--active';
 		$tab_prim    = ! empty( $settings['tab_primary_label'] ) ? $settings['tab_primary_label'] : esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' );
 		$tab_sec     = ! empty( $settings['tab_secondary_label'] ) ? $settings['tab_secondary_label'] : esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' );
+		$badge_sep   = isset( $settings['secondary_badge_separator'] ) ? trim( (string) $settings['secondary_badge_separator'] ) : '';
 		$steps       = ! empty( $settings['steps'] ) ? $settings['steps'] : [];
 
 		if ( empty( $steps ) ) {
@@ -1416,13 +1742,22 @@ class Damena_Process_Timeline extends Widget_Base {
 					$sec_img_2_url = '' !== $sec_img_2_raw ? $sec_img_2_raw : $img_2_url;
 					$sec_img_2_pos = ! empty( $step['secondary_image_2_position'] ) ? $step['secondary_image_2_position'] : $img_2_pos;
 
-					$delay_ms  = min( $index * 35, 140 );
+					$badge_label = $this->resolve_step_secondary_badge( $settings, $step );
+					$delay_ms    = min( $index * 35, 140 );
 					?>
 					<article class="damena-pt-step" data-visible="false" style="--step-delay: <?php echo esc_attr( $delay_ms ); ?>ms;">
 						<div class="damena-pt-step-content">
 							<div class="damena-pt-step-text">
 								<div class="damena-pt-step-copy">
-									<span class="damena-pt-step-number" aria-hidden="true"><?php echo esc_html( $step_num ); ?></span>
+									<div class="damena-pt-step-number-row">
+										<span class="damena-pt-step-number" aria-hidden="true"><?php echo esc_html( $step_num ); ?></span>
+										<?php if ( '' !== $badge_label ) : ?>
+											<?php if ( '' !== $badge_sep ) : ?>
+												<span class="damena-pt-step-badge-sep" aria-hidden="true"><?php echo esc_html( $badge_sep ); ?></span>
+											<?php endif; ?>
+											<span class="damena-pt-step-badge"><?php echo esc_html( $badge_label ); ?></span>
+										<?php endif; ?>
+									</div>
 									<div class="damena-pt-step-copy-inner">
 										<!-- Primary Variant (Tab 1) -->
 										<div class="damena-pt-variant damena-pt-variant-primary">
@@ -1499,11 +1834,15 @@ class Damena_Process_Timeline extends Widget_Base {
 		var heading    = settings.heading_text || '';
 		var tag        = settings.heading_tag || 'h2';
 		var intro      = settings.intro_text || '';
-		var hasTabs    = settings.enable_tabs === 'yes';
-		var stickyTabs = hasTabs && settings.enable_sticky_tabs === 'yes';
-		var tabPrim    = settings.tab_primary_label || 'Skin-On';
-		var tabSec     = settings.tab_secondary_label || 'Skin-Off';
-		var steps      = settings.steps || [];
+		var hasTabs      = settings.enable_tabs === 'yes';
+		var stickyTabs   = hasTabs && settings.enable_sticky_tabs === 'yes';
+		var tabPrim      = settings.tab_primary_label || 'Skin-On';
+		var tabSec       = settings.tab_secondary_label || 'Skin-Off';
+		var badgeEnabled = hasTabs && settings.enable_secondary_badge === 'yes';
+		var badgeDefault = ( settings.secondary_badge_default_label !== undefined ? settings.secondary_badge_default_label : 'Skin Off Only' ).trim();
+		var badgeVis     = settings.secondary_badge_visibility || 'custom_steps';
+		var badgeSep     = ( settings.secondary_badge_separator || '' ).trim();
+		var steps        = settings.steps || [];
 
 		if ( ! steps.length ) {
 			return;
@@ -1569,13 +1908,35 @@ class Damena_Process_Timeline extends Widget_Base {
 							{ cls: 'damena-pt-image-pair', u1: img1Url, p1: img1Pos, u2: img2Url, p2: img2Pos }
 						];
 
+					var stepOverride = ( step.secondary_badge_label || '' ).trim();
+					var badgeLabel   = '';
+					if ( badgeEnabled ) {
+						if ( 'per_step_only' === badgeVis ) {
+							badgeLabel = stepOverride;
+						} else if ( 'all_steps' === badgeVis ) {
+							badgeLabel = stepOverride || badgeDefault;
+						} else if ( stepOverride ) {
+							badgeLabel = stepOverride;
+						} else if ( hasSec || usesSecImgs ) {
+							badgeLabel = badgeDefault;
+						}
+					}
+
 					var delayMs  = Math.min( index * 35, 140 );
 				#>
 					<article class="damena-pt-step" data-visible="true" style="--step-delay: {{ delayMs }}ms;">
 						<div class="damena-pt-step-content">
 							<div class="damena-pt-step-text">
 								<div class="damena-pt-step-copy">
-									<span class="damena-pt-step-number" aria-hidden="true">{{{ stepNum }}}</span>
+									<div class="damena-pt-step-number-row">
+										<span class="damena-pt-step-number" aria-hidden="true">{{{ stepNum }}}</span>
+										<# if ( badgeLabel ) { #>
+											<# if ( badgeSep ) { #>
+												<span class="damena-pt-step-badge-sep" aria-hidden="true">{{{ badgeSep }}}</span>
+											<# } #>
+											<span class="damena-pt-step-badge">{{{ badgeLabel }}}</span>
+										<# } #>
+									</div>
 									<div class="damena-pt-step-copy-inner">
 										<div class="damena-pt-variant damena-pt-variant-primary">
 											<h3 class="damena-pt-step-title">{{{ primTit }}}</h3>
