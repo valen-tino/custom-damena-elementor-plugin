@@ -1663,6 +1663,19 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
+	 * Escape multiline plain text and replace line breaks directly with `<br>`.
+	 *
+	 * Replaces newlines instead of inserting `<br />\n` via `nl2br()` so `white-space: pre-line`
+	 * or `pre-wrap` rules cannot render a second blank line after `<br>`.
+	 *
+	 * @param string $text Raw multiline field value.
+	 * @return string
+	 */
+	protected function format_multiline_text( $text ) {
+		return str_replace( [ "\r\n", "\r", "\n" ], '<br>', esc_html( (string) $text ) );
+	}
+
+	/**
 	 * Render widget output on the frontend.
 	 */
 	protected function render() {
@@ -1700,7 +1713,7 @@ class Damena_Process_Timeline extends Widget_Base {
 				<?php endif; ?>
 
 				<?php if ( ! empty( $intro ) ) : ?>
-					<p class="damena-pt-intro"><?php echo nl2br( esc_html( $intro ) ); ?></p>
+					<p class="damena-pt-intro"><?php echo $this->format_multiline_text( $intro ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
 				<?php endif; ?>
 
 				<?php if ( $has_tabs ) : ?>
@@ -1762,13 +1775,13 @@ class Damena_Process_Timeline extends Widget_Base {
 										<!-- Primary Variant (Tab 1) -->
 										<div class="damena-pt-variant damena-pt-variant-primary">
 											<h3 class="damena-pt-step-title"><?php echo esc_html( $prim_tit ); ?></h3>
-											<p class="damena-pt-step-desc"><?php echo nl2br( esc_html( $prim_desc ) ); ?></p>
+											<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $prim_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
 										</div>
 
 										<!-- Secondary Variant (Tab 2) -->
 										<div class="damena-pt-variant damena-pt-variant-secondary">
 											<h3 class="damena-pt-step-title"><?php echo esc_html( $sec_tit ); ?></h3>
-											<p class="damena-pt-step-desc"><?php echo nl2br( esc_html( $sec_desc ) ); ?></p>
+											<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $sec_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
 										</div>
 									</div>
 								</div>
@@ -1843,6 +1856,9 @@ class Damena_Process_Timeline extends Widget_Base {
 		var badgeVis     = settings.secondary_badge_visibility || 'custom_steps';
 		var badgeSep     = ( settings.secondary_badge_separator || '' ).trim();
 		var steps        = settings.steps || [];
+		var formatMultiline = function( val ) {
+			return _.escape( String( val || '' ) ).replace( /\r\n|\r|\n/g, '<br>' );
+		};
 
 		if ( ! steps.length ) {
 			return;
@@ -1859,7 +1875,7 @@ class Damena_Process_Timeline extends Widget_Base {
 				<# } #>
 
 				<# if ( intro ) { #>
-					<p class="damena-pt-intro">{{{ intro.replace(/\n/g, '<br>') }}}</p>
+					<p class="damena-pt-intro">{{{ formatMultiline( intro ) }}}</p>
 				<# } #>
 
 				<# if ( hasTabs ) { #>
@@ -1940,12 +1956,12 @@ class Damena_Process_Timeline extends Widget_Base {
 									<div class="damena-pt-step-copy-inner">
 										<div class="damena-pt-variant damena-pt-variant-primary">
 											<h3 class="damena-pt-step-title">{{{ primTit }}}</h3>
-											<p class="damena-pt-step-desc">{{{ primDesc.replace(/\n/g, '<br>') }}}</p>
+											<p class="damena-pt-step-desc">{{{ formatMultiline( primDesc ) }}}</p>
 										</div>
 
 										<div class="damena-pt-variant damena-pt-variant-secondary">
 											<h3 class="damena-pt-step-title">{{{ secTit }}}</h3>
-											<p class="damena-pt-step-desc">{{{ secDesc.replace(/\n/g, '<br>') }}}</p>
+											<p class="damena-pt-step-desc">{{{ formatMultiline( secDesc ) }}}</p>
 										</div>
 									</div>
 								</div>
