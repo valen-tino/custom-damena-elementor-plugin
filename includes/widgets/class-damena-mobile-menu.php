@@ -494,10 +494,63 @@ class Damena_Mobile_Menu extends Widget_Base {
 			}
 		}
 
+		if ( '' !== trim( (string) $rendered ) ) {
+			$rendered = $this->neutralize_popup_template_markup( (string) $rendered );
+		}
+
 		return [
 			'html'   => (string) $rendered,
 			'status' => $status,
 		];
+	}
+
+	/**
+	 * Neutralize Elementor Popup wrapper hooks when a Popup template is embedded inline.
+	 *
+	 * PRO Elements / Elementor Pro initializes `[data-elementor-type="popup"]` elements on load
+	 * and detaches them out of `.damena-mm-template-content` into `#elementor-popup-modal-{id}`.
+	 * Switching the wrapper type to `section` and renaming `elementor-location-popup` keeps
+	 * `.elementor` and `.elementor-{id}` intact so post CSS and inner widgets still render inside `<dialog>`.
+	 *
+	 * @param string $html Rendered template HTML.
+	 * @return string
+	 */
+	private function neutralize_popup_template_markup( string $html ): string {
+		if ( '' === $html || false === stripos( $html, 'popup' ) ) {
+			return $html;
+		}
+
+		$updated_type = preg_replace(
+			'/(<[a-z][a-z0-9:-]*\b[^>]*?\bdata-elementor-type\s*=\s*)(["\'])popup\2/i',
+			'$1$2section$2',
+			$html
+		);
+		if ( is_string( $updated_type ) ) {
+			$html = $updated_type;
+		}
+
+		$updated_classes = preg_replace_callback(
+			'/(<[a-z][a-z0-9:-]*\b[^>]*?\bclass\s*=\s*)(["\'])([^"\']*)\2/i',
+			static function ( array $matches ): string {
+				$classes = preg_split( '/\s+/', trim( $matches[3] ) );
+				if ( ! is_array( $classes ) || ! in_array( 'elementor-location-popup', $classes, true ) ) {
+					return $matches[0];
+				}
+				$classes = array_map(
+					static function ( string $cls ): string {
+						return 'elementor-location-popup' === $cls ? 'damena-mm-popup-body' : $cls;
+					},
+					$classes
+				);
+				return $matches[1] . $matches[2] . implode( ' ', $classes ) . $matches[2];
+			},
+			$html
+		);
+		if ( is_string( $updated_classes ) ) {
+			$html = $updated_classes;
+		}
+
+		return $html;
 	}
 
 	/**
