@@ -30,7 +30,7 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
   - **Per-Variant Step Text Spacing**: Independent responsive gap controls for step number spacing and per-variant title-to-description text content containers (`Skin-On` / `Skin-Off`).
   - **Alternating Stepped Layout**: Zig-zag 3-column alternating grid on desktop (>1024px) that reflows into a mobile-first 2-column layout (spine on the left, media cards stacked on the right).
-  - **Dual-Image Media Grid**: Two photography cards per step with subtle hover zoom effect and customizable focal positioning (`object-position`).
+  - **Dual-Image Media Grid**: Two photography cards per step with subtle hover zoom effect, customizable focal positioning (`object-position`), and optional per-step secondary tab image overrides (`Skin-Off`).
   - **Live Editor Preview (`content_template`)**: Underscore.js template in the Elementor editor gives instant visual feedback as controls and repeater items are changed without refreshing the page.
   - **Accessibility**: ARIA tab roles (`role="tab"`, `aria-selected`), arrow-key tab switching, and complete `prefers-reduced-motion` compliance.
 - **Damena Mobile Menu & Close Widgets** (`includes/widgets/class-damena-mobile-menu.php`, `includes/widgets/class-damena-mobile-menu-close.php`):

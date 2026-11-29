@@ -329,6 +329,23 @@
 	display: flex !important;
 }
 
+/* Tab Variant Switching in Step Media */
+.damena-process-timeline-wrapper[data-active-tab="primary"] .damena-pt-image-pair--secondary {
+	display: none !important;
+}
+
+.damena-process-timeline-wrapper[data-active-tab="primary"] .damena-pt-image-pair--primary {
+	display: grid !important;
+}
+
+.damena-process-timeline-wrapper[data-active-tab="secondary"] .damena-pt-image-pair--primary {
+	display: none !important;
+}
+
+.damena-process-timeline-wrapper[data-active-tab="secondary"] .damena-pt-image-pair--secondary {
+	display: grid !important;
+}
+
 /* Central Route Spine */
 .damena-pt-route-spine {
 	position: relative;

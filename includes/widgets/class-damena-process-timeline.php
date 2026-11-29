@@ -394,6 +394,68 @@ class Damena_Process_Timeline extends Widget_Base {
 			]
 		);
 
+		$repeater->add_control(
+			'has_secondary_images',
+			[
+				'label'        => esc_html__( 'Custom Secondary Images (Tab 2)?', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'no',
+				'separator'    => 'before',
+				'description'  => esc_html__( 'Override Photo 1 and/or Photo 2 when the Secondary Tab (e.g. Skin-Off) is active. Empty slots inherit the primary photo.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_image_1',
+			[
+				'label'     => esc_html__( 'Secondary Left Image (Photo 1)', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::MEDIA,
+				'default'   => [
+					'url' => '',
+				],
+				'condition' => [ 'has_secondary_images' => 'yes' ],
+				'dynamic'   => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_image_1_position',
+			[
+				'label'       => esc_html__( 'Secondary Photo 1 Focal Position', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => esc_html__( 'Inherits Photo 1 focal position if blank', 'custom-damena-elementor-plugin' ),
+				'condition'   => [ 'has_secondary_images' => 'yes' ],
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_image_2',
+			[
+				'label'     => esc_html__( 'Secondary Right Image (Photo 2)', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::MEDIA,
+				'default'   => [
+					'url' => '',
+				],
+				'condition' => [ 'has_secondary_images' => 'yes' ],
+				'dynamic'   => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'secondary_image_2_position',
+			[
+				'label'       => esc_html__( 'Secondary Photo 2 Focal Position', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'placeholder' => esc_html__( 'Inherits Photo 2 focal position if blank', 'custom-damena-elementor-plugin' ),
+				'condition'   => [ 'has_secondary_images' => 'yes' ],
+			]
+		);
+
 		$this->add_control(
 			'steps',
 			[
@@ -1236,6 +1298,46 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
+	 * Render a two-photo media grid for a timeline step variant.
+	 *
+	 * @param string $img_1_url   First image URL.
+	 * @param string $img_1_pos   First image object-position CSS value.
+	 * @param string $img_2_url   Second image URL.
+	 * @param string $img_2_pos   Second image object-position CSS value.
+	 * @param string $aria_label  Accessible group label.
+	 * @param string $loading     Image loading attribute ('eager' or 'lazy').
+	 * @param string $extra_class Optional variant modifier class.
+	 */
+	protected function render_step_image_pair( $img_1_url, $img_1_pos, $img_2_url, $img_2_pos, $aria_label, $loading, $extra_class = '' ) {
+		$pair_classes = 'damena-pt-image-pair' . ( '' !== $extra_class ? ' ' . $extra_class : '' );
+		$slots        = [
+			[
+				'url' => $img_1_url,
+				'pos' => $img_1_pos,
+			],
+			[
+				'url' => $img_2_url,
+				'pos' => $img_2_pos,
+			],
+		];
+		?>
+		<div class="<?php echo esc_attr( $pair_classes ); ?>" aria-label="<?php echo esc_attr( $aria_label ); ?>">
+			<?php foreach ( $slots as $slot ) : ?>
+				<figure class="damena-pt-image-card">
+					<?php if ( ! empty( $slot['url'] ) ) : ?>
+						<img src="<?php echo esc_url( $slot['url'] ); ?>" alt="" loading="<?php echo esc_attr( $loading ); ?>" style="object-position: <?php echo esc_attr( $slot['pos'] ); ?>;">
+					<?php else : ?>
+						<div class="damena-pt-image-placeholder" aria-hidden="true">
+							<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+						</div>
+					<?php endif; ?>
+				</figure>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Render widget output on the frontend.
 	 */
 	protected function render() {
@@ -1304,6 +1406,16 @@ class Damena_Process_Timeline extends Widget_Base {
 					$img_2_url = ! empty( $step['image_2']['url'] ) ? $step['image_2']['url'] : '';
 					$img_2_pos = ! empty( $step['image_2_position'] ) ? $step['image_2_position'] : 'center center';
 
+					$has_sec_imgs  = 'yes' === ( $step['has_secondary_images'] ?? 'no' );
+					$sec_img_1_raw = ! empty( $step['secondary_image_1']['url'] ) ? $step['secondary_image_1']['url'] : '';
+					$sec_img_2_raw = ! empty( $step['secondary_image_2']['url'] ) ? $step['secondary_image_2']['url'] : '';
+					$uses_sec_imgs = $has_sec_imgs && ( '' !== $sec_img_1_raw || '' !== $sec_img_2_raw );
+
+					$sec_img_1_url = '' !== $sec_img_1_raw ? $sec_img_1_raw : $img_1_url;
+					$sec_img_1_pos = ! empty( $step['secondary_image_1_position'] ) ? $step['secondary_image_1_position'] : $img_1_pos;
+					$sec_img_2_url = '' !== $sec_img_2_raw ? $sec_img_2_raw : $img_2_url;
+					$sec_img_2_pos = ! empty( $step['secondary_image_2_position'] ) ? $step['secondary_image_2_position'] : $img_2_pos;
+
 					$delay_ms  = min( $index * 35, 140 );
 					?>
 					<article class="damena-pt-step" data-visible="false" style="--step-delay: <?php echo esc_attr( $delay_ms ); ?>ms;">
@@ -1332,27 +1444,42 @@ class Damena_Process_Timeline extends Widget_Base {
 							</div>
 
 							<div class="damena-pt-step-media">
-								<div class="damena-pt-image-pair" aria-label="<?php echo esc_attr( sprintf( __( 'Photography for %s', 'custom-damena-elementor-plugin' ), $prim_tit ) ); ?>">
-									<figure class="damena-pt-image-card">
-										<?php if ( ! empty( $img_1_url ) ) : ?>
-											<img src="<?php echo esc_url( $img_1_url ); ?>" alt="" loading="<?php echo 0 === $index ? 'eager' : 'lazy'; ?>" style="object-position: <?php echo esc_attr( $img_1_pos ); ?>;">
-										<?php else : ?>
-											<div class="damena-pt-image-placeholder" aria-hidden="true">
-												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-											</div>
-										<?php endif; ?>
-									</figure>
+								<?php
+								$prim_media_label = sprintf( __( 'Photography for %s', 'custom-damena-elementor-plugin' ), $prim_tit );
+								$prim_loading     = 0 === $index ? 'eager' : 'lazy';
 
-									<figure class="damena-pt-image-card">
-										<?php if ( ! empty( $img_2_url ) ) : ?>
-											<img src="<?php echo esc_url( $img_2_url ); ?>" alt="" loading="<?php echo 0 === $index ? 'eager' : 'lazy'; ?>" style="object-position: <?php echo esc_attr( $img_2_pos ); ?>;">
-										<?php else : ?>
-											<div class="damena-pt-image-placeholder" aria-hidden="true">
-												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-											</div>
-										<?php endif; ?>
-									</figure>
-								</div>
+								if ( $uses_sec_imgs ) {
+									$this->render_step_image_pair(
+										$img_1_url,
+										$img_1_pos,
+										$img_2_url,
+										$img_2_pos,
+										$prim_media_label,
+										$prim_loading,
+										'damena-pt-image-pair--primary'
+									);
+
+									$sec_media_label = sprintf( __( 'Photography for %s', 'custom-damena-elementor-plugin' ), $sec_tit );
+									$this->render_step_image_pair(
+										$sec_img_1_url,
+										$sec_img_1_pos,
+										$sec_img_2_url,
+										$sec_img_2_pos,
+										$sec_media_label,
+										'lazy',
+										'damena-pt-image-pair--secondary'
+									);
+								} else {
+									$this->render_step_image_pair(
+										$img_1_url,
+										$img_1_pos,
+										$img_2_url,
+										$img_2_pos,
+										$prim_media_label,
+										$prim_loading
+									);
+								}
+								?>
 							</div>
 						</div>
 					</article>
@@ -1423,6 +1550,25 @@ class Damena_Process_Timeline extends Widget_Base {
 					var img1Pos  = step.image_1_position || 'center center';
 					var img2Url  = step.image_2 && step.image_2.url ? step.image_2.url : '';
 					var img2Pos  = step.image_2_position || 'center center';
+
+					var hasSecImgs   = step.has_secondary_images === 'yes';
+					var secImg1Raw   = step.secondary_image_1 && step.secondary_image_1.url ? step.secondary_image_1.url : '';
+					var secImg2Raw   = step.secondary_image_2 && step.secondary_image_2.url ? step.secondary_image_2.url : '';
+					var usesSecImgs  = hasSecImgs && ( secImg1Raw || secImg2Raw );
+					var secImg1Url   = secImg1Raw || img1Url;
+					var secImg1Pos   = step.secondary_image_1_position || img1Pos;
+					var secImg2Url   = secImg2Raw || img2Url;
+					var secImg2Pos   = step.secondary_image_2_position || img2Pos;
+
+					var mediaPairs = usesSecImgs
+						? [
+							{ cls: 'damena-pt-image-pair damena-pt-image-pair--primary', u1: img1Url, p1: img1Pos, u2: img2Url, p2: img2Pos },
+							{ cls: 'damena-pt-image-pair damena-pt-image-pair--secondary', u1: secImg1Url, p1: secImg1Pos, u2: secImg2Url, p2: secImg2Pos }
+						]
+						: [
+							{ cls: 'damena-pt-image-pair', u1: img1Url, p1: img1Pos, u2: img2Url, p2: img2Pos }
+						];
+
 					var delayMs  = Math.min( index * 35, 140 );
 				#>
 					<article class="damena-pt-step" data-visible="true" style="--step-delay: {{ delayMs }}ms;">
@@ -1449,27 +1595,29 @@ class Damena_Process_Timeline extends Widget_Base {
 							</div>
 
 							<div class="damena-pt-step-media">
-								<div class="damena-pt-image-pair">
-									<figure class="damena-pt-image-card">
-										<# if ( img1Url ) { #>
-											<img src="{{ img1Url }}" alt="" style="object-position: {{ img1Pos }};">
-										<# } else { #>
-											<div class="damena-pt-image-placeholder" aria-hidden="true">
-												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-											</div>
-										<# } #>
-									</figure>
+								<# _.each( mediaPairs, function( pair ) { #>
+									<div class="{{ pair.cls }}">
+										<figure class="damena-pt-image-card">
+											<# if ( pair.u1 ) { #>
+												<img src="{{ pair.u1 }}" alt="" style="object-position: {{ pair.p1 }};">
+											<# } else { #>
+												<div class="damena-pt-image-placeholder" aria-hidden="true">
+													<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+												</div>
+											<# } #>
+										</figure>
 
-									<figure class="damena-pt-image-card">
-										<# if ( img2Url ) { #>
-											<img src="{{ img2Url }}" alt="" style="object-position: {{ img2Pos }};">
-										<# } else { #>
-											<div class="damena-pt-image-placeholder" aria-hidden="true">
-												<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-											</div>
-										<# } #>
-									</figure>
-								</div>
+										<figure class="damena-pt-image-card">
+											<# if ( pair.u2 ) { #>
+												<img src="{{ pair.u2 }}" alt="" style="object-position: {{ pair.p2 }};">
+											<# } else { #>
+												<div class="damena-pt-image-placeholder" aria-hidden="true">
+													<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+												</div>
+											<# } #>
+										</figure>
+									</div>
+								<# }); #>
 							</div>
 						</div>
 					</article>
