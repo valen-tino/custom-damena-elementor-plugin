@@ -66,15 +66,20 @@ class Damena_Shortcodes {
 	/**
 	 * Render Fish Source Tag Shortcode.
 	 *
-	 * Displays a luxury pill-shaped badge for the fish source:
+	 * Displays luxury pill-shaped badges for assigned fish sources:
 	 * - Farmed Fish: Emerald Green background
 	 * - Wild Caught: Deep Ocean Navy Blue background
+	 * - Pelagic: Oceanic Teal background
+	 * - Demersal: Coastal Amber background
+	 *
+	 * Multiple assigned sources render side by side (e.g. Wild Caught + Demersal).
 	 *
 	 * Usage:
 	 *   [damena_fish_source_tag]
 	 *   [damena_fish_source_tag post_id="123"]
 	 *   [damena_fish_source_tag source="farmed"]
-	 *   [damena_fish_source_tag source="wild-caught" style="subtle"]
+	 *   [damena_fish_source_tag source="wild-caught, demersal"]
+	 *   [damena_fish_source_tag source="pelagic" style="subtle"]
 	 *
 	 * @param array $atts Shortcode attributes.
 	 * @return string HTML markup.
@@ -95,44 +100,25 @@ class Damena_Shortcodes {
 		// Ensure scoped stylesheet is enqueued
 		wp_enqueue_style( 'damena-fish-tags' );
 
-		// Fallback for Elementor Loop Items & AJAX pagination:
-		// If external stylesheet is not yet marked done/printed, output inline critical CSS once.
-		$inline_css = '';
-		if ( ! self::$inline_styles_rendered ) {
-			if ( ! wp_style_is( 'damena-fish-tags', 'done' ) ) {
-				$css_file = DAMENA_EWE_PATH . 'assets/css/damena-fish-tags.css';
-				if ( file_exists( $css_file ) ) {
-					$inline_css = '<style id="damena-fish-tags-critical-css">' . file_get_contents( $css_file ) . '</style>';
-				}
-			}
-			self::$inline_styles_rendered = true;
-		}
+		$source_input = trim( (string) $atts['source'] );
+		$post_id      = ! empty( $atts['post_id'] ) ? (int) $atts['post_id'] : get_the_ID();
+		$tags         = [];
 
-		$source_input = trim( $atts['source'] );
-		$post_id = ! empty( $atts['post_id'] ) ? (int) $atts['post_id'] : get_the_ID();
-
-		$label   = '';
-		$variant = 'neutral'; // farmed, wild, neutral
-
-		// 1. Explicit source override in shortcode
-		if ( ! empty( $source_input ) ) {
-			$resolved = $this->resolve_fish_source_data( explode( ',', $source_input ) );
-			$label    = $resolved['label'];
-			$variant  = $resolved['variant'];
+		// 1. Explicit source override in shortcode (supports comma-separated list)
+		if ( '' !== $source_input ) {
+			$tags = $this->resolve_fish_source_tags( explode( ',', $source_input ) );
 		}
 
 		// 2. Query taxonomy 'fish-source' if post exists and no explicit source
-		if ( empty( $label ) && $post_id > 0 ) {
+		if ( empty( $tags ) && $post_id > 0 ) {
 			$terms = get_the_terms( $post_id, 'fish-source' );
 			if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
-				$resolved = $this->resolve_fish_source_data( $terms );
-				$label    = $resolved['label'];
-				$variant  = $resolved['variant'];
+				$tags = $this->resolve_fish_source_tags( $terms );
 			}
 		}
 
 		// 3. Fallback: check SCF / ACF 'source' or 'fish_source' meta field
-		if ( empty( $label ) && $post_id > 0 ) {
+		if ( empty( $tags ) && $post_id > 0 ) {
 			foreach ( [ 'source', 'fish_source' ] as $meta_key ) {
 				$source_meta = get_post_meta( $post_id, $meta_key, true );
 				if ( empty( $source_meta ) ) {
@@ -140,7 +126,9 @@ class Damena_Shortcodes {
 				}
 
 				$meta_items = [];
-				$raw_items  = is_array( $source_meta ) ? $source_meta : ( is_string( $source_meta ) ? explode( ',', $source_meta ) : [ $source_meta ] );
+				$raw_items  = is_array( $source_meta )
+					? $source_meta
+					: ( is_string( $source_meta ) ? explode( ',', $source_meta ) : [ $source_meta ] );
 
 				foreach ( $raw_items as $raw_item ) {
 					if ( $raw_item instanceof \WP_Term ) {
@@ -156,10 +144,8 @@ class Damena_Shortcodes {
 				}
 
 				if ( ! empty( $meta_items ) ) {
-					$resolved = $this->resolve_fish_source_data( $meta_items );
-					$label    = $resolved['label'];
-					$variant  = $resolved['variant'];
-					if ( ! empty( $label ) ) {
+					$tags = $this->resolve_fish_source_tags( $meta_items );
+					if ( ! empty( $tags ) ) {
 						break;
 					}
 				}
@@ -167,66 +153,105 @@ class Damena_Shortcodes {
 		}
 
 		// 4. Fallback: check sustainability text
-		if ( empty( $label ) && $post_id > 0 ) {
+		if ( empty( $tags ) && $post_id > 0 ) {
 			$sustainability = get_post_meta( $post_id, 'sustainability', true );
-			if ( ! empty( $sustainability ) ) {
-				if ( stripos( $sustainability, 'farm' ) !== false || stripos( $sustainability, 'aquaculture' ) !== false || stripos( $sustainability, 'cultivat' ) !== false ) {
-					$variant = 'farmed';
-					$label = esc_html__( 'Farmed Fish', 'custom-damena-elementor-plugin' );
-				} elseif ( stripos( $sustainability, 'wild' ) !== false ) {
-					$variant = 'wild';
-					$label = esc_html__( 'Wild Caught', 'custom-damena-elementor-plugin' );
+			if ( ! empty( $sustainability ) && is_string( $sustainability ) ) {
+				$fallback_sources = [];
+				if ( false !== stripos( $sustainability, 'farm' ) || false !== stripos( $sustainability, 'aquaculture' ) || false !== stripos( $sustainability, 'cultivat' ) ) {
+					$fallback_sources[] = 'farmed';
+				} elseif ( false !== stripos( $sustainability, 'wild' ) ) {
+					$fallback_sources[] = 'wild-caught';
+				}
+
+				if ( false !== stripos( $sustainability, 'pelagic' ) ) {
+					$fallback_sources[] = 'pelagic';
+				}
+				if ( false !== stripos( $sustainability, 'demersal' ) ) {
+					$fallback_sources[] = 'demersal';
+				}
+
+				if ( ! empty( $fallback_sources ) ) {
+					$tags = $this->resolve_fish_source_tags( $fallback_sources );
 				}
 			}
 		}
 
 		// If no source detected, return empty string
-		if ( empty( $label ) ) {
+		if ( empty( $tags ) ) {
 			return '';
+		}
+
+		// Fallback for Elementor Loop Items & AJAX pagination:
+		// If external stylesheet is not yet marked done/printed, output inline critical CSS once.
+		$inline_css = '';
+		if ( ! self::$inline_styles_rendered ) {
+			if ( ! wp_style_is( 'damena-fish-tags', 'done' ) ) {
+				$css_file = DAMENA_EWE_PATH . 'assets/css/damena-fish-tags.css';
+				if ( file_exists( $css_file ) ) {
+					$inline_css = '<style id="damena-fish-tags-critical-css">' . file_get_contents( $css_file ) . '</style>';
+				}
+			}
+			self::$inline_styles_rendered = true;
 		}
 
 		// Validate style and size
 		$style = in_array( $atts['style'], [ 'solid', 'subtle', 'outline' ], true ) ? $atts['style'] : 'solid';
 		$size  = in_array( $atts['size'], [ 'sm', 'md', 'lg' ], true ) ? $atts['size'] : 'md';
 
-		// Assemble classes
-		$classes = [
-			'damena-source-tag',
-			'damena-source-tag--' . sanitize_html_class( $variant ),
-			'damena-source-tag--style-' . sanitize_html_class( $style ),
-			'damena-source-tag--size-' . sanitize_html_class( $size ),
-		];
+		$pill_markup = [];
+		foreach ( $tags as $tag ) {
+			$classes = [
+				'damena-source-tag',
+				'damena-source-tag--' . sanitize_html_class( $tag['variant'] ),
+				'damena-source-tag--style-' . sanitize_html_class( $style ),
+				'damena-source-tag--size-' . sanitize_html_class( $size ),
+			];
 
+			$pill_markup[] = sprintf(
+				'<span class="%1$s"><span class="damena-source-tag__label">%2$s</span></span>',
+				esc_attr( implode( ' ', $classes ) ),
+				$tag['label']
+			);
+		}
+
+		$wrapper_classes = [ 'damena-source-tags' ];
 		if ( ! empty( $atts['class'] ) ) {
-			$classes[] = sanitize_html_class( $atts['class'] );
+			$extra_classes = preg_split( '/\s+/', trim( (string) $atts['class'] ) );
+			foreach ( $extra_classes as $extra_class ) {
+				$sanitized = sanitize_html_class( $extra_class );
+				if ( '' !== $sanitized ) {
+					$wrapper_classes[] = $sanitized;
+				}
+			}
 		}
 
 		return sprintf(
-			'%1$s<span class="%2$s"><span class="damena-source-tag__label">%3$s</span></span>',
+			'%1$s<span class="%2$s">%3$s</span>',
 			$inline_css,
-			esc_attr( implode( ' ', $classes ) ),
-			$label
+			esc_attr( implode( ' ', $wrapper_classes ) ),
+			implode( '', $pill_markup )
 		);
 	}
 
 	/**
-	 * Normalize and order fish source terms or strings.
+	 * Normalize, deduplicate, and order fish source terms or strings.
 	 *
-	 * Primary sources (farmed / wild) set the badge variant and appear first,
-	 * followed by secondary descriptors (e.g. Pelagic, Demersal) joined by " - ".
+	 * Primary sources (farmed / wild) appear first, followed by secondary
+	 * ecological sources (pelagic / demersal) and any remaining custom terms.
 	 *
 	 * @param array $items List of WP_Term objects or raw source strings.
-	 * @return array{label: string, variant: string}
+	 * @return array<int, array{label: string, variant: string}>
 	 */
-	private function resolve_fish_source_data( array $items ) {
-		$primary_labels   = [];
-		$secondary_labels = [];
-		$variant          = 'neutral';
+	private function resolve_fish_source_tags( array $items ) {
+		$primary_tags   = [];
+		$secondary_tags = [];
+		$other_tags     = [];
+		$seen           = [];
 
 		foreach ( $items as $item ) {
 			if ( $item instanceof \WP_Term ) {
-				$slug = $item->slug;
-				$name = trim( $item->name );
+				$slug = (string) $item->slug;
+				$name = trim( (string) $item->name );
 			} elseif ( is_string( $item ) ) {
 				$name = trim( $item );
 				$slug = sanitize_title( $name );
@@ -239,28 +264,62 @@ class Damena_Shortcodes {
 			}
 
 			$lower_name = strtolower( $name );
+			$group      = 'other';
+			$variant    = 'neutral';
+			$label      = esc_html( $name );
 
-			if ( stripos( $slug, 'farm' ) !== false || stripos( $name, 'farm' ) !== false || stripos( $slug, 'aquaculture' ) !== false || stripos( $name, 'aquaculture' ) !== false ) {
-				$variant          = 'farmed';
-				$primary_labels[] = ( 'farmed' === $lower_name ) ? esc_html__( 'Farmed Fish', 'custom-damena-elementor-plugin' ) : esc_html( $name );
-			} elseif ( stripos( $slug, 'wild' ) !== false || stripos( $name, 'wild' ) !== false ) {
-				$variant          = 'wild';
-				$primary_labels[] = ( 'wild-caught' === $lower_name || 'wild' === $lower_name ) ? esc_html__( 'Wild Caught', 'custom-damena-elementor-plugin' ) : esc_html( $name );
-			} elseif ( 'pelagic' === $lower_name ) {
-				$secondary_labels[] = esc_html__( 'Pelagic', 'custom-damena-elementor-plugin' );
-			} elseif ( 'demersal' === $lower_name ) {
-				$secondary_labels[] = esc_html__( 'Demersal', 'custom-damena-elementor-plugin' );
+			if (
+				false !== stripos( $slug, 'farm' ) ||
+				false !== stripos( $name, 'farm' ) ||
+				false !== stripos( $slug, 'aquaculture' ) ||
+				false !== stripos( $name, 'aquaculture' )
+			) {
+				$group   = 'primary';
+				$variant = 'farmed';
+				$label   = ( 'farmed' === $lower_name )
+					? esc_html__( 'Farmed Fish', 'custom-damena-elementor-plugin' )
+					: esc_html( $name );
+			} elseif ( false !== stripos( $slug, 'wild' ) || false !== stripos( $name, 'wild' ) ) {
+				$group   = 'primary';
+				$variant = 'wild';
+				$label   = ( 'wild-caught' === $lower_name || 'wild' === $lower_name )
+					? esc_html__( 'Wild Caught', 'custom-damena-elementor-plugin' )
+					: esc_html( $name );
+			} elseif ( false !== stripos( $slug, 'pelagic' ) || false !== stripos( $name, 'pelagic' ) ) {
+				$group   = 'secondary';
+				$variant = 'pelagic';
+				$label   = ( 'pelagic' === $lower_name )
+					? esc_html__( 'Pelagic', 'custom-damena-elementor-plugin' )
+					: esc_html( $name );
+			} elseif ( false !== stripos( $slug, 'demersal' ) || false !== stripos( $name, 'demersal' ) ) {
+				$group   = 'secondary';
+				$variant = 'demersal';
+				$label   = ( 'demersal' === $lower_name )
+					? esc_html__( 'Demersal', 'custom-damena-elementor-plugin' )
+					: esc_html( $name );
+			}
+
+			$dedupe_key = $variant . '|' . strtolower( $label );
+			if ( isset( $seen[ $dedupe_key ] ) ) {
+				continue;
+			}
+			$seen[ $dedupe_key ] = true;
+
+			$tag = [
+				'label'   => $label,
+				'variant' => $variant,
+			];
+
+			if ( 'primary' === $group ) {
+				$primary_tags[] = $tag;
+			} elseif ( 'secondary' === $group ) {
+				$secondary_tags[] = $tag;
 			} else {
-				$secondary_labels[] = esc_html( $name );
+				$other_tags[] = $tag;
 			}
 		}
 
-		$ordered_labels = array_values( array_unique( array_merge( $primary_labels, $secondary_labels ) ) );
-
-		return [
-			'label'   => ! empty( $ordered_labels ) ? implode( ' - ', $ordered_labels ) : '',
-			'variant' => $variant,
-		];
+		return array_merge( $primary_tags, $secondary_tags, $other_tags );
 	}
 
 	/**

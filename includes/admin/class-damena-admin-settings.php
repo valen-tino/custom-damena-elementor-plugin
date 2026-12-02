@@ -414,7 +414,7 @@ class Damena_Admin_Settings {
 							<div class="damena-feature-card__info">
 								<h3 class="damena-feature-card__name"><?php esc_html_e( 'Fish Source Tags Shortcode', 'custom-damena-elementor-plugin' ); ?></h3>
 								<p class="damena-feature-card__desc">
-									<?php esc_html_e( 'Renders luxury pill-shaped badges for fish source: Farmed Fish (Emerald Green) and Wild Caught (Deep Ocean Dark Blue). Fully compatible with Elementor dynamic tags.', 'custom-damena-elementor-plugin' ); ?>
+									<?php esc_html_e( 'Renders luxury pill-shaped badges for fish sources: Farmed Fish, Wild Caught, Pelagic, and Demersal. Multiple assigned sources render side by side. Fully compatible with Elementor dynamic tags.', 'custom-damena-elementor-plugin' ); ?>
 								</p>
 							</div>
 							<label class="damena-switch">
@@ -769,8 +769,10 @@ class Damena_Admin_Settings {
 							<div class="damena-snippet-box__title"><?php esc_html_e( 'Wild Caught (Dark Blue Ocean)', 'custom-damena-elementor-plugin' ); ?></div>
 							<code>[damena_fish_source_tag source="wild-caught"]</code>
 							<div class="damena-snippet-box__preview">
-								<span class="damena-source-tag damena-source-tag--wild damena-source-tag--style-solid damena-source-tag--size-md">
-									<span class="damena-source-tag__label"><?php esc_html_e( 'Wild Caught', 'custom-damena-elementor-plugin' ); ?></span>
+								<span class="damena-source-tags">
+									<span class="damena-source-tag damena-source-tag--wild damena-source-tag--style-solid damena-source-tag--size-md">
+										<span class="damena-source-tag__label"><?php esc_html_e( 'Wild Caught', 'custom-damena-elementor-plugin' ); ?></span>
+									</span>
 								</span>
 							</div>
 						</div>
@@ -780,8 +782,52 @@ class Damena_Admin_Settings {
 							<div class="damena-snippet-box__title"><?php esc_html_e( 'Farmed Fish (Emerald Green)', 'custom-damena-elementor-plugin' ); ?></div>
 							<code>[damena_fish_source_tag source="farmed"]</code>
 							<div class="damena-snippet-box__preview">
-								<span class="damena-source-tag damena-source-tag--farmed damena-source-tag--style-solid damena-source-tag--size-md">
-									<span class="damena-source-tag__label"><?php esc_html_e( 'Farmed Fish', 'custom-damena-elementor-plugin' ); ?></span>
+								<span class="damena-source-tags">
+									<span class="damena-source-tag damena-source-tag--farmed damena-source-tag--style-solid damena-source-tag--size-md">
+										<span class="damena-source-tag__label"><?php esc_html_e( 'Farmed Fish', 'custom-damena-elementor-plugin' ); ?></span>
+									</span>
+								</span>
+							</div>
+						</div>
+
+						<!-- Pelagic Preview -->
+						<div class="damena-snippet-box">
+							<div class="damena-snippet-box__title"><?php esc_html_e( 'Pelagic (Oceanic Teal)', 'custom-damena-elementor-plugin' ); ?></div>
+							<code>[damena_fish_source_tag source="pelagic"]</code>
+							<div class="damena-snippet-box__preview">
+								<span class="damena-source-tags">
+									<span class="damena-source-tag damena-source-tag--pelagic damena-source-tag--style-solid damena-source-tag--size-md">
+										<span class="damena-source-tag__label"><?php esc_html_e( 'Pelagic', 'custom-damena-elementor-plugin' ); ?></span>
+									</span>
+								</span>
+							</div>
+						</div>
+
+						<!-- Demersal Preview -->
+						<div class="damena-snippet-box">
+							<div class="damena-snippet-box__title"><?php esc_html_e( 'Demersal (Coastal Amber)', 'custom-damena-elementor-plugin' ); ?></div>
+							<code>[damena_fish_source_tag source="demersal"]</code>
+							<div class="damena-snippet-box__preview">
+								<span class="damena-source-tags">
+									<span class="damena-source-tag damena-source-tag--demersal damena-source-tag--style-solid damena-source-tag--size-md">
+										<span class="damena-source-tag__label"><?php esc_html_e( 'Demersal', 'custom-damena-elementor-plugin' ); ?></span>
+									</span>
+								</span>
+							</div>
+						</div>
+
+						<!-- Combined Side-by-Side Preview -->
+						<div class="damena-snippet-box">
+							<div class="damena-snippet-box__title"><?php esc_html_e( 'Combined Sources (Side by Side)', 'custom-damena-elementor-plugin' ); ?></div>
+							<code>[damena_fish_source_tag source="wild-caught, demersal"]</code>
+							<div class="damena-snippet-box__preview">
+								<span class="damena-source-tags">
+									<span class="damena-source-tag damena-source-tag--wild damena-source-tag--style-solid damena-source-tag--size-md">
+										<span class="damena-source-tag__label"><?php esc_html_e( 'Wild Caught', 'custom-damena-elementor-plugin' ); ?></span>
+									</span>
+									<span class="damena-source-tag damena-source-tag--demersal damena-source-tag--style-solid damena-source-tag--size-md">
+										<span class="damena-source-tag__label"><?php esc_html_e( 'Demersal', 'custom-damena-elementor-plugin' ); ?></span>
+									</span>
 								</span>
 							</div>
 						</div>
@@ -791,7 +837,7 @@ class Damena_Admin_Settings {
 							<div class="damena-snippet-box__title"><?php esc_html_e( 'Auto-Detect from Current Post', 'custom-damena-elementor-plugin' ); ?></div>
 							<code>[damena_fish_source_tag]</code>
 							<div style="font-size: 12px; color: #64748b; margin-top: 6px;">
-								<?php esc_html_e( 'Detects taxonomy fish-source or SCF field automatically.', 'custom-damena-elementor-plugin' ); ?>
+								<?php esc_html_e( 'Detects all assigned fish-source taxonomy terms or SCF fields automatically.', 'custom-damena-elementor-plugin' ); ?>
 							</div>
 						</div>
 					</div>

@@ -83,6 +83,14 @@ class Damena_Fish_Importer {
 					'name'        => 'Farmed',
 					'description' => 'Responsibly cultivated fish from broodstock aquaculture without wild juvenile harvest.',
 				],
+				'pelagic'     => [
+					'name'        => 'Pelagic',
+					'description' => 'Open-water pelagic fish species inhabiting the upper and mid-water ocean column.',
+				],
+				'demersal'    => [
+					'name'        => 'Demersal',
+					'description' => 'Bottom-dwelling demersal fish species inhabiting deep reef and ocean floor habitats.',
+				],
 			],
 			'fish-cut'    => [
 				'fillet-skin-on'  => [
