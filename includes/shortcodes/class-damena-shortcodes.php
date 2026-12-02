@@ -131,18 +131,29 @@ class Damena_Shortcodes {
 		if ( empty( $label ) && $post_id > 0 ) {
 			$terms = get_the_terms( $post_id, 'fish-source' );
 			if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
-				$term = reset( $terms );
-				$slug = $term->slug;
-				$term_name = $term->name;
+				$primary_labels   = [];
+				$secondary_labels = [];
 
-				if ( stripos( $slug, 'farm' ) !== false || stripos( $term_name, 'farm' ) !== false || stripos( $slug, 'aquaculture' ) !== false ) {
-					$variant = 'farmed';
-					$label = ( strtolower( $term_name ) === 'farmed' ) ? esc_html__( 'Farmed Fish', 'custom-damena-elementor-plugin' ) : esc_html( $term_name );
-				} elseif ( stripos( $slug, 'wild' ) !== false || stripos( $term_name, 'wild' ) !== false ) {
-					$variant = 'wild';
-					$label = esc_html( $term_name );
-				} else {
-					$label = esc_html( $term_name );
+				foreach ( $terms as $term ) {
+					$slug      = $term->slug;
+					$term_name = $term->name;
+
+					if ( stripos( $slug, 'farm' ) !== false || stripos( $term_name, 'farm' ) !== false || stripos( $slug, 'aquaculture' ) !== false ) {
+						$variant          = 'farmed';
+						$primary_labels[] = ( strtolower( $term_name ) === 'farmed' ) ? esc_html__( 'Farmed Fish', 'custom-damena-elementor-plugin' ) : esc_html( $term_name );
+					} elseif ( stripos( $slug, 'wild' ) !== false || stripos( $term_name, 'wild' ) !== false ) {
+						$variant          = 'wild';
+						$primary_labels[] = esc_html( $term_name );
+					} elseif ( stripos( $slug, 'pelagic' ) !== false || stripos( $term_name, 'pelagic' ) !== false || stripos( $slug, 'demersal' ) !== false || stripos( $term_name, 'demersal' ) !== false ) {
+						$secondary_labels[] = esc_html( $term_name );
+					} else {
+						$secondary_labels[] = esc_html( $term_name );
+					}
+				}
+
+				$ordered_labels = array_merge( $primary_labels, $secondary_labels );
+				if ( ! empty( $ordered_labels ) ) {
+					$label = implode( ' - ', $ordered_labels );
 				}
 			}
 		}
