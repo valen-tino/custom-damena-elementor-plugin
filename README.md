@@ -25,6 +25,10 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Smooth ease-in transitions across interactive elements (`.elementor-button`, `.elementor-widget-image img`, `.elementor-nav-menu a`, `.e-con-inner`, `.elementor-widget-container`).
   - Tactile button micro-interactions: elevation lift with subtle shadow on `:hover`, responsive scale compression on `:active`.
   - Configurable in **Damena Elements > Settings & Features** and fully compliant with accessibility `prefers-reduced-motion` standards.
+- **Damena Hero Section Widget** (`includes/widgets/class-damena-hero-section.php`):
+  - Full-bleed seafood hero carousel built strictly with Elementor Free APIs (`Widget_Base`, `Repeater`, Group Controls, Dynamic Tags, and Underscore `content_template()`).
+  - Matches Damena's responsive gradient scrim (`270deg` to `#10273C` at `65%` on desktop/tablet; `180deg` to `#10273C` at `77%` with bottom-aligned copy on mobile), dual pill CTAs (Primary + Secondary), and circular `<` / `>` stepper rail with tabular `01/03` slide counter.
+  - Preserves optional subcategory/tag, progress bar, and right-column preview card controls, with accessible `44x44px` touch targets, WCAG 2.2.2 Pause/Play control, keyboard navigation, touch swipe, and `prefers-reduced-motion` support.
 - **Damena Process Timeline Widget**:
   - **Animated Route Spine**: Vertical timeline with continuous connection line that animates downwards on scroll, connected to pulsing circular waypoint dots.
   - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls, configurable secondary step pill labels beside step numbers (`Skin Off Only`), and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
@@ -83,6 +87,7 @@ custom-damena-elementor-plugin/
 │       ├── trait-damena-mobile-menu-button.php  # Shared Open/Close Mobile Menu button helpers
 │       ├── class-damena-auth-bar.php            # Damena Auth Bar Widget Class
 │       ├── class-damena-fish-gallery.php        # Damena Fish Gallery Widget Class
+│       ├── class-damena-hero-section.php        # Damena Hero Section Carousel Widget Class
 │       ├── class-damena-mobile-menu.php         # Mobile Menu Open Trigger & Top-Layer Drawer
 │       ├── class-damena-mobile-menu-close.php   # Standalone Mobile Menu Close Button
 │       └── class-damena-process-timeline.php    # Damena Process Timeline Widget Class
@@ -92,6 +97,7 @@ custom-damena-elementor-plugin/
 │   │   ├── damena-auth-bar.css          # Scoped Auth Bar styles
 │   │   ├── damena-fish-gallery.css      # Scoped Fish Gallery styles
 │   │   ├── damena-fish-tags.css         # Scoped pill tags stylesheet
+│   │   ├── damena-hero-section.css      # Scoped Hero Section styles
 │   │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
 │   │   ├── damena-mobile-menu.css       # Touch-safe Mobile Menu & <dialog> drawer styles
 │   │   ├── damena-preloader.css         # Preloader overlay & transitions stylesheet
@@ -99,6 +105,7 @@ custom-damena-elementor-plugin/
 │   ├── js/
 │   │   ├── damena-auth-bar.js           # Auth Bar dropdown controller
 │   │   ├── damena-fish-gallery.js       # Fish Gallery carousel & touch swipe controller
+│   │   ├── damena-hero-section.js       # Hero Section slider, pause, keyboard & swipe controller
 │   │   ├── damena-mobile-menu.js        # Touch-safe Top-Layer <dialog> drawer controller
 │   │   ├── damena-preloader.js          # Preloader client controller & lifecycle
 │   │   ├── damena-process-timeline.js   # Frontend IntersectionObserver, Tabs & Sticky Handler

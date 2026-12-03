@@ -58,6 +58,7 @@ class Damena_Admin_Settings {
 			'widget_fish_gallery'            => 1,
 			'widget_auth_bar'                => 1,
 			'widget_mobile_menu'             => 1,
+			'widget_hero_section'            => 1,
 			'shortcode_fish_source_tag'      => 1,
 			'shortcode_product_terms'        => 1,
 			'redirect_fish_product_archive'  => 1,
@@ -263,6 +264,7 @@ class Damena_Admin_Settings {
 		$is_gallery_active         = ! empty( $settings['widget_fish_gallery'] );
 		$is_auth_bar_active        = isset( $settings['widget_auth_bar'] ) ? ! empty( $settings['widget_auth_bar'] ) : true;
 		$is_mobile_menu_active     = isset( $settings['widget_mobile_menu'] ) ? ! empty( $settings['widget_mobile_menu'] ) : true;
+		$is_hero_section_active    = isset( $settings['widget_hero_section'] ) ? ! empty( $settings['widget_hero_section'] ) : true;
 		$is_shortcode_active       = ! empty( $settings['shortcode_fish_source_tag'] );
 		$is_terms_shortcode_active = isset( $settings['shortcode_product_terms'] ) ? ! empty( $settings['shortcode_product_terms'] ) : true;
 		$is_redirect_active        = isset( $settings['redirect_fish_product_archive'] ) ? ! empty( $settings['redirect_fish_product_archive'] ) : true;
@@ -397,6 +399,28 @@ class Damena_Admin_Settings {
 								<?php echo $is_mobile_menu_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
 							</span>
 							<span><?php esc_html_e( 'Slugs: damena-mobile-menu, damena-mobile-menu-close', 'custom-damena-elementor-plugin' ); ?></span>
+						</div>
+					</div>
+
+					<!-- Feature: Hero Section Widget -->
+					<div class="damena-feature-card">
+						<div class="damena-feature-card__top">
+							<div class="damena-feature-card__info">
+								<h3 class="damena-feature-card__name"><?php esc_html_e( 'Damena Hero Section Widget', 'custom-damena-elementor-plugin' ); ?></h3>
+								<p class="damena-feature-card__desc">
+									<?php esc_html_e( 'Full-bleed seafood hero carousel with responsive navy scrim, dual pill CTAs, circular stepper rail, optional preview cards, Dynamic Tags support, and live Elementor preview.', 'custom-damena-elementor-plugin' ); ?>
+								</p>
+							</div>
+							<label class="damena-switch">
+								<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[widget_hero_section]" value="1" <?php checked( $is_hero_section_active ); ?>>
+								<span class="damena-switch__slider"></span>
+							</label>
+						</div>
+						<div class="damena-feature-card__meta">
+							<span class="damena-feature-card__status <?php echo $is_hero_section_active ? 'damena-feature-card__status--active' : 'damena-feature-card__status--disabled'; ?>">
+								<?php echo $is_hero_section_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
+							</span>
+							<span><?php esc_html_e( 'Widget Slug: damena-hero-section', 'custom-damena-elementor-plugin' ); ?></span>
 						</div>
 					</div>
 				</div>

@@ -1,0 +1,632 @@
+/**
+ * Damena Hero Section Widget Frontend Controller
+ *
+ * Manages accessible slide switching, native CSS/WAAPI copy & media transitions,
+ * optional preview cards, autoplay + pause/resume controls, keyboard & touch swipe
+ * navigation, and clean teardown across Elementor live editor re-renders.
+ */
+(function ($) {
+	'use strict';
+
+	/**
+	 * Initialize a single Damena Hero Section instance.
+	 *
+	 * @param {jQuery|HTMLElement} $scope Elementor widget scope or wrapper container.
+	 */
+	function DamenaHeroSectionHandler($scope) {
+		var container = ($scope && $scope.jquery) ? $scope[0] : $scope;
+		if (!container) {
+			return;
+		}
+
+		var wrapper = container.classList && container.classList.contains('damena-hero-section-wrapper')
+			? container
+			: container.querySelector('.damena-hero-section-wrapper');
+
+		if (!wrapper) {
+			return;
+		}
+
+		// Teardown previous instance listeners/timers on Elementor live preview re-renders.
+		if (typeof wrapper._damenaHeroCleanup === 'function') {
+			wrapper._damenaHeroCleanup();
+			wrapper._damenaHeroCleanup = null;
+		}
+
+		var settings = {};
+		var slides = [];
+		try {
+			var settingsRaw = wrapper.getAttribute('data-damena-hero-settings');
+			var slidesRaw = wrapper.getAttribute('data-damena-hero-slides');
+			if (settingsRaw) {
+				settings = JSON.parse(settingsRaw);
+			}
+			if (slidesRaw) {
+				slides = JSON.parse(slidesRaw);
+			}
+		} catch (err) {
+			console.error('Damena Hero Section settings parse error:', err);
+			return;
+		}
+
+		if (!Array.isArray(slides) || slides.length === 0) {
+			return;
+		}
+
+		var totalCount = slides.length;
+		var currentIndex = 0;
+		var isAnimating = false;
+		var autoplayTimer = null;
+		var progressAnim = null;
+		var copyAnim = null;
+
+		var isEditMode = Boolean(
+			window.elementorFrontend &&
+			window.elementorFrontend.isEditMode &&
+			window.elementorFrontend.isEditMode()
+		);
+
+		var autoplayDelay = Number(settings.autoplay_speed) >= 2000 ? Number(settings.autoplay_speed) : 6500;
+		var isAutoplayConfigured = Boolean(settings.autoplay) && totalCount > 1 && !isEditMode;
+		var isPausedByUser = false;
+		var isHoveredOrFocused = false;
+
+		var reducedMotionMql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+		function prefersReducedMotion() {
+			return Boolean(reducedMotionMql && reducedMotionMql.matches);
+		}
+
+		// Scoped DOM nodes
+		var mediaSlides = Array.prototype.slice.call(wrapper.querySelectorAll('.damena-hero-media-slide'));
+		var copyEl = wrapper.querySelector('.damena-hero-copy');
+		var subcategoryText = wrapper.querySelector('.damena-hero-subcategory-text');
+		var titleEl = wrapper.querySelector('.damena-hero-title');
+		var descEl = wrapper.querySelector('.damena-hero-desc');
+		var ctaRowEl = wrapper.querySelector('.damena-hero-cta-row');
+		var primBtnEl = wrapper.querySelector('.damena-hero-btn--primary');
+		var primBtnTextEl = wrapper.querySelector('.damena-hero-btn-text');
+		var secBtnEl = wrapper.querySelector('.damena-hero-btn--secondary');
+		var secBtnTextEl = wrapper.querySelector('.damena-hero-secondary-btn-text');
+
+		var prevBtn = wrapper.querySelector('.damena-hero-nav-prev');
+		var nextBtn = wrapper.querySelector('.damena-hero-nav-next');
+		var pauseBtn = wrapper.querySelector('.damena-hero-pause-btn');
+		var currentNumEl = wrapper.querySelector('.damena-hero-current-num');
+		var totalNumEl = wrapper.querySelector('.damena-hero-total-num');
+		var progressBarEl = wrapper.querySelector('.damena-hero-progress-bar');
+		var cardsTrackEl = wrapper.querySelector('.damena-hero-cards-track');
+		var liveStatusEl = wrapper.querySelector('.damena-hero-live-status');
+
+		if (totalNumEl) {
+			totalNumEl.textContent = String(totalCount).padStart(2, '0');
+		}
+
+		/**
+		 * Cancel any active autoplay timer and progress animation.
+		 */
+		function stopAutoplayTimers() {
+			if (autoplayTimer) {
+				clearTimeout(autoplayTimer);
+				autoplayTimer = null;
+			}
+			if (progressAnim && typeof progressAnim.cancel === 'function') {
+				progressAnim.cancel();
+				progressAnim = null;
+			}
+			if (progressBarEl) {
+				progressBarEl.style.transform = 'scaleX(0)';
+			}
+		}
+
+		/**
+		 * Start or restart autoplay cycle when allowed.
+		 */
+		function startAutoplay() {
+			stopAutoplayTimers();
+
+			if (!isAutoplayConfigured || isPausedByUser || isHoveredOrFocused || totalCount <= 1) {
+				return;
+			}
+
+			if (progressBarEl && settings.show_progress) {
+				if (typeof progressBarEl.animate === 'function' && !prefersReducedMotion()) {
+					progressAnim = progressBarEl.animate(
+						[
+							{ transform: 'scaleX(0)' },
+							{ transform: 'scaleX(1)' }
+						],
+						{
+							duration: autoplayDelay,
+							easing: 'linear',
+							fill: 'forwards'
+						}
+					);
+				} else {
+					progressBarEl.style.transform = 'scaleX(1)';
+				}
+			}
+
+			autoplayTimer = setTimeout(function () {
+				goToSlide((currentIndex + 1) % totalCount, { userTriggered: false });
+			}, autoplayDelay);
+		}
+
+		/**
+		 * Compute upcoming slide indices for optional preview cards.
+		 *
+		 * @param {number} activeIdx Active slide index.
+		 * @return {number[]}
+		 */
+		function getCardIndices(activeIdx) {
+			var indices = [];
+			for (var i = 1; i < totalCount; i++) {
+				indices.push((activeIdx + i) % totalCount);
+			}
+			return indices;
+		}
+
+		/**
+		 * Build a single accessible preview card button using DOM APIs.
+		 *
+		 * @param {number} slideIdx Slide index.
+		 * @return {HTMLButtonElement}
+		 */
+		function createCardElement(slideIdx) {
+			var item = slides[slideIdx];
+			var cardBtn = document.createElement('button');
+			cardBtn.type = 'button';
+			cardBtn.className = 'damena-hero-card-item';
+			cardBtn.setAttribute('data-slide-index', String(slideIdx));
+			cardBtn.setAttribute(
+				'aria-label',
+				'Go to slide ' + (slideIdx + 1) + ' of ' + totalCount + (item.singleTitle ? ': ' + item.singleTitle : '')
+			);
+
+			if (item.image) {
+				var imgEl = document.createElement('img');
+				imgEl.className = 'damena-hero-card-bg';
+				imgEl.src = item.image;
+				imgEl.alt = '';
+				imgEl.loading = 'lazy';
+				imgEl.setAttribute('aria-hidden', 'true');
+				if (item.imagePosition) {
+					imgEl.style.objectPosition = item.imagePosition;
+				}
+				cardBtn.appendChild(imgEl);
+			}
+
+			var shadeEl = document.createElement('div');
+			shadeEl.className = 'damena-hero-card-shade';
+			shadeEl.setAttribute('aria-hidden', 'true');
+			cardBtn.appendChild(shadeEl);
+
+			var contentEl = document.createElement('div');
+			contentEl.className = 'damena-hero-card-content';
+
+			if (item.subcategory) {
+				var subEl = document.createElement('p');
+				subEl.className = 'damena-hero-card-subcategory';
+				subEl.textContent = item.subcategory;
+				contentEl.appendChild(subEl);
+			}
+
+			var cardTitleEl = document.createElement('span');
+			cardTitleEl.className = 'damena-hero-card-title';
+			cardTitleEl.textContent = item.singleTitle || item.plainTitle || '';
+			contentEl.appendChild(cardTitleEl);
+
+			cardBtn.appendChild(contentEl);
+
+			cardBtn.addEventListener('click', function () {
+				goToSlide(slideIdx, { userTriggered: true });
+			});
+
+			return cardBtn;
+		}
+
+		/**
+		 * Render preview card list when enabled.
+		 */
+		function renderCards() {
+			if (!cardsTrackEl || !settings.show_preview_cards) {
+				return;
+			}
+
+			cardsTrackEl.textContent = '';
+			var indices = getCardIndices(currentIndex);
+			indices.forEach(function (idx) {
+				var listItem = document.createElement('div');
+				listItem.setAttribute('role', 'listitem');
+				listItem.appendChild(createCardElement(idx));
+				cardsTrackEl.appendChild(listItem);
+			});
+
+			if (!prefersReducedMotion() && typeof cardsTrackEl.animate === 'function' && cardsTrackEl.children.length) {
+				cardsTrackEl.animate(
+					[
+						{ opacity: 0.72, transform: 'translateX(14px)' },
+						{ opacity: 1, transform: 'translateX(0)' }
+					],
+					{
+						duration: 340,
+						easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+					}
+				);
+			}
+		}
+
+		/**
+		 * Update CTA anchor element cleanly with current slide values.
+		 *
+		 * @param {HTMLAnchorElement|null} anchorEl Button anchor element.
+		 * @param {HTMLElement|null} textEl Label span element.
+		 * @param {string} label Button text.
+		 * @param {string} url Destination URL.
+		 * @param {string} target Link target.
+		 * @param {string} rel Link rel string.
+		 * @param {boolean} allowed Whether button type is enabled globally.
+		 */
+		function syncCtaAnchor(anchorEl, textEl, label, url, target, rel, allowed) {
+			if (!anchorEl) {
+				return false;
+			}
+			var visible = Boolean(allowed && label && String(label).trim() !== '');
+			anchorEl.hidden = !visible;
+			if (!visible) {
+				return false;
+			}
+
+			if (textEl) {
+				textEl.textContent = label;
+			} else {
+				anchorEl.textContent = label;
+			}
+			anchorEl.setAttribute('href', url || '#');
+			anchorEl.setAttribute('target', target || '_self');
+			if (rel) {
+				anchorEl.setAttribute('rel', rel);
+			} else {
+				anchorEl.removeAttribute('rel');
+			}
+			return true;
+		}
+
+		/**
+		 * Commit slide data to DOM copy stack and stepper rail.
+		 *
+		 * @param {number} nextIndex Target slide index.
+		 * @param {boolean} userTriggered Whether user initiated navigation.
+		 */
+		function applySlideContent(nextIndex, userTriggered) {
+			var nextSlide = slides[nextIndex];
+			if (!nextSlide) {
+				return;
+			}
+
+			if (subcategoryText) {
+				subcategoryText.textContent = nextSlide.subcategory || '';
+			}
+			if (titleEl) {
+				titleEl.innerHTML = nextSlide.title || '';
+			}
+			if (descEl) {
+				descEl.innerHTML = nextSlide.desc || '';
+			}
+
+			var hasPrim = syncCtaAnchor(
+				primBtnEl,
+				primBtnTextEl,
+				nextSlide.buttonText,
+				nextSlide.buttonUrl,
+				nextSlide.buttonTarget,
+				nextSlide.buttonRel,
+				true
+			);
+			var hasSec = syncCtaAnchor(
+				secBtnEl,
+				secBtnTextEl,
+				nextSlide.secButtonText,
+				nextSlide.secButtonUrl,
+				nextSlide.secButtonTarget,
+				nextSlide.secButtonRel,
+				Boolean(settings.show_secondary_button)
+			);
+			if (ctaRowEl) {
+				ctaRowEl.hidden = !(hasPrim || hasSec);
+			}
+
+			if (currentNumEl) {
+				currentNumEl.textContent = String(nextIndex + 1).padStart(2, '0');
+			}
+
+			if (copyEl) {
+				copyEl.setAttribute('aria-label', 'Slide ' + (nextIndex + 1) + ' of ' + totalCount);
+			}
+
+			if (userTriggered && liveStatusEl) {
+				var headingSummary = nextSlide.plainTitle ? ': ' + nextSlide.plainTitle : '';
+				liveStatusEl.textContent = 'Slide ' + (nextIndex + 1) + ' of ' + totalCount + headingSummary;
+			}
+		}
+
+		/**
+		 * Navigate smoothly to target slide index.
+		 *
+		 * @param {number} targetIndex Target index.
+		 * @param {{ userTriggered?: boolean }} options Navigation metadata.
+		 */
+		function goToSlide(targetIndex, options) {
+			if (totalCount <= 1 || isAnimating) {
+				return;
+			}
+
+			var opts = options || {};
+			var nextIndex = ((targetIndex % totalCount) + totalCount) % totalCount;
+			if (nextIndex === currentIndex) {
+				return;
+			}
+
+			isAnimating = true;
+			stopAutoplayTimers();
+
+			if (copyAnim && typeof copyAnim.cancel === 'function') {
+				copyAnim.cancel();
+				copyAnim = null;
+			}
+
+			// Crossfade active media slide immediately on compositor.
+			mediaSlides.forEach(function (slideNode, idx) {
+				slideNode.classList.toggle('is-active', idx === nextIndex);
+			});
+
+			currentIndex = nextIndex;
+			renderCards();
+
+			var finishTransition = function () {
+				if (copyEl) {
+					copyEl.style.opacity = '';
+					copyEl.style.transform = '';
+				}
+				isAnimating = false;
+				startAutoplay();
+			};
+
+			if (!copyEl || prefersReducedMotion() || typeof copyEl.animate !== 'function') {
+				applySlideContent(nextIndex, Boolean(opts.userTriggered));
+				finishTransition();
+				return;
+			}
+
+			var direction = opts.direction === 'prev' ? -1 : 1;
+			var outAnim = copyEl.animate(
+				[
+					{ opacity: 1, transform: 'translateY(0)' },
+					{ opacity: 0, transform: 'translateY(' + (-6 * direction) + 'px)' }
+				],
+				{
+					duration: 150,
+					easing: 'ease-in',
+					fill: 'forwards'
+				}
+			);
+			copyAnim = outAnim;
+
+			outAnim.onfinish = function () {
+				applySlideContent(nextIndex, Boolean(opts.userTriggered));
+				var inAnim = copyEl.animate(
+					[
+						{ opacity: 0, transform: 'translateY(' + (10 * direction) + 'px)' },
+						{ opacity: 1, transform: 'translateY(0)' }
+					],
+					{
+						duration: 280,
+						easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+						fill: 'forwards'
+					}
+				);
+				copyAnim = inAnim;
+				inAnim.onfinish = function () {
+					if (typeof inAnim.cancel === 'function') {
+						inAnim.cancel();
+					}
+					copyAnim = null;
+					finishTransition();
+				};
+				inAnim.oncancel = function () {
+					copyAnim = null;
+					finishTransition();
+				};
+			};
+
+			outAnim.oncancel = function () {
+				copyAnim = null;
+				isAnimating = false;
+			};
+		}
+
+		// Handlers for controls
+		function onPrevClick(e) {
+			e.preventDefault();
+			goToSlide(currentIndex - 1, { userTriggered: true, direction: 'prev' });
+		}
+
+		function onNextClick(e) {
+			e.preventDefault();
+			goToSlide(currentIndex + 1, { userTriggered: true, direction: 'next' });
+		}
+
+		function onPauseClick(e) {
+			e.preventDefault();
+			isPausedByUser = !isPausedByUser;
+			if (pauseBtn) {
+				pauseBtn.setAttribute('data-state', isPausedByUser ? 'paused' : 'playing');
+				pauseBtn.setAttribute(
+					'aria-label',
+					isPausedByUser ? 'Resume slide rotation' : 'Pause slide rotation'
+				);
+			}
+			if (isPausedByUser) {
+				stopAutoplayTimers();
+			} else {
+				startAutoplay();
+			}
+		}
+
+		function onMouseEnter() {
+			if (!settings.pause_on_hover) {
+				return;
+			}
+			isHoveredOrFocused = true;
+			stopAutoplayTimers();
+		}
+
+		function onMouseLeave() {
+			if (!settings.pause_on_hover) {
+				return;
+			}
+			isHoveredOrFocused = false;
+			startAutoplay();
+		}
+
+		function onFocusIn() {
+			if (!settings.pause_on_hover) {
+				return;
+			}
+			isHoveredOrFocused = true;
+			stopAutoplayTimers();
+		}
+
+		function onFocusOut(e) {
+			if (!settings.pause_on_hover) {
+				return;
+			}
+			if (e.relatedTarget && wrapper.contains(e.relatedTarget)) {
+				return;
+			}
+			isHoveredOrFocused = false;
+			startAutoplay();
+		}
+
+		function onKeyDown(e) {
+			if (!settings.keyboard_nav || totalCount <= 1) {
+				return;
+			}
+			if (e.ctrlKey || e.metaKey || e.altKey) {
+				return;
+			}
+			var target = e.target;
+			if (target && (
+				target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable
+			)) {
+				return;
+			}
+			// Scope global arrow shortcuts to when hero is visible or focused inside.
+			if (!wrapper.contains(document.activeElement) && document.activeElement !== document.body) {
+				return;
+			}
+			if (e.key === 'ArrowRight') {
+				e.preventDefault();
+				goToSlide(currentIndex + 1, { userTriggered: true, direction: 'next' });
+			} else if (e.key === 'ArrowLeft') {
+				e.preventDefault();
+				goToSlide(currentIndex - 1, { userTriggered: true, direction: 'prev' });
+			}
+		}
+
+		// Touch / pointer swipe detection
+		var touchStartX = null;
+		var touchStartY = null;
+
+		function onTouchStart(e) {
+			if (!e.touches || e.touches.length !== 1) {
+				return;
+			}
+			touchStartX = e.touches[0].clientX;
+			touchStartY = e.touches[0].clientY;
+		}
+
+		function onTouchEnd(e) {
+			if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) {
+				return;
+			}
+			var dx = e.changedTouches[0].clientX - touchStartX;
+			var dy = e.changedTouches[0].clientY - touchStartY;
+			touchStartX = null;
+			touchStartY = null;
+
+			if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) {
+				return;
+			}
+			if (dx < 0) {
+				goToSlide(currentIndex + 1, { userTriggered: true, direction: 'next' });
+			} else {
+				goToSlide(currentIndex - 1, { userTriggered: true, direction: 'prev' });
+			}
+		}
+
+		if (prevBtn) {
+			prevBtn.addEventListener('click', onPrevClick);
+		}
+		if (nextBtn) {
+			nextBtn.addEventListener('click', onNextClick);
+		}
+		if (pauseBtn) {
+			pauseBtn.addEventListener('click', onPauseClick);
+		}
+		wrapper.addEventListener('mouseenter', onMouseEnter);
+		wrapper.addEventListener('mouseleave', onMouseLeave);
+		wrapper.addEventListener('focusin', onFocusIn);
+		wrapper.addEventListener('focusout', onFocusOut);
+		wrapper.addEventListener('touchstart', onTouchStart, { passive: true });
+		wrapper.addEventListener('touchend', onTouchEnd, { passive: true });
+		document.addEventListener('keydown', onKeyDown);
+
+		// Render optional cards & start autoplay
+		renderCards();
+		startAutoplay();
+
+		wrapper._damenaHeroCleanup = function () {
+			stopAutoplayTimers();
+			if (copyAnim && typeof copyAnim.cancel === 'function') {
+				copyAnim.cancel();
+				copyAnim = null;
+			}
+			if (prevBtn) {
+				prevBtn.removeEventListener('click', onPrevClick);
+			}
+			if (nextBtn) {
+				nextBtn.removeEventListener('click', onNextClick);
+			}
+			if (pauseBtn) {
+				pauseBtn.removeEventListener('click', onPauseClick);
+			}
+			wrapper.removeEventListener('mouseenter', onMouseEnter);
+			wrapper.removeEventListener('mouseleave', onMouseLeave);
+			wrapper.removeEventListener('focusin', onFocusIn);
+			wrapper.removeEventListener('focusout', onFocusOut);
+			wrapper.removeEventListener('touchstart', onTouchStart);
+			wrapper.removeEventListener('touchend', onTouchEnd);
+			document.removeEventListener('keydown', onKeyDown);
+		};
+	}
+
+	// Register Elementor Frontend Hook
+	$(window).on('elementor/frontend/init', function () {
+		if (window.elementorFrontend && window.elementorFrontend.hooks) {
+			elementorFrontend.hooks.addAction(
+				'frontend/element_ready/damena-hero-section.default',
+				DamenaHeroSectionHandler
+			);
+		}
+	});
+
+	// Fallback for standalone / non-Elementor preview or late script execution
+	$(document).ready(function () {
+		$('.damena-hero-section-wrapper').each(function () {
+			DamenaHeroSectionHandler(this);
+		});
+	});
+})(jQuery);
