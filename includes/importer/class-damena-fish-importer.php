@@ -93,6 +93,18 @@ class Damena_Fish_Importer {
 				],
 			],
 			'fish-cut'    => [
+				'whole'           => [
+					'name'        => 'Whole',
+					'description' => 'Whole fish specification (round, gutted, or scaled on request).',
+				],
+				'whole-round'     => [
+					'name'        => 'Whole Round',
+					'description' => 'Complete whole round fish.',
+				],
+				'whole-smoked'    => [
+					'name'        => 'Whole Smoked',
+					'description' => 'Whole fish prepared and traditionally smoked.',
+				],
 				'fillet-skin-on'  => [
 					'name'        => 'Fillet Skin-On',
 					'description' => 'Fillet cut with natural skin on.',
@@ -100,6 +112,62 @@ class Damena_Fish_Importer {
 				'fillet-skin-off' => [
 					'name'        => 'Fillet Skin-Off',
 					'description' => 'Fillet cut with skin cleanly removed.',
+				],
+				'fillet'          => [
+					'name'        => 'Fillet',
+					'description' => 'Standard premium cut fillet.',
+				],
+				'steak'           => [
+					'name'        => 'Steak',
+					'description' => 'Cross-cut fish steak.',
+				],
+				'steak-skin-on'   => [
+					'name'        => 'Steak Skin-On',
+					'description' => 'Cross-cut fish steak with natural skin on.',
+				],
+				'steak-skin-off'  => [
+					'name'        => 'Steak Skin-Off',
+					'description' => 'Cross-cut fish steak with skin removed.',
+				],
+				'loin'            => [
+					'name'        => 'Loin',
+					'description' => 'Center-cut boneless fish loin.',
+				],
+				'loin-skin-on'    => [
+					'name'        => 'Loin Skin-On',
+					'description' => 'Trimmed fish loin with skin on.',
+				],
+				'loin-skin-off'   => [
+					'name'        => 'Loin Skin-Off',
+					'description' => 'Trimmed fish loin with skin removed.',
+				],
+				'loin-co'         => [
+					'name'        => 'Loin CO',
+					'description' => 'CO-treated sashimi or culinary grade fish loin.',
+				],
+				'loin-sashimi'    => [
+					'name'        => 'Loin Sashimi',
+					'description' => 'Sashimi-grade center-cut fish loin.',
+				],
+				'saku'            => [
+					'name'        => 'Saku',
+					'description' => 'Precision rectangular sashimi block cut (saku).',
+				],
+				'chunks'          => [
+					'name'        => 'Chunks',
+					'description' => 'Portioned meaty fish chunks.',
+				],
+				'toro'            => [
+					'name'        => 'Toro',
+					'description' => 'Rich marbled belly cut (toro).',
+				],
+				'toro-slice'      => [
+					'name'        => 'Toro Slice',
+					'description' => 'Sliced fatty belly cut (toro slice).',
+				],
+				'portion'         => [
+					'name'        => 'Portion / Potong',
+					'description' => 'Commercial portioned or cut-section specifications.',
 				],
 				'hg'              => [
 					'name'        => 'H&G',
@@ -109,13 +177,37 @@ class Damena_Fish_Importer {
 					'name'        => 'G&G',
 					'description' => 'Gilled & Gutted whole fish specification.',
 				],
-				'fillet'          => [
-					'name'        => 'Fillet',
-					'description' => 'Standard premium cut fillet.',
+				'belah'           => [
+					'name'        => 'Belah',
+					'description' => 'Butterflied split fish cut (belah).',
 				],
-				'whole-round'     => [
-					'name'        => 'Whole Round',
-					'description' => 'Complete whole round fish.',
+				'kepala'          => [
+					'name'        => 'Kepala',
+					'description' => 'Fish head cut (kepala) for soups and curries.',
+				],
+				'kepala-moncong'  => [
+					'name'        => 'Kepala Moncong',
+					'description' => 'Elongated emperor fish head cut (kepala moncong).',
+				],
+				'rahang'          => [
+					'name'        => 'Rahang',
+					'description' => 'Fish collar cut (rahang).',
+				],
+				'tetelan'         => [
+					'name'        => 'Tetelan',
+					'description' => 'Trimmed meat cuts (tetelan).',
+				],
+				'tulang'          => [
+					'name'        => 'Tulang',
+					'description' => 'Bone frame cut (tulang) for stocks and grilling.',
+				],
+				'tulang-iga'      => [
+					'name'        => 'Tulang Iga',
+					'description' => 'Fish rib cut (tulang iga).',
+				],
+				'ekor'            => [
+					'name'        => 'Ekor',
+					'description' => 'Fish tail cut (ekor).',
 				],
 			],
 			'fish-type'   => [
@@ -134,6 +226,110 @@ class Damena_Fish_Importer {
 				'parrotfish'       => [
 					'name'        => 'Parrotfish',
 					'description' => 'Scarus rivulatus reef fish species.',
+				],
+				'tuna'             => [
+					'name'        => 'Tuna',
+					'description' => 'Skipjack, Yellowfin, and migratory Scombridae tuna species.',
+				],
+				'mackerel'         => [
+					'name'        => 'Mackerel',
+					'description' => 'Indian and Spanish coastal pelagic mackerel species.',
+				],
+				'emperor'          => [
+					'name'        => 'Emperor',
+					'description' => 'Lethrinidae reef and lagoon emperor fish species.',
+				],
+				'bream'            => [
+					'name'        => 'Bream',
+					'description' => 'Large-eye and threadfin coastal bream species.',
+				],
+				'trout'            => [
+					'name'        => 'Trout',
+					'description' => 'Coral trout reef grouper species.',
+				],
+				'salmon'           => [
+					'name'        => 'Salmon',
+					'description' => 'Cold-water Salmo salar aquaculture species.',
+				],
+				'sardine'          => [
+					'name'        => 'Sardine',
+					'description' => 'Bali Strait Sardinella lemuru schooling pelagic species.',
+				],
+				'barracuda'        => [
+					'name'        => 'Barracuda',
+					'description' => 'Predatory Sphyraena coastal and reef-edge fish.',
+				],
+				'trevally'         => [
+					'name'        => 'Trevally',
+					'description' => 'Carangidae reef and pelagic trevally species.',
+				],
+				'goatfish'         => [
+					'name'        => 'Goatfish',
+					'description' => 'Mullidae sandy-reef goatfish and beardfish species.',
+				],
+				'catfish'          => [
+					'name'        => 'Catfish',
+					'description' => 'Coastal marine catfish species.',
+				],
+				'billfish'         => [
+					'name'        => 'Billfish',
+					'description' => 'Open-ocean marlin and swordfish species.',
+				],
+				'pomfret'          => [
+					'name'        => 'Pomfret',
+					'description' => 'Soldierbream and tropical coastal pomfret species.',
+				],
+				'sweetlips'        => [
+					'name'        => 'Sweetlips',
+					'description' => 'Haemulidae reef-associated sweetlips species.',
+				],
+				'reef-fish'        => [
+					'name'        => 'Reef Fish',
+					'description' => 'Coastal reef and nearshore marine table fish.',
+				],
+				'escolar'          => [
+					'name'        => 'Escolar / Oilfish',
+					'description' => 'Deep-water oilfish species prized for rich white loins.',
+				],
+				'hairtail'         => [
+					'name'        => 'Hairtail',
+					'description' => 'Trichiurus lepturus ribbonfish species.',
+				],
+				'dory'             => [
+					'name'        => 'Dory',
+					'description' => 'John Dory and delicate white-fleshed dory fillets.',
+				],
+				'milkfish'         => [
+					'name'        => 'Milkfish',
+					'description' => 'Chanos chanos brackish-water aquaculture species.',
+				],
+				'tilapia'          => [
+					'name'        => 'Tilapia',
+					'description' => 'Freshwater aquaculture tilapia species.',
+				],
+				'mulloway'         => [
+					'name'        => 'Mulloway',
+					'description' => 'Sciaenidae croaker and coastal mulloway species.',
+				],
+				'shark'            => [
+					'name'        => 'Shark',
+					'description' => 'Pelagic Carcharhinidae requiem shark cuts.',
+				],
+				'mahi-mahi'        => [
+					'name'        => 'Mahi-Mahi',
+					'description' => 'Coryphaena hippurus dolphinfish species.',
+				],
+				'benthopelagic'    => [
+					'name'        => 'Benthopelagic',
+					'description' => 'Species inhabiting both mid-water and near-bottom marine zones.',
+				],
+				'brackish'         => [
+					'name'        => 'Brackish',
+					'description' => 'Brackish-water coastal pond and estuary aquaculture species.',
+				],
+				'freshwater'       => [
+					'name'        => 'Freshwater',
+					'description' => 'Controlled freshwater aquaculture species.',
 				],
 				'fresh-fish'       => [
 					'name'        => 'Fresh Fish',
@@ -199,19 +395,19 @@ class Damena_Fish_Importer {
 	}
 
 	/**
-	 * Get or Create Placeholder Media Attachment.
+	 * Get or Create Elementor Placeholder Media Attachment.
 	 *
-	 * Sideloads or registers the bundled luxury placeholder image to WordPress Media Library.
-	 * Satisfies SCF gallery criteria (at least 540x540px, JPEG/PNG/WebP).
+	 * Reuses an existing Elementor placeholder.png attachment in the Media Library,
+	 * or registers Elementor's bundled placeholder.png once (1200x800 PNG, >= 540px).
 	 *
 	 * @return int Attachment ID
 	 */
 	public function get_or_create_placeholder_image() {
-		// 1. Check if existing placeholder attachment exists by custom meta
+		// 1. Check if cached Elementor placeholder attachment exists by meta flag
 		$existing = get_posts( [
 			'post_type'      => 'attachment',
 			'post_status'    => 'inherit',
-			'meta_key'       => '_damena_fish_placeholder',
+			'meta_key'       => '_damena_elementor_placeholder',
 			'meta_value'     => '1',
 			'posts_per_page' => 1,
 			'fields'         => 'ids',
@@ -221,60 +417,112 @@ class Damena_Fish_Importer {
 			return (int) $existing[0];
 		}
 
-		// 2. Check by filename
-		$filename = 'damena-fish-placeholder.jpg';
+		// 2. Check if an existing Elementor placeholder.png attachment already lives in Media Library
 		$existing_by_file = get_posts( [
 			'post_type'      => 'attachment',
 			'post_status'    => 'inherit',
-			'title'          => 'Damena Fish Placeholder',
+			'post_mime_type' => 'image/png',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+			'meta_query'     => [
+				[
+					'key'     => '_wp_attached_file',
+					'value'   => '(^|/)placeholder(-[0-9]+)?\.png$',
+					'compare' => 'REGEXP',
+				],
+			],
+		] );
+
+		if ( ! empty( $existing_by_file ) ) {
+			$attach_id = (int) $existing_by_file[0];
+			update_post_meta( $attach_id, '_damena_elementor_placeholder', '1' );
+			$this->log( "[Media] Reusing existing Elementor Placeholder attachment (ID: {$attach_id})", 'info' );
+			return $attach_id;
+		}
+
+		// 3. Fallback check by attachment title
+		$existing_by_title = get_posts( [
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'post_mime_type' => 'image/png',
+			'title'          => 'Elementor Placeholder',
 			'posts_per_page' => 1,
 			'fields'         => 'ids',
 		] );
 
-		if ( ! empty( $existing_by_file ) ) {
-			update_post_meta( $existing_by_file[0], '_damena_fish_placeholder', '1' );
-			return (int) $existing_by_file[0];
+		if ( ! empty( $existing_by_title ) ) {
+			$attach_id = (int) $existing_by_title[0];
+			update_post_meta( $attach_id, '_damena_elementor_placeholder', '1' );
+			$this->log( "[Media] Reusing existing Elementor Placeholder attachment (ID: {$attach_id})", 'info' );
+			return $attach_id;
 		}
 
-		// 3. Import bundled placeholder file from assets/images
-		$source_path = DAMENA_EWE_PATH . 'assets/images/' . $filename;
-		if ( ! file_exists( $source_path ) ) {
-			$this->log( "Bundled placeholder image not found at: {$source_path}", 'warning' );
+		// 4. Register Elementor's bundled assets/images/placeholder.png into WordPress Media Library
+		$source_path = '';
+		$candidates  = [];
+		if ( defined( 'ELEMENTOR_ASSETS_PATH' ) ) {
+			$candidates[] = trailingslashit( ELEMENTOR_ASSETS_PATH ) . 'images/placeholder.png';
+		}
+		if ( defined( 'WP_PLUGIN_DIR' ) ) {
+			$candidates[] = trailingslashit( WP_PLUGIN_DIR ) . 'elementor/assets/images/placeholder.png';
+		} elseif ( defined( 'WP_CONTENT_DIR' ) ) {
+			$candidates[] = trailingslashit( WP_CONTENT_DIR ) . 'plugins/elementor/assets/images/placeholder.png';
+		}
+
+		foreach ( $candidates as $candidate ) {
+			if ( file_exists( $candidate ) ) {
+				$source_path = $candidate;
+				break;
+			}
+		}
+
+		if ( '' === $source_path ) {
+			$this->log( 'Elementor placeholder.png not found in plugin assets or Media Library.', 'warning' );
 			return 0;
 		}
 
-		$upload_dir = wp_upload_dir();
-		$target_file = $upload_dir['path'] . '/' . $filename;
+		$upload_dir  = wp_upload_dir();
+		$filename    = 'placeholder.png';
+		$target_file = trailingslashit( $upload_dir['path'] ) . $filename;
 
-		// Unique filename if target exists
 		if ( file_exists( $target_file ) ) {
-			$filename = wp_unique_filename( $upload_dir['path'], $filename );
-			$target_file = $upload_dir['path'] . '/' . $filename;
+			$filename    = wp_unique_filename( $upload_dir['path'], $filename );
+			$target_file = trailingslashit( $upload_dir['path'] ) . $filename;
 		}
 
-		copy( $source_path, $target_file );
+		if ( ! copy( $source_path, $target_file ) ) {
+			$this->log( "[Media Error] Failed to copy Elementor placeholder.png to uploads directory.", 'error' );
+			return 0;
+		}
 
-		$filetype = wp_check_filetype( basename( $target_file ), null );
+		$filetype   = wp_check_filetype( basename( $target_file ), null );
 		$attachment = [
-			'guid'           => $upload_dir['url'] . '/' . basename( $target_file ),
-			'post_mime_type' => $filetype['type'] ?: 'image/jpeg',
-			'post_title'     => 'Damena Fish Placeholder',
-			'post_content'   => 'Luxury seafood product showcase placeholder',
+			'guid'           => trailingslashit( $upload_dir['url'] ) . basename( $target_file ),
+			'post_mime_type' => $filetype['type'] ?: 'image/png',
+			'post_title'     => 'Elementor Placeholder',
+			'post_content'   => 'Default Elementor product placeholder image',
 			'post_status'    => 'inherit',
 		];
 
-		require_once ABSPATH . 'wp-admin/includes/image.php';
+		if ( file_exists( ABSPATH . 'wp-admin/includes/image.php' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
 		$attach_id = wp_insert_attachment( $attachment, $target_file );
 
-		if ( ! is_wp_error( $attach_id ) ) {
-			$attach_data = wp_generate_attachment_metadata( $attach_id, $target_file );
-			wp_update_attachment_metadata( $attach_id, $attach_data );
-			update_post_meta( $attach_id, '_damena_fish_placeholder', '1' );
-			$this->log( "[Media] Successfully registered placeholder image to Media Library (Attachment ID: {$attach_id})", 'success' );
+		if ( ! is_wp_error( $attach_id ) && $attach_id > 0 ) {
+			if ( function_exists( 'wp_generate_attachment_metadata' ) ) {
+				$attach_data = wp_generate_attachment_metadata( $attach_id, $target_file );
+				wp_update_attachment_metadata( $attach_id, $attach_data );
+			}
+			update_post_meta( $attach_id, '_damena_elementor_placeholder', '1' );
+			$this->log( "[Media] Registered Elementor Placeholder image to Media Library (Attachment ID: {$attach_id})", 'success' );
 			return (int) $attach_id;
 		}
 
-		$this->log( "[Media Error] Failed to create placeholder attachment: " . $attach_id->get_error_message(), 'error' );
+		$err = is_wp_error( $attach_id ) ? $attach_id->get_error_message() : 'Unknown error';
+		$this->log( "[Media Error] Failed to create Elementor placeholder attachment: {$err}", 'error' );
 		return 0;
 	}
 
@@ -324,7 +572,8 @@ class Damena_Fish_Importer {
 	/**
 	 * Parse CSV File into Structured Associative Array.
 	 *
-	 * Handles both raw CSV format with sub-headers and normalized CSV format.
+	 * Supports header-mapped 18-column expanded CSV (plus 17-column raw sheets with
+	 * sub-headers and typo aliases) as well as legacy 13-column CSV uploads.
 	 *
 	 * @param string $csv_path Path to CSV file
 	 * @return array List of parsed product records
@@ -342,7 +591,7 @@ class Damena_Fish_Importer {
 		}
 
 		$rows = [];
-		while ( ( $data = fgetcsv( $handle, 10000, ',', '"', '\\' ) ) !== false ) {
+		while ( ( $data = fgetcsv( $handle, 0, ',', '"', '\\' ) ) !== false ) {
 			$rows[] = $data;
 		}
 		fclose( $handle );
@@ -352,101 +601,72 @@ class Damena_Fish_Importer {
 			return [];
 		}
 
-		// Detect header structure
-		$first_row = array_map( 'trim', $rows[0] );
-		$second_row = isset( $rows[1] ) ? array_map( 'trim', $rows[1] ) : [];
-
-		$start_index = 1;
-		$is_two_tier = false;
-
-		// Check if row 2 contains sub-headers like 'color', 'best cooking methods'
-		if ( isset( $second_row[9] ) && strtolower( $second_row[9] ) === 'color' ) {
-			$is_two_tier = true;
-			$start_index = 2;
-		} elseif ( isset( $second_row[1] ) && empty( $second_row[0] ) && empty( $second_row[1] ) ) {
-			$is_two_tier = true;
-			$start_index = 2;
-		}
-
-		$products = [];
+		$schema      = $this->detect_csv_schema( $rows );
+		$header_map  = $schema['header_map'];
+		$start_index = $schema['start_index'];
+		$is_legacy   = $schema['is_legacy'];
+		$products    = [];
 
 		for ( $i = $start_index; $i < count( $rows ); $i++ ) {
 			$row = $rows[ $i ];
-			if ( empty( array_filter( $row ) ) ) {
-				continue; // Skip empty rows
-			}
-
-			// Clean values
-			$common_name = isset( $row[0] ) ? trim( $row[0], " \t\n\r\0\x0B?" ) : '';
-			$latin_name  = isset( $row[1] ) ? trim( $row[1] ) : '';
-			$origin      = isset( $row[2] ) ? trim( $row[2] ) : '';
-			$harvesting  = isset( $row[3] ) ? trim( $row[3], " \t\n\r\0\x0B-\"" ) : '';
-			$sustain     = isset( $row[4] ) ? trim( $row[4] ) : '';
-			$description = isset( $row[5] ) ? trim( $row[5] ) : '';
-			$packaging   = isset( $row[6] ) ? trim( $row[6] ) : '';
-			$cut_trim    = isset( $row[7] ) ? trim( $row[7] ) : '';
-			$shelf_life  = isset( $row[8] ) ? trim( $row[8] ) : '';
-
-			// Clean & normalize Know your fish fields
-			$raw_color   = isset( $row[9] ) ? trim( $row[9] ) : '';
-			$color       = preg_replace( '/\s+/', ' ', $raw_color );
-
-			$raw_cooking = isset( $row[10] ) ? trim( $row[10] ) : '';
-			$cooking     = preg_replace( '/\s+/', ' ', $raw_cooking );
-
-			$raw_texture = isset( $row[11] ) ? trim( $row[11] ) : '';
-			$texture     = str_ireplace( 'flash', 'flesh', preg_replace( '/\s+/', ' ', $raw_texture ) );
-
-			$flavor      = isset( $row[12] ) ? trim( $row[12] ) : '';
-
-			if ( empty( $common_name ) ) {
+			if ( empty( array_filter( $row, static function ( $cell ) { return '' !== trim( (string) $cell ); } ) ) ) {
 				continue;
 			}
 
-			// Normalize Common Name
-			$title = ucwords( strtolower( $common_name ) );
-			if ( strtolower( $title ) === 'grouper' ) {
-				$title = 'Grouper';
-			} elseif ( strtolower( $title ) === 'parrot fish' ) {
-				$title = 'Parrot Fish';
+			$common_name = trim( $this->get_csv_cell( $row, $header_map, 'common_name', 0 ), " \t\n\r\0\x0B?" );
+			if ( '' === $common_name ) {
+				continue;
 			}
 
-			// Determine Source (Farmed vs Wild Caught)
-			$is_farmed = (
-				stripos( $sustain, 'farm' ) !== false ||
-				stripos( $harvesting, 'farm' ) !== false ||
-				stripos( $sustain, 'aquaculture' ) !== false ||
-				stripos( $sustain, 'cultivat' ) !== false
-			);
-			$source_slug = $is_farmed ? 'farmed' : 'wild-caught';
-
-			// Determine Fish Type
-			$fish_type_slugs = [ 'frozen-fish' ];
-			if ( $is_farmed ) {
-				$fish_type_slugs[] = 'farmed-fish';
+			if ( $is_legacy ) {
+				$latin_name   = $this->get_csv_cell( $row, $header_map, 'latin_name', 1 );
+				$post_status  = $this->normalize_post_status( $this->get_csv_cell( $row, $header_map, 'post_status' ) );
+				$catch_source = '';
+				$fish_type    = '';
+				$origin       = $this->get_csv_cell( $row, $header_map, 'origin', 2 );
+				$harvesting   = trim( $this->get_csv_cell( $row, $header_map, 'harvesting_method', 3 ), " \t\n\r\0\x0B-\"" );
+				$sustain      = $this->get_csv_cell( $row, $header_map, 'sustainability', 4 );
+				$description  = $this->get_csv_cell( $row, $header_map, 'fish_description', 5 );
+				$packaging    = $this->get_csv_cell( $row, $header_map, 'packaging_fresh', 6 );
+				$cut_trim     = $this->get_csv_cell( $row, $header_map, 'cut_trim', 7 );
+				$shelf_life   = $this->get_csv_cell( $row, $header_map, 'shelf_life', 8 );
+				$raw_color    = $this->get_csv_cell( $row, $header_map, 'color', 9 );
+				$raw_cooking  = $this->get_csv_cell( $row, $header_map, 'best_cooking_methods', 10 );
+				$raw_texture  = $this->get_csv_cell( $row, $header_map, 'texture', 11 );
+				$flavor       = $this->get_csv_cell( $row, $header_map, 'flavor', 12 );
 			} else {
-				$fish_type_slugs[] = 'wild-caught-fish';
+				$latin_name   = $this->get_csv_cell( $row, $header_map, 'latin_name' );
+				$post_status  = $this->normalize_post_status( $this->get_csv_cell( $row, $header_map, 'post_status' ) );
+				$catch_source = $this->get_csv_cell( $row, $header_map, 'catch_source' );
+				$fish_type    = $this->get_csv_cell( $row, $header_map, 'fish_type' );
+				$origin       = $this->get_csv_cell( $row, $header_map, 'origin' );
+				$harvesting   = trim( $this->get_csv_cell( $row, $header_map, 'harvesting_method' ), " \t\n\r\0\x0B-\"" );
+				$sustain      = $this->get_csv_cell( $row, $header_map, 'sustainability' );
+				$description  = $this->get_csv_cell( $row, $header_map, 'fish_description' );
+				$pack_fresh   = $this->get_csv_cell( $row, $header_map, 'packaging_fresh' );
+				$pack_frozen  = $this->get_csv_cell( $row, $header_map, 'packaging_frozen' );
+				$packaging    = $this->merge_packaging_text( $pack_fresh, $pack_frozen );
+				$cut_trim     = $this->get_csv_cell( $row, $header_map, 'cut_trim' );
+				$shelf_life   = $this->get_csv_cell( $row, $header_map, 'shelf_life' );
+				$raw_color    = $this->get_csv_cell( $row, $header_map, 'color' );
+				$raw_cooking  = $this->get_csv_cell( $row, $header_map, 'best_cooking_methods' );
+				$raw_texture  = $this->get_csv_cell( $row, $header_map, 'texture' );
+				$flavor       = $this->get_csv_cell( $row, $header_map, 'flavor' );
 			}
 
-			if ( stripos( $title, 'snapper' ) !== false || stripos( $title, 'onaga' ) !== false || stripos( $title, 'opaka' ) !== false || stripos( $title, 'jobfish' ) !== false ) {
-				$fish_type_slugs[] = 'snapper';
-			} elseif ( stripos( $title, 'grouper' ) !== false ) {
-				$fish_type_slugs[] = 'grouper';
-			} elseif ( stripos( $title, 'barramundi' ) !== false ) {
-				$fish_type_slugs[] = 'sea-bass';
-			} elseif ( stripos( $title, 'parrot' ) !== false ) {
-				$fish_type_slugs[] = 'parrotfish';
-			}
-
-			// Determine Available Cuts from cut_trim text
-			$cut_slugs = [ 'fillet-skin-on', 'fillet-skin-off', 'hg', 'gg', 'fillet' ];
-
-			// Storage conditions extraction
-			$storage_text = "• Frozen storage: Keep stored at –20°C for up to 12 months.\n• Chilled storage: Store under 0°C to 4°C conditions for up to 10 days.";
+			$title        = $this->normalize_product_title( $common_name, $is_legacy );
+			$color        = preg_replace( '/\s+/', ' ', $raw_color );
+			$cooking      = preg_replace( '/\s+/', ' ', $raw_cooking );
+			$texture      = str_ireplace( 'flash', 'flesh', preg_replace( '/\s+/', ' ', $raw_texture ) );
+			$source_slugs = $this->parse_source_slugs( $catch_source, $fish_type, $sustain, $harvesting, $is_legacy );
+			$type_slugs   = $this->parse_type_slugs( $fish_type, $title, $latin_name, $description, $source_slugs, $is_legacy );
+			$cut_slugs    = $this->parse_cut_slugs( $cut_trim, $is_legacy );
+			$storage_text = $this->build_storage_text( $shelf_life );
 
 			$products[] = [
 				'title'             => $title,
 				'latin_name'        => $latin_name,
+				'post_status'       => $post_status,
 				'origin'            => ! empty( $origin ) ? $origin : 'Indonesian Water ( WIO )',
 				'harvesting_method' => $harvesting,
 				'sustainability'    => $sustain,
@@ -459,13 +679,397 @@ class Damena_Fish_Importer {
 				'best_cooking'      => $cooking,
 				'texture'           => $texture,
 				'flavor'            => $flavor,
-				'source_slug'       => $source_slug,
+				'source_slug'       => ! empty( $source_slugs ) ? $source_slugs[0] : 'wild-caught',
+				'source_slugs'      => $source_slugs,
 				'cut_slugs'         => $cut_slugs,
-				'type_slugs'        => $fish_type_slugs,
+				'type_slugs'        => $type_slugs,
 			];
 		}
 
 		return $products;
+	}
+
+	/**
+	 * Detect CSV header schema (expanded header-mapped vs. legacy positional 13-col).
+	 *
+	 * @param array $rows Raw CSV rows.
+	 * @return array{header_map: array<string, int>, start_index: int, is_legacy: bool}
+	 */
+	private function detect_csv_schema( array $rows ) {
+		$first_row  = array_map( 'trim', $rows[0] );
+		$second_row = isset( $rows[1] ) ? array_map( 'trim', $rows[1] ) : [];
+
+		$aliases = [
+			'common name'          => 'common_name',
+			'scientific name'      => 'latin_name',
+			'post status'          => 'post_status',
+			'catch source'         => 'catch_source',
+			'fish type'            => 'fish_type',
+			'website label'        => 'website_label',
+			'country origin'       => 'origin',
+			'country oroigin'      => 'origin',
+			'origin'               => 'origin',
+			'harvesting method'    => 'harvesting_method',
+			'sustainability'       => 'sustainability',
+			'fish description'     => 'fish_description',
+			'packaging fresh'      => 'packaging_fresh',
+			'packaging frozen'     => 'packaging_frozen',
+			'packaging'            => 'packaging_fresh',
+			'cut & trim'           => 'cut_trim',
+			'shelf life'           => 'shelf_life',
+			'color'                => 'color',
+			'best cooking methods' => 'best_cooking_methods',
+			'texture'              => 'texture',
+			'texutre'              => 'texture',
+			'flavor'               => 'flavor',
+			'flavour'              => 'flavor',
+		];
+
+		$header_map  = [];
+		$start_index = 1;
+
+		// Check whether row 2 holds merged sub-headers ('color', 'best cooking methods', etc.)
+		$has_subheader = false;
+		if ( ! empty( $second_row ) && '' === $second_row[0] && '' === $second_row[1] ) {
+			$has_subheader = true;
+			$start_index   = 2;
+		} elseif ( isset( $second_row[9] ) && 'color' === strtolower( $second_row[9] ) ) {
+			$has_subheader = true;
+			$start_index   = 2;
+		}
+
+		$col_count = max( count( $first_row ), count( $second_row ) );
+		for ( $idx = 0; $idx < $col_count; $idx++ ) {
+			$h1 = isset( $first_row[ $idx ] ) ? strtolower( trim( $first_row[ $idx ] ) ) : '';
+			$h2 = ( $has_subheader && isset( $second_row[ $idx ] ) ) ? strtolower( trim( $second_row[ $idx ] ) ) : '';
+			$key_raw = '' !== $h2 ? $h2 : $h1;
+			if ( isset( $aliases[ $key_raw ] ) && ! isset( $header_map[ $aliases[ $key_raw ] ] ) ) {
+				$header_map[ $aliases[ $key_raw ] ] = $idx;
+			}
+		}
+
+		$is_expanded = isset( $header_map['catch_source'] ) || isset( $header_map['fish_type'] ) || isset( $header_map['post_status'] );
+
+		return [
+			'header_map'  => $header_map,
+			'start_index' => $start_index,
+			'is_legacy'   => ! $is_expanded,
+		];
+	}
+
+	/**
+	 * Safely read a CSV cell by header key or fallback column index.
+	 *
+	 * @param array  $row
+	 * @param array  $header_map
+	 * @param string $field
+	 * @param int|null $fallback_index
+	 * @return string
+	 */
+	private function get_csv_cell( array $row, array $header_map, $field, $fallback_index = null ) {
+		if ( isset( $header_map[ $field ] ) && isset( $row[ $header_map[ $field ] ] ) ) {
+			return trim( (string) $row[ $header_map[ $field ] ] );
+		}
+		if ( null !== $fallback_index && isset( $row[ $fallback_index ] ) ) {
+			return trim( (string) $row[ $fallback_index ] );
+		}
+		return '';
+	}
+
+	/**
+	 * Normalize Post Status to allowed WordPress statuses.
+	 *
+	 * @param string $raw_status
+	 * @return string 'publish' or 'draft'
+	 */
+	private function normalize_post_status( $raw_status ) {
+		$normalized = strtolower( trim( $raw_status ) );
+		return in_array( $normalized, [ 'publish', 'draft' ], true ) ? $normalized : 'publish';
+	}
+
+	/**
+	 * Preserve mixed-case/acronym product titles while cleaning ALL-CAPS legacy rows.
+	 *
+	 * @param string $common_name
+	 * @param bool   $is_legacy
+	 * @return string
+	 */
+	private function normalize_product_title( $common_name, $is_legacy = false ) {
+		$lower = strtolower( $common_name );
+		if ( 'grouper' === $lower ) {
+			return 'Grouper';
+		}
+		if ( 'parrot fish' === $lower ) {
+			return 'Parrot Fish';
+		}
+		if ( $is_legacy || ( strtoupper( $common_name ) === $common_name && strtolower( $common_name ) !== $common_name ) ) {
+			return ucwords( $lower );
+		}
+		return $common_name;
+	}
+
+	/**
+	 * Parse Catch Source & Fish Type pelagic/demersal tokens into fish-source slugs.
+	 *
+	 * @param string $catch_source
+	 * @param string $fish_type
+	 * @param string $sustain
+	 * @param string $harvesting
+	 * @param bool   $is_legacy
+	 * @return array<int, string>
+	 */
+	private function parse_source_slugs( $catch_source, $fish_type, $sustain = '', $harvesting = '', $is_legacy = false ) {
+		$slugs = [];
+
+		if ( ! empty( $catch_source ) ) {
+			if ( false !== stripos( $catch_source, 'wild' ) ) {
+				$slugs[] = 'wild-caught';
+			}
+			if ( false !== stripos( $catch_source, 'farm' ) || false !== stripos( $catch_source, 'aquaculture' ) ) {
+				$slugs[] = 'farmed';
+			}
+		} elseif ( $is_legacy || empty( $catch_source ) ) {
+			$is_farmed = (
+				false !== stripos( $sustain, 'farm' ) ||
+				false !== stripos( $harvesting, 'farm' ) ||
+				false !== stripos( $sustain, 'aquaculture' ) ||
+				false !== stripos( $sustain, 'cultivat' )
+			);
+			$slugs[] = $is_farmed ? 'farmed' : 'wild-caught';
+		}
+
+		// Secondary ecological tags live in fish-source alongside catch method
+		if ( preg_match( '/\bpelagic\b/i', $fish_type ) && false === stripos( $fish_type, 'benthopelagic' ) ) {
+			$slugs[] = 'pelagic';
+		}
+		if ( preg_match( '/\bdemersal\b/i', $fish_type ) ) {
+			$slugs[] = 'demersal';
+		}
+
+		return array_values( array_unique( $slugs ) );
+	}
+
+	/**
+	 * Parse Fish Type column & species attributes into fish-type taxonomy slugs.
+	 *
+	 * @param string $fish_type
+	 * @param string $title
+	 * @param string $latin_name
+	 * @param string $description
+	 * @param array  $source_slugs
+	 * @param bool   $is_legacy
+	 * @return array<int, string>
+	 */
+	private function parse_type_slugs( $fish_type, $title, $latin_name, $description, array $source_slugs, $is_legacy = false ) {
+		if ( $is_legacy ) {
+			$legacy_types = [ 'frozen-fish' ];
+			$legacy_types[] = in_array( 'farmed', $source_slugs, true ) ? 'farmed-fish' : 'wild-caught-fish';
+
+			if ( false !== stripos( $title, 'snapper' ) || false !== stripos( $title, 'onaga' ) || false !== stripos( $title, 'opaka' ) || false !== stripos( $title, 'jobfish' ) ) {
+				$legacy_types[] = 'snapper';
+			} elseif ( false !== stripos( $title, 'grouper' ) ) {
+				$legacy_types[] = 'grouper';
+			} elseif ( false !== stripos( $title, 'barramundi' ) ) {
+				$legacy_types[] = 'sea-bass';
+			} elseif ( false !== stripos( $title, 'parrot' ) ) {
+				$legacy_types[] = 'parrotfish';
+			}
+			return array_values( array_unique( $legacy_types ) );
+		}
+
+		$type_slugs = [];
+
+		// Water/habitat modifiers assigned to fish-type
+		$habitat_tokens = [
+			'/\bbenthopelagic\b/i' => 'benthopelagic',
+			'/\bbrackish\b/i'      => 'brackish',
+			'/\bfreshwater\b/i'    => 'freshwater',
+		];
+		foreach ( $habitat_tokens as $pattern => $slug ) {
+			if ( preg_match( $pattern, $fish_type ) ) {
+				$type_slugs[] = $slug;
+			}
+		}
+
+		// Species-group categories matched against title / scientific name
+		$species_rules = [
+			[ '/\btuna\b|katsuwonus|thunnus/i', [ 'tuna' ] ],
+			[ '/\bmackerel\b|rastrelliger|scomberomorus/i', [ 'mackerel' ] ],
+			[ '/\bsnapper\b|chinamanfish|mangrove jack|jobfish|\bred bass\b|\bred emperor\b|lutjanus|symphorus|pristipomoides|aphareus/i', [ 'snapper' ] ],
+			[ '/\bemperor\b|lethrinus/i', [ 'emperor' ] ],
+			[ '/\bgrouper\b|coral hind|coral trout|coronation trout|epinephelus|cephalopholis|plectropomus|variola/i', [ 'grouper' ] ],
+			[ '/\btrout\b|plectropomus|variola/i', [ 'trout' ] ],
+			[ '/\bbream\b|\bsoldierbream\b|nemipterus|gymnocranius|wattsia|argyrops/i', [ 'bream' ] ],
+			[ '/\bpomfret\b/i', [ 'pomfret' ] ],
+			[ '/\bsalmon\b|salmo salar/i', [ 'salmon' ] ],
+			[ '/\bsardine\b|sardinella/i', [ 'sardine' ] ],
+			[ '/\bbarracuda\b|sphyraena/i', [ 'barracuda' ] ],
+			[ '/\btrevally\b|caranx/i', [ 'trevally' ] ],
+			[ '/\bgoatfish\b|beardfish|parupeneus|upeneus|mullidae/i', [ 'goatfish' ] ],
+			[ '/\bcatfish\b|netuma|ariidae/i', [ 'catfish' ] ],
+			[ '/\bmarlin\b|\bswordfish\b|makaira|xiphias/i', [ 'billfish' ] ],
+			[ '/\bsweetlips\b|diagramma|plectorhinchus/i', [ 'sweetlips' ] ],
+			[ '/\bescolar\b|oilfish|lepidocybium/i', [ 'escolar' ] ],
+			[ '/\bhairtail\b|trichiurus/i', [ 'hairtail' ] ],
+			[ '/\bdory\b|zeus faber/i', [ 'dory' ] ],
+			[ '/\bmilkfish\b|chanos/i', [ 'milkfish' ] ],
+			[ '/\btilapia\b|oreochromis/i', [ 'tilapia' ] ],
+			[ '/\bmulloway\b|argyrosomus/i', [ 'mulloway' ] ],
+			[ '/\bshark\b|carcharhin/i', [ 'shark' ] ],
+			[ '/\bmahi-mahi\b|coryphaena/i', [ 'mahi-mahi' ] ],
+			[ '/bristletooth|\bkokang\b|leatherjacket|aluterus|ctenochaetus/i', [ 'reef-fish' ] ],
+		];
+
+		$subject = $title . ' ' . $latin_name;
+		foreach ( $species_rules as $rule ) {
+			if ( preg_match( $rule[0], $subject ) ) {
+				foreach ( $rule[1] as $slug ) {
+					$type_slugs[] = $slug;
+				}
+			}
+		}
+
+		// Secondary safety net from description text if still uncategorized
+		if ( empty( $type_slugs ) && false !== stripos( $description, 'reef' ) ) {
+			$type_slugs[] = 'reef-fish';
+		}
+
+		return array_values( array_unique( $type_slugs ) );
+	}
+
+	/**
+	 * Parse primary cuts listed in line 1 of Cut & Trim into fish-cut slugs.
+	 *
+	 * @param string $cut_trim
+	 * @param bool   $is_legacy
+	 * @return array<int, string>
+	 */
+	private function parse_cut_slugs( $cut_trim, $is_legacy = false ) {
+		if ( $is_legacy || empty( trim( $cut_trim ) ) ) {
+			return [ 'fillet-skin-on', 'fillet-skin-off', 'hg', 'gg', 'fillet' ];
+		}
+
+		$lines     = preg_split( '/\r\n|\r|\n/', trim( $cut_trim ) );
+		$line_one  = isset( $lines[0] ) ? trim( preg_replace( '/^[•\-\*]\s*/u', '', $lines[0] ) ) : '';
+		if ( '' === $line_one ) {
+			return [ 'whole', 'fillet' ];
+		}
+
+		$slugs    = [];
+		$matched  = [];
+		$subject  = $line_one;
+
+		// Match multi-word and specific cuts before shorter parent tokens
+		$ordered_rules = [
+			[ '/\bwhole\s+smoked\b/i', 'whole-smoked' ],
+			[ '/\bwhole\s+round\b/i', 'whole-round' ],
+			[ '/\bfillet\s+skin[\s-]+on\b/i', 'fillet-skin-on' ],
+			[ '/\bfillet\s+skin[\s-]+off\b/i', 'fillet-skin-off' ],
+			[ '/\bsteak\s+skin[\s-]+on\b/i', 'steak-skin-on' ],
+			[ '/\bsteak\s+skin[\s-]+off\b/i', 'steak-skin-off' ],
+			[ '/\bloin\s+skin[\s-]+on\b/i', 'loin-skin-on' ],
+			[ '/\bloin\s+skin[\s-]+off\b/i', 'loin-skin-off' ],
+			[ '/\bloin\s+co\b/i', 'loin-co' ],
+			[ '/\bloin\s+sashimi\b/i', 'loin-sashimi' ],
+			[ '/\btoro\s+slice\b/i', 'toro-slice' ],
+			[ '/\bkepala\s+moncong\b/i', 'kepala-moncong' ],
+			[ '/\btulang\s+iga\b/i', 'tulang-iga' ],
+		];
+
+		$stripped = $subject;
+		foreach ( $ordered_rules as $rule ) {
+			if ( preg_match( $rule[0], $subject ) ) {
+				$matched[ $rule[1] ] = true;
+				$stripped = preg_replace( $rule[0], ' ', $stripped );
+			}
+		}
+
+		$base_rules = [
+			[ '/\bwhole\b/i', 'whole' ],
+			[ '/\bfillet\b/i', 'fillet' ],
+			[ '/\bsteak\b/i', 'steak' ],
+			[ '/\bloin\b/i', 'loin' ],
+			[ '/\bsaku\b/i', 'saku' ],
+			[ '/\bchunks?\b/i', 'chunks' ],
+			[ '/\btoro\b/i', 'toro' ],
+			[ '/\b(?:portioned|portion|potong)\b/i', 'portion' ],
+			[ '/h\s*&\s*g/i', 'hg' ],
+			[ '/g\s*&\s*g/i', 'gg' ],
+			[ '/\bbelah\b/i', 'belah' ],
+			[ '/\bkepala\b/i', 'kepala' ],
+			[ '/\brahang\b/i', 'rahang' ],
+			[ '/\btetelan\b/i', 'tetelan' ],
+			[ '/\btulang\b/i', 'tulang' ],
+			[ '/\bekor\b/i', 'ekor' ],
+		];
+
+		foreach ( $base_rules as $rule ) {
+			if ( preg_match( $rule[0], $stripped ) ) {
+				$matched[ $rule[1] ] = true;
+			}
+		}
+
+		// Preserve logical display order from canonical cut priority
+		$canonical_order = [
+			'whole', 'whole-round', 'whole-smoked',
+			'fillet-skin-on', 'fillet-skin-off', 'fillet',
+			'steak', 'steak-skin-on', 'steak-skin-off',
+			'loin', 'loin-skin-on', 'loin-skin-off', 'loin-co', 'loin-sashimi',
+			'saku', 'chunks', 'toro', 'toro-slice', 'portion', 'hg', 'gg',
+			'belah', 'kepala', 'kepala-moncong', 'rahang', 'tetelan', 'tulang', 'tulang-iga', 'ekor',
+		];
+
+		foreach ( $canonical_order as $cut_slug ) {
+			if ( isset( $matched[ $cut_slug ] ) ) {
+				$slugs[] = $cut_slug;
+			}
+		}
+
+		return ! empty( $slugs ) ? $slugs : [ 'whole' ];
+	}
+
+	/**
+	 * Merge Packaging Fresh and Packaging Frozen columns without duplicate bullets.
+	 *
+	 * @param string $fresh
+	 * @param string $frozen
+	 * @return string
+	 */
+	private function merge_packaging_text( $fresh, $frozen ) {
+		$fresh  = trim( $fresh );
+		$frozen = trim( $frozen );
+
+		if ( '' === $fresh && '' === $frozen ) {
+			return '';
+		}
+		if ( '' === $frozen || $fresh === $frozen ) {
+			return $fresh;
+		}
+		if ( '' === $fresh ) {
+			return $frozen;
+		}
+
+		return $fresh . "\n" . $frozen;
+	}
+
+	/**
+	 * Build storage condition bullets dynamically from Shelf Life text.
+	 *
+	 * @param string $shelf_life
+	 * @return string
+	 */
+	private function build_storage_text( $shelf_life ) {
+		$frozen_duration  = '12 months';
+		$chilled_duration = '10 days';
+
+		if ( preg_match( '/([0-9]+(?:\s*[–-]\s*[0-9]+)?\s*months?)/ui', $shelf_life, $m ) ) {
+			$frozen_duration = preg_replace( '/\s*([–-])\s*/u', '$1', trim( $m[1] ) );
+		}
+		if ( preg_match( '/([0-9]+(?:\s*[–-]\s*[0-9]+)?\s*days?)/ui', $shelf_life, $m ) ) {
+			$chilled_duration = preg_replace( '/\s*([–-])\s*/u', '$1', trim( $m[1] ) );
+		}
+
+		return "• Frozen storage: Keep stored at –20°C for up to {$frozen_duration}.\n• Chilled storage: Store under 0°C to 4°C conditions for up to {$chilled_duration}.";
 	}
 
 	/**
@@ -525,68 +1129,65 @@ class Damena_Fish_Importer {
 
 		if ( $dry_run ) {
 			$this->log( '[DRY RUN] Simulating taxonomy generation and product imports...', 'info' );
+			$pub_count   = 0;
+			$draft_count = 0;
 			foreach ( $products as $prod ) {
-				$this->log( "[DRY RUN] Would import: {$prod['title']} ({$prod['latin_name']}) - Source: {$prod['source_slug']}", 'info' );
+				if ( 'publish' === $prod['post_status'] ) {
+					$pub_count++;
+				} else {
+					$draft_count++;
+				}
+				$sources = implode( ', ', $prod['source_slugs'] );
+				$types   = implode( ', ', $prod['type_slugs'] );
+				$cuts    = implode( ', ', $prod['cut_slugs'] );
+				$this->log(
+					"[DRY RUN] Would import [{$prod['post_status']}]: {$prod['title']} ({$prod['latin_name']}) - Sources: {$sources} | Types: {$types} | Cuts: {$cuts}",
+					'info'
+				);
 			}
 			return [
-				'success' => true,
-				'dry_run' => true,
-				'count'   => count( $products ),
-				'logs'    => $this->logs,
+				'success'         => true,
+				'dry_run'         => true,
+				'count'           => count( $products ),
+				'published_count' => $pub_count,
+				'draft_count'     => $draft_count,
+				'logs'            => $this->logs,
 			];
 		}
 
 		// 1. Seed Taxonomies
 		$term_map = $this->seed_taxonomies();
 
-		// 2. Prepare Placeholder Image
+		// 2. Prepare Elementor Placeholder Image
 		$placeholder_id = $this->get_or_create_placeholder_image();
-		$this->log( "Active placeholder attachment ID for gallery: {$placeholder_id}", 'info' );
+		$this->log( "Active Elementor Placeholder attachment ID for featured & gallery image: {$placeholder_id}", 'info' );
 
 		// 3. Process Products
 		$processed_count = 0;
+		$published_count = 0;
+		$draft_count     = 0;
 
-		foreach ( $products as $index => $item ) {
-			$title = $item['title'];
-			$latin_name = $item['latin_name'];
+		foreach ( $products as $item ) {
+			$title       = $item['title'];
+			$latin_name  = $item['latin_name'];
+			$post_status = $item['post_status'];
 
-			// Check if product already exists by title or latin_name
-			$existing_post_id = 0;
-			$existing_by_title = get_page_by_title( $title, OBJECT, 'fish-product' );
-			if ( $existing_by_title ) {
-				$existing_post_id = $existing_by_title->ID;
-			} else {
-				$query = new \WP_Query( [
-					'post_type'      => 'fish-product',
-					'post_status'    => 'any',
-					'posts_per_page' => 1,
-					'meta_query'     => [
-						[
-							'key'   => 'latin_name',
-							'value' => $latin_name,
-						],
-					],
-					'fields'         => 'ids',
-				] );
-				if ( ! empty( $query->posts ) ) {
-					$existing_post_id = $query->posts[0];
-				}
-			}
+			$existing_post_id = $this->find_existing_product_id( $title, $latin_name );
 
 			$post_args = [
 				'post_title'   => $title,
 				'post_type'    => 'fish-product',
-				'post_status'  => 'publish',
+				'post_status'  => $post_status,
 				'post_content' => $this->format_paragraphs( $item['fish_description'] ),
 			];
 
 			if ( $existing_post_id > 0 ) {
 				$post_args['ID'] = $existing_post_id;
-				$post_id = wp_update_post( $post_args );
-				$action_label = "Updated existing";
+				$post_id         = wp_update_post( $post_args );
+				$action_label    = 'Updated existing';
 			} else {
-				$post_id = wp_insert_post( $post_args );
-				$action_label = "Created new";
+				$post_id      = wp_insert_post( $post_args );
+				$action_label = 'Created new';
 			}
 
 			if ( is_wp_error( $post_id ) || empty( $post_id ) ) {
@@ -596,40 +1197,16 @@ class Damena_Fish_Importer {
 			}
 
 			// Associate Taxonomy Terms
-			// fish-source
-			$source_term_id = 0;
-			if ( isset( $term_map['fish-source'][ $item['source_slug'] ] ) ) {
-				$source_term_id = $term_map['fish-source'][ $item['source_slug'] ];
-				wp_set_object_terms( $post_id, [ $source_term_id ], 'fish-source', false );
-			}
-
-			// fish-cut
-			$cut_term_ids = [];
-			foreach ( $item['cut_slugs'] as $cut_slug ) {
-				if ( isset( $term_map['fish-cut'][ $cut_slug ] ) ) {
-					$cut_term_ids[] = (int) $term_map['fish-cut'][ $cut_slug ];
-				}
-			}
-			if ( ! empty( $cut_term_ids ) ) {
-				wp_set_object_terms( $post_id, $cut_term_ids, 'fish-cut', false );
-			}
-
-			// fish-type
-			$type_term_ids = [];
-			foreach ( $item['type_slugs'] as $type_slug ) {
-				if ( isset( $term_map['fish-type'][ $type_slug ] ) ) {
-					$type_term_ids[] = (int) $term_map['fish-type'][ $type_slug ];
-				}
-			}
-			if ( ! empty( $type_term_ids ) ) {
-				wp_set_object_terms( $post_id, $type_term_ids, 'fish-type', false );
-			}
+			$source_term_ids = $this->assign_taxonomy_terms( $post_id, 'fish-source', $item['source_slugs'], $term_map );
+			$cut_term_ids    = $this->assign_taxonomy_terms( $post_id, 'fish-cut', $item['cut_slugs'], $term_map );
+			$this->assign_taxonomy_terms( $post_id, 'fish-type', $item['type_slugs'], $term_map );
 
 			// Save SCF Custom Fields
 			$this->update_scf_field( $post_id, 'latin_name', $latin_name );
 			$this->update_scf_field( $post_id, 'fish_description', $item['fish_description'] );
 			$this->update_scf_field( $post_id, 'origin', $item['origin'] );
-			$this->update_scf_field( $post_id, 'source', $source_term_id );
+			$scf_source_value = count( $source_term_ids ) === 1 ? $source_term_ids[0] : $source_term_ids;
+			$this->update_scf_field( $post_id, 'source', $scf_source_value );
 			$this->update_scf_field( $post_id, 'harvesting_method', $this->format_paragraphs( $item['harvesting_method'] ) );
 			$this->update_scf_field( $post_id, 'sustainability', $this->format_paragraphs( $item['sustainability'] ) );
 			$this->update_scf_field( $post_id, 'avaliable_cuts', $cut_term_ids );
@@ -637,10 +1214,23 @@ class Damena_Fish_Importer {
 			$this->update_scf_field( $post_id, 'shelf_life', $this->bullets_to_html( $item['shelf_life'] ) );
 			$this->update_scf_field( $post_id, 'storage', $this->bullets_to_html( $item['storage'] ) );
 
-			// Save Gallery Images (array format required by SCF gallery)
+			// Re-assert multi-term relationships in case SCF taxonomy field saves only single select value
+			if ( ! empty( $source_term_ids ) ) {
+				wp_set_object_terms( $post_id, $source_term_ids, 'fish-source', false );
+			}
+			if ( ! empty( $cut_term_ids ) ) {
+				wp_set_object_terms( $post_id, $cut_term_ids, 'fish-cut', false );
+			}
+
+			// Assign Elementor Placeholder image for Featured Image & SCF Gallery only if currently unset
 			if ( $placeholder_id > 0 ) {
-				$this->update_scf_field( $post_id, 'images', [ $placeholder_id ] );
-				set_post_thumbnail( $post_id, $placeholder_id );
+				$existing_gallery = get_post_meta( $post_id, 'images', true );
+				if ( empty( $existing_gallery ) ) {
+					$this->update_scf_field( $post_id, 'images', [ $placeholder_id ] );
+				}
+				if ( ! has_post_thumbnail( $post_id ) ) {
+					set_post_thumbnail( $post_id, $placeholder_id );
+				}
 			}
 
 			// Save Know your fish (group_6acb1114d63b4) SCF fields
@@ -655,15 +1245,92 @@ class Damena_Fish_Importer {
 			update_post_meta( $post_id, 'flavor', $item['flavor'] );
 
 			$processed_count++;
-			$this->log( "[{$processed_count}/" . count( $products ) . "] {$action_label} '{$title}' (Post ID: {$post_id}) with all SCF fields & placeholder gallery", 'success' );
+			if ( 'publish' === $post_status ) {
+				$published_count++;
+			} else {
+				$draft_count++;
+			}
+
+			$this->log(
+				"[{$processed_count}/" . count( $products ) . "] {$action_label} '{$title}' (ID: {$post_id}, Status: {$post_status}) - Sources: " . implode( ', ', $item['source_slugs'] ),
+				'success'
+			);
 		}
 
-		$this->log( "Batch import completed successfully! Total products processed: {$processed_count}", 'success' );
+		$this->log( "Batch import completed! Processed: {$processed_count} ({$published_count} published, {$draft_count} draft).", 'success' );
 
 		return [
-			'success' => true,
-			'count'   => $processed_count,
-			'logs'    => $this->logs,
+			'success'         => true,
+			'count'           => $processed_count,
+			'published_count' => $published_count,
+			'draft_count'     => $draft_count,
+			'logs'            => $this->logs,
 		];
+	}
+
+	/**
+	 * Locate an existing fish-product post by exact title or scientific name across any status.
+	 *
+	 * @param string $title
+	 * @param string $latin_name
+	 * @return int Post ID or 0.
+	 */
+	private function find_existing_product_id( $title, $latin_name ) {
+		$title_query = new \WP_Query( [
+			'post_type'      => 'fish-product',
+			'post_status'    => 'any',
+			'title'          => $title,
+			'posts_per_page' => 1,
+			'no_found_rows'  => true,
+			'fields'         => 'ids',
+		] );
+
+		if ( ! empty( $title_query->posts ) ) {
+			return (int) $title_query->posts[0];
+		}
+
+		if ( '' !== $latin_name ) {
+			$meta_query = new \WP_Query( [
+				'post_type'      => 'fish-product',
+				'post_status'    => 'any',
+				'posts_per_page' => 1,
+				'no_found_rows'  => true,
+				'meta_query'     => [
+					[
+						'key'   => 'latin_name',
+						'value' => $latin_name,
+					],
+				],
+				'fields'         => 'ids',
+			] );
+
+			if ( ! empty( $meta_query->posts ) ) {
+				return (int) $meta_query->posts[0];
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Map taxonomy slugs to term IDs and assign them to a post.
+	 *
+	 * @param int    $post_id
+	 * @param string $taxonomy
+	 * @param array  $slugs
+	 * @param array  $term_map
+	 * @return array<int, int> Assigned term IDs.
+	 */
+	private function assign_taxonomy_terms( $post_id, $taxonomy, array $slugs, array $term_map ) {
+		$term_ids = [];
+		foreach ( $slugs as $slug ) {
+			if ( isset( $term_map[ $taxonomy ][ $slug ] ) ) {
+				$term_ids[] = (int) $term_map[ $taxonomy ][ $slug ];
+			}
+		}
+		if ( ! empty( $term_ids ) ) {
+			wp_set_object_terms( $post_id, $term_ids, $taxonomy, false );
+		}
+		return $term_ids;
 	}
 }

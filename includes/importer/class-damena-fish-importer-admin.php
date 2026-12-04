@@ -74,7 +74,9 @@ class Damena_Fish_Importer_Admin {
 		}
 
 		$current_products_count = wp_count_posts( 'fish-product' );
-		$published_count = isset( $current_products_count->publish ) ? $current_products_count->publish : 0;
+		$published_count        = isset( $current_products_count->publish ) ? (int) $current_products_count->publish : 0;
+		$draft_count            = isset( $current_products_count->draft ) ? (int) $current_products_count->draft : 0;
+		$total_products_count   = $published_count + $draft_count;
 
 		$source_terms_count = wp_count_terms( [ 'taxonomy' => 'fish-source', 'hide_empty' => false ] );
 		$cut_terms_count    = wp_count_terms( [ 'taxonomy' => 'fish-cut', 'hide_empty' => false ] );
@@ -85,10 +87,10 @@ class Damena_Fish_Importer_Admin {
 		<div class="wrap damena-importer-wrap">
 			<h1 class="wp-heading-inline">
 				<span class="dashicons dashicons-database-import" style="font-size: 28px; width: 28px; height: 28px; vertical-align: middle; margin-right: 8px;"></span>
-				<?php esc_html_e( 'Damena Seafood — Batch Product Importer', 'custom-damena-elementor-plugin' ); ?>
+				<?php esc_html_e( 'Damena Seafood: Batch Product Importer', 'custom-damena-elementor-plugin' ); ?>
 			</h1>
 			<p class="description">
-				<?php esc_html_e( 'One-click batch synchronization of all Damena fish products, taxonomy terms (fish-source, fish-cut, fish-type), SCF field keys, and placeholder image galleries.', 'custom-damena-elementor-plugin' ); ?>
+				<?php esc_html_e( 'One-click batch synchronization of Damena fish products, taxonomy terms (fish-source, fish-cut, fish-type), SCF field keys, and Elementor placeholder image galleries.', 'custom-damena-elementor-plugin' ); ?>
 			</p>
 			<hr class="wp-header-end">
 
@@ -96,8 +98,19 @@ class Damena_Fish_Importer_Admin {
 			<div class="damena-status-grid">
 				<div class="damena-status-card">
 					<div class="card-title"><?php esc_html_e( 'Fish Products in DB', 'custom-damena-elementor-plugin' ); ?></div>
-					<div class="card-value" id="stat-products-count"><?php echo esc_html( $published_count ); ?></div>
-					<div class="card-caption"><?php esc_html_e( 'Published items', 'custom-damena-elementor-plugin' ); ?></div>
+					<div class="card-value" id="stat-products-count"><?php echo esc_html( $total_products_count ); ?></div>
+					<div class="card-caption" id="stat-products-caption">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: published count, 2: draft count */
+								__( '%1$d published, %2$d draft', 'custom-damena-elementor-plugin' ),
+								$published_count,
+								$draft_count
+							)
+						);
+						?>
+					</div>
 				</div>
 
 				<div class="damena-status-card">
@@ -123,7 +136,7 @@ class Damena_Fish_Importer_Admin {
 			<div class="damena-control-panel">
 				<h2><?php esc_html_e( 'Execute Batch Import', 'custom-damena-elementor-plugin' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'The importer automatically checks if products exist (by Title or Latin Name) and idempotently updates them to prevent duplicates. Taxonomies and placeholder gallery images are registered automatically.', 'custom-damena-elementor-plugin' ); ?>
+					<?php esc_html_e( 'The importer automatically checks if products exist (by Title or Latin Name) and idempotently updates them to prevent duplicates. Taxonomies and Elementor placeholder gallery images are registered automatically.', 'custom-damena-elementor-plugin' ); ?>
 				</p>
 
 				<form id="damena-import-form" enctype="multipart/form-data">
@@ -135,7 +148,7 @@ class Damena_Fish_Importer_Admin {
 							<strong><?php esc_html_e( 'Upload Custom CSV (Optional):', 'custom-damena-elementor-plugin' ); ?></strong>
 						</label>
 						<input type="file" name="custom_csv" id="custom_csv" accept=".csv">
-						<span class="description"><?php esc_html_e( 'Leave empty to use the bundled pre-verified 9 fish products dataset.', 'custom-damena-elementor-plugin' ); ?></span>
+						<span class="description"><?php esc_html_e( 'Leave empty to use the bundled 46 fish products dataset (3 published, 43 draft).', 'custom-damena-elementor-plugin' ); ?></span>
 					</div>
 
 					<div class="form-actions">
@@ -182,7 +195,7 @@ class Damena_Fish_Importer_Admin {
 				box-shadow: 0 1px 3px rgba(0,0,0,0.04);
 			}
 			.damena-status-card .card-title {
-				font-size: 13px;
+				font-size: 12px;
 				font-weight: 600;
 				color: #50575e;
 				text-transform: uppercase;
@@ -229,7 +242,7 @@ class Damena_Fish_Importer_Admin {
 				background: #161b22;
 				color: #c9d1d9;
 				padding: 10px 16px;
-				font-size: 13px;
+				font-size: 14px;
 				font-weight: 600;
 				display: flex;
 				justify-content: space-between;
@@ -242,7 +255,7 @@ class Damena_Fish_Importer_Admin {
 				padding: 16px;
 				margin: 0;
 				font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-				font-size: 13px;
+				font-size: 14px;
 				line-height: 1.6;
 				min-height: 240px;
 				max-height: 480px;
@@ -302,9 +315,14 @@ class Damena_Fish_Importer_Admin {
 								});
 							}
 							if (!isDryRun && response.data.count) {
-								$('#stat-products-count').text(response.data.count);
+								if (typeof response.data.db_total !== 'undefined') {
+									$('#stat-products-count').text(response.data.db_total);
+									$('#stat-products-caption').text(response.data.db_published + ' published, ' + response.data.db_draft + ' draft');
+								} else {
+									$('#stat-products-count').text(response.data.count);
+								}
 								appendLog('--------------------------------------------------', 'info');
-								appendLog('COMPLETED: ' + response.data.count + ' products synchronized successfully!', 'success');
+								appendLog('COMPLETED: ' + response.data.count + ' products synchronized (' + (response.data.published_count || 0) + ' published, ' + (response.data.draft_count || 0) + ' draft).', 'success');
 							}
 						} else {
 							appendLog('Import error: ' + (response.data || 'Unknown server response'), 'error');
@@ -356,6 +374,12 @@ class Damena_Fish_Importer_Admin {
 		$result = $importer->run_import( $custom_csv_path, $dry_run );
 
 		if ( $result['success'] ) {
+			if ( ! $dry_run ) {
+				$counts                    = wp_count_posts( 'fish-product' );
+				$result['db_published']    = isset( $counts->publish ) ? (int) $counts->publish : 0;
+				$result['db_draft']        = isset( $counts->draft ) ? (int) $counts->draft : 0;
+				$result['db_total']        = $result['db_published'] + $result['db_draft'];
+			}
 			wp_send_json_success( $result );
 		} else {
 			wp_send_json_error( $result );
