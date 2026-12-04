@@ -23,18 +23,24 @@
 /* ==========================================================================
    Button Micro-Interactions
    ========================================================================== */
-.elementor-button {
-  transition: transform .2s ease-in, box-shadow .2s ease-in, background-color .2s ease-in;
+.elementor-button,
+.damena-hero-section-wrapper .damena-hero-btn,
+.damena-hero-section-wrapper .damena-hero-nav-btn {
+  transition: transform .2s ease-in, box-shadow .2s ease-in, background-color .2s ease-in, color .2s ease-in, border-color .2s ease-in;
   will-change: transform, box-shadow;
   backface-visibility: hidden;
 }
 
-.elementor-button:hover {
+.elementor-button:hover,
+.damena-hero-section-wrapper .damena-hero-btn:hover,
+.damena-hero-section-wrapper .damena-hero-nav-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
 }
 
-.elementor-button:active {
+.elementor-button:active,
+.damena-hero-section-wrapper .damena-hero-btn:active,
+.damena-hero-section-wrapper .damena-hero-nav-btn:active {
   transform: translateY(0) scale(.97);
   box-shadow: 0 2px 6px rgba(0, 0, 0, .10);
 }
@@ -55,6 +61,8 @@
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   .elementor-button,
+  .damena-hero-section-wrapper .damena-hero-btn,
+  .damena-hero-section-wrapper .damena-hero-nav-btn,
   .elementor-widget-image img,
   .elementor-nav-menu a,
   .e-con-inner,
@@ -63,7 +71,11 @@
   }
 
   .elementor-button:hover,
-  .elementor-button:active {
+  .elementor-button:active,
+  .damena-hero-section-wrapper .damena-hero-btn:hover,
+  .damena-hero-section-wrapper .damena-hero-btn:active,
+  .damena-hero-section-wrapper .damena-hero-nav-btn:hover,
+  .damena-hero-section-wrapper .damena-hero-nav-btn:active {
     transform: none !important;
   }
 }

@@ -26,6 +26,20 @@
       }
     }
 
+    function dispatchPreloaderDone() {
+      if (window.damenaPreloaderDone) {
+        return;
+      }
+      window.damenaPreloaderDone = true;
+      try {
+        window.dispatchEvent(new CustomEvent('damena:preloader:done'));
+      } catch (e) {
+        var evt = document.createEvent('CustomEvent');
+        evt.initCustomEvent('damena:preloader:done', false, false, null);
+        window.dispatchEvent(evt);
+      }
+    }
+
     // 1. Session storage check
     if (showOnce && window.sessionStorage) {
       try {
@@ -35,6 +49,7 @@
           if (existing && existing.parentNode) {
             existing.parentNode.removeChild(existing);
           }
+          dispatchPreloaderDone();
           return;
         }
       } catch (e) {
@@ -46,6 +61,7 @@
     var video = document.getElementById('damena-preloader-video');
     if (!loader) {
       removeScrollLock();
+      dispatchPreloaderDone();
       return;
     }
 
@@ -88,6 +104,7 @@
         if (loader && loader.parentNode) {
           loader.parentNode.removeChild(loader);
         }
+        dispatchPreloaderDone();
       };
 
       loader.addEventListener('transitionend', cleanup, { once: true });

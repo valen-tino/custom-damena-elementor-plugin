@@ -599,12 +599,12 @@ class Damena_Hero_Section extends Widget_Base {
 				'type'       => Controls_Manager::SLIDER,
 				'size_units' => [ 'px', '%' ],
 				'range'      => [
-					'px' => [ 'min' => 800, 'max' => 1920 ],
+					'px' => [ 'min' => 600, 'max' => 1920 ],
 					'%'  => [ 'min' => 60, 'max' => 100 ],
 				],
 				'default'    => [
 					'unit' => 'px',
-					'size' => 1280,
+					'size' => 1140,
 				],
 				'selectors'  => [
 					'{{WRAPPER}} .damena-hero-section-wrapper' => '--damena-hero-max-width: {{SIZE}}{{UNIT}};',
@@ -676,9 +676,9 @@ class Damena_Hero_Section extends Widget_Base {
 				'size_units'     => [ 'px', 'em', '%' ],
 				'default'        => [
 					'top'      => '64',
-					'right'    => '80',
+					'right'    => '20',
 					'bottom'   => '64',
-					'left'     => '80',
+					'left'     => '20',
 					'unit'     => 'px',
 					'isLinked' => false,
 				],

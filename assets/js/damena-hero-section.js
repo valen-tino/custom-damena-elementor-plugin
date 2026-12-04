@@ -70,6 +70,18 @@
 		var isAutoplayConfigured = Boolean(settings.autoplay) && totalCount > 1 && !isEditMode;
 		var isPausedByUser = false;
 		var isHoveredOrFocused = false;
+		var hasUserNavigated = false;
+		var preloaderObserver = null;
+		var isWaitingForPreloader = false;
+
+		function isPreloaderRunning() {
+			if (isEditMode || window.damenaPreloaderDone) {
+				return false;
+			}
+			var loaderEl = document.getElementById('damena-preloader');
+			var hasRootLock = document.documentElement && document.documentElement.classList.contains('damena-preloader-active');
+			return Boolean(loaderEl || hasRootLock);
+		}
 
 		var reducedMotionMql = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 		function prefersReducedMotion() {
@@ -124,7 +136,7 @@
 		function startAutoplay() {
 			stopAutoplayTimers();
 
-			if (!isAutoplayConfigured || isPausedByUser || isHoveredOrFocused || totalCount <= 1) {
+			if (!isAutoplayConfigured || isPausedByUser || isHoveredOrFocused || totalCount <= 1 || isWaitingForPreloader) {
 				return;
 			}
 
@@ -366,6 +378,9 @@
 				return;
 			}
 
+			if (opts.userTriggered) {
+				hasUserNavigated = true;
+			}
 			isAnimating = true;
 			stopAutoplayTimers();
 
@@ -447,11 +462,13 @@
 		// Handlers for controls
 		function onPrevClick(e) {
 			e.preventDefault();
+			hasUserNavigated = true;
 			goToSlide(currentIndex - 1, { userTriggered: true, direction: 'prev' });
 		}
 
 		function onNextClick(e) {
 			e.preventDefault();
+			hasUserNavigated = true;
 			goToSlide(currentIndex + 1, { userTriggered: true, direction: 'next' });
 		}
 
@@ -584,12 +601,65 @@
 		wrapper.addEventListener('touchend', onTouchEnd, { passive: true });
 		document.addEventListener('keydown', onKeyDown);
 
-		// Render optional cards & start autoplay
-		renderCards();
-		startAutoplay();
+		/**
+		 * Ensure slide 1 is active and visible on initial mount.
+		 */
+		function ensureFirstSlideVisible() {
+			currentIndex = 0;
+			mediaSlides.forEach(function (slideNode, idx) {
+				slideNode.classList.toggle('is-active', idx === 0);
+			});
+			applySlideContent(0, false);
+			renderCards();
+		}
+
+		function releasePreloaderGate() {
+			if (!isWaitingForPreloader) {
+				return;
+			}
+			isWaitingForPreloader = false;
+			window.removeEventListener('damena:preloader:done', releasePreloaderGate);
+			if (preloaderObserver) {
+				preloaderObserver.disconnect();
+				preloaderObserver = null;
+			}
+			if (!hasUserNavigated && currentIndex !== 0) {
+				ensureFirstSlideVisible();
+			}
+			startAutoplay();
+		}
+
+		// Always show the first slide first on load.
+		ensureFirstSlideVisible();
+
+		if (isPreloaderRunning()) {
+			isWaitingForPreloader = true;
+			window.addEventListener('damena:preloader:done', releasePreloaderGate, { once: true });
+
+			if (typeof MutationObserver === 'function') {
+				preloaderObserver = new MutationObserver(function () {
+					if (!isPreloaderRunning()) {
+						releasePreloaderGate();
+					}
+				});
+				preloaderObserver.observe(document.documentElement, {
+					attributes: true,
+					attributeFilter: ['class'],
+					childList: true,
+					subtree: true
+				});
+			}
+		} else {
+			startAutoplay();
+		}
 
 		wrapper._damenaHeroCleanup = function () {
 			stopAutoplayTimers();
+			window.removeEventListener('damena:preloader:done', releasePreloaderGate);
+			if (preloaderObserver) {
+				preloaderObserver.disconnect();
+				preloaderObserver = null;
+			}
 			if (copyAnim && typeof copyAnim.cancel === 'function') {
 				copyAnim.cancel();
 				copyAnim = null;
