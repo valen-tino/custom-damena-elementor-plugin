@@ -131,16 +131,33 @@ class Damena_Preloader {
 		?>
 		<link rel="preload" href="<?php echo esc_url( $config['videoH264Url'] ); ?>" as="video" type="video/mp4">
 		<script id="damena-preloader-head-lock">
-			document.documentElement.classList.add('damena-preloader-active');
+			(function() {
+				var skip = false;
+				<?php if ( ! empty( $config['showOnce'] ) ) : ?>
+				try {
+					if (window.sessionStorage && sessionStorage.getItem('damena_preloader_seen') === '1') {
+						skip = true;
+					}
+				} catch (e) {}
+				<?php endif; ?>
+				if (skip) {
+					document.documentElement.classList.add('damena-preloader-skip');
+				} else {
+					document.documentElement.classList.add('damena-preloader-active');
+				}
+			})();
 		</script>
 		<style id="damena-preloader-critical-css">
 			html.damena-preloader-active,
-			body.damena-preloader-active {
+			html.damena-preloader-active body {
 				overflow: hidden !important;
 				height: 100% !important;
 				background-color: <?php echo esc_attr( $config['bgColor'] ); ?> !important;
 				touch-action: none !important;
 				overscroll-behavior: none !important;
+			}
+			html.damena-preloader-skip .damena-preloader {
+				display: none !important;
 			}
 			.damena-preloader {
 				position: fixed;

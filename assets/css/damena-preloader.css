@@ -5,12 +5,16 @@
  */
 
 html.damena-preloader-active,
-body.damena-preloader-active {
+html.damena-preloader-active body {
   overflow: hidden !important;
   height: 100% !important;
   background-color: #ffffff !important;
   touch-action: none !important;
   overscroll-behavior: none !important;
+}
+
+html.damena-preloader-skip .damena-preloader {
+  display: none !important;
 }
 
 .damena-preloader {

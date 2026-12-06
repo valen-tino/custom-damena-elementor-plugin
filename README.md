@@ -9,18 +9,21 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
 - **Elementor Free Compatible**: Built cleanly using Elementor Core APIs (`Widget_Base`, `Repeater`, Core Controls, Group Controls) with no reliance on Elementor Pro.
 - **Dynamic Tags Active**: Every title, description, label, and media field is dynamic-ready (`'dynamic' => ['active' => true]`), enabling full integration with ACF, JetEngine, Pods, or standard custom fields.
 - **Plugin Feature Manager (Options Page)**: Centralized admin dashboard under **Damena Elements > Settings & Features** to toggle individual Elementor widgets, frontend shortcodes, and admin modules on/off.
-- **Fish Source Tags Shortcode (`[damena_fish_source_tag]`)**:
-  - Displays luxury pill badges indicating fish origin.
-  - **Farmed Fish**: Emerald green background with aquaculture icon.
-  - **Wild Caught**: Deep ocean navy background with oceanic wave/hook icon.
-  - Auto-detects taxonomy `fish-source` or SCF fields from current post, or accepts explicit `source="farmed"` / `source="wild-caught"`.
+- **Fish Source Tags & Product Terms Shortcodes (`[damena_fish_source_tag]`, `[damena_product_terms]`)**:
+  - Displays luxury pill badges indicating fish origin and ecology:
+    - **Farmed Fish**: Emerald green background.
+    - **Wild Caught**: Deep ocean navy background.
+    - **Pelagic**: Oceanic teal background.
+    - **Demersal**: Coastal amber background.
+  - Supports multi-badge rendering ordered by category (e.g. `Wild Caught` + `Demersal`), auto-detects taxonomy `fish-source` or SCF fields from the current post, or accepts explicit `source="farmed"` / `source="wild-caught, demersal"`.
   - Supports `style` (`solid`, `subtle`, `outline`) and `size` (`sm`, `md`, `lg`).
-- **Lottie Page Preloader**:
-  - Fullscreen branded preloader displaying an animated Damena logo on a crisp white backdrop.
-  - Powered by an optimized canvas-rendered Lottie animation (`lottie-logo-vertical-optimized.json`, reduced by ~86% to 1.89 MB with WebP frame compression).
-  - Configurable in **Damena Elements > Settings & Features** (background color, logo dimensions, session frequency, and safety timeout).
-  - Built-in fail-safe timeout prevents the site from hanging if external scripts fail.
-  - Automatically bypassed when editing or previewing inside Elementor.
+  - `[damena_product_terms]` (and `[damena_fish_cuts]`, `[damena_fish_types]`) render comma-separated taxonomy/meta lists.
+- **Branded Video Page Preloader**:
+  - Fullscreen branded preloader displaying an animated vertical logo video (`Logo-Vertical-*.mp4`, HEVC + H.264 fallback) centered on a configurable backdrop while the page finishes loading.
+  - Configurable in **Damena Elements > Settings & Features** (background color, video dimensions, show-once-per-session frequency, and safety timeout).
+  - Applies an immediate `<head>` scroll-lock while active, skips locking in `<head>` on repeat `showOnce` session visits, and dispatches `damena:preloader:done` when dismissed.
+  - **Cross-Page URL Anchor (`#hash`) Support**: After unlocking scroll at the start of fade-out, deterministically scrolls to `window.location.hash` targets (such as `/products/#the-catalogue`) with Elementor sticky-header / `#wpadminbar` clearance, visible-node resolution for responsive Elementor duplicates, and `load` re-alignment after early click/timeout dismissal.
+  - Built-in fail-safe timeout and click-to-dismiss prevent the site from hanging if external assets stall; automatically bypassed inside the Elementor editor and preview.
 - **Site-Wide Micro-Interactions & Transitions**:
   - Smooth ease-in transitions across interactive elements (`.elementor-button`, `.elementor-widget-image img`, `.elementor-nav-menu a`, `.e-con-inner`, `.elementor-widget-container`).
   - Tactile button micro-interactions: elevation lift with subtle shadow on `:hover`, responsive scale compression on `:active`.
@@ -28,7 +31,7 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
 - **Damena Hero Section Widget** (`includes/widgets/class-damena-hero-section.php`):
   - Full-bleed seafood hero carousel built strictly with Elementor Free APIs (`Widget_Base`, `Repeater`, Group Controls, Dynamic Tags, and Underscore `content_template()`).
   - Matches Damena's responsive gradient scrim (`270deg` to `#10273C` at `65%` on desktop/tablet; `180deg` to `#10273C` at `77%` with bottom-aligned copy on mobile), dual pill CTAs (Primary + Secondary), and circular `<` / `>` stepper rail with tabular `01/03` slide counter.
-  - Preserves optional subcategory/tag, progress bar, and right-column preview card controls, with accessible `44x44px` touch targets, WCAG 2.2.2 Pause/Play control, keyboard navigation, touch swipe, and `prefers-reduced-motion` support.
+  - Preserves optional subcategory/tag, progress bar, and right-column preview card controls, with accessible `44x44px` touch targets, WCAG 2.2.2 Pause/Play control, keyboard navigation, touch swipe, preloader autoplay synchronization (`damena:preloader:done`), and `prefers-reduced-motion` support.
 - **Damena Process Timeline Widget**:
   - **Animated Route Spine**: Vertical timeline with continuous connection line that animates downwards on scroll, connected to pulsing circular waypoint dots.
   - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls, configurable secondary step pill labels beside step numbers (`Skin Off Only`), and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
@@ -57,7 +60,7 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
 - **Fish Product Template Gating** (`includes/templates/`):
   - Elementor's Theme Builder has no logged-in/logged-out display conditions. This module supplies them at runtime for single fish products: **logged-in visitors get the Full template (ID 769)**, **logged-out visitors get the Limited template (ID 1096)**.
   - Both templates carry the same base condition (`Singular > Fish Product`). On plugin activation, the base condition is assigned to either template **only when it has no conditions saved**; anything an admin sets manually is left untouched.
-  - The switch reads `_elementor_conditions` via the `get_post_metadata` filter on single fish-product front-end requests only, so the Elementor editor, REST API, AJAX, and CLI behave exactly as before.
+  - The switch filters `option_elementor_pro_theme_builder_conditions` at runtime on single fish-product front-end requests only (with self-healing cache regeneration from saved `_elementor_conditions`), so the Elementor editor, REST API, AJAX, and CLI behave exactly as before.
   - Template IDs are customizable via the `damena_fish_template_gating_ids` filter; the base condition via `damena_fish_template_gating_base_condition`.
 
 ---
@@ -70,19 +73,27 @@ custom-damena-elementor-plugin/
 ├── includes/
 │   ├── class-plugin.php                 # Core Plugin Singleton (Category, Widget Registry, Asset Management)
 │   ├── accounts/
-│   │   └── class-damena-buyer-accounts.php   # Buyer accounts: guard, nav links, [damena_register], [damena_account]
-│   ├── templates/
-│   │   └── class-damena-template-gating.php  # Login-state display conditions for single fish products
+│   │   └── class-damena-buyer-accounts.php   # Buyer accounts: auth routing, [damena_register], [damena_account], [damena_reset_password]
 │   ├── admin/
 │   │   └── class-damena-admin-settings.php # Feature Manager & Options Page
-│   ├── preloader/
-│   │   └── class-damena-preloader.php   # Lottie Preloader Lifecycle & Hook Manager
-│   ├── shortcodes/
-│   │   └── class-damena-shortcodes.php  # Fish Source Tags Shortcode ([damena_fish_source_tag])
 │   ├── importer/
 │   │   ├── class-damena-fish-importer.php       # Batch Importer ETL Engine
 │   │   ├── class-damena-fish-importer-admin.php # Batch Importer Admin Interface
-│   │   └── cli-import.php                       # Importer CLI Runner
+│   │   ├── cli-import.php                       # Importer CLI Runner
+│   │   └── data/
+│   │       └── damena-fish-products.csv         # Master fish product import dataset
+│   ├── preloader/
+│   │   └── class-damena-preloader.php   # Video Preloader Lifecycle, Critical CSS & Hook Manager
+│   ├── queries/
+│   │   └── class-damena-query-manager.php    # Elementor Pro Query ID hooks (related fish products)
+│   ├── redirects/
+│   │   └── class-damena-redirect-manager.php # Custom CPT archive redirect (/fish-product/ -> /products/)
+│   ├── security/
+│   │   └── class-damena-form-guard.php       # Honeypot + IP ban form guard
+│   ├── shortcodes/
+│   │   └── class-damena-shortcodes.php  # Fish Source Tags & Product Terms shortcodes
+│   ├── templates/
+│   │   └── class-damena-template-gating.php  # Login-state display conditions for single fish products
 │   └── widgets/
 │       ├── trait-damena-mobile-menu-button.php  # Shared Open/Close Mobile Menu button helpers
 │       ├── class-damena-auth-bar.php            # Damena Auth Bar Widget Class
@@ -91,63 +102,40 @@ custom-damena-elementor-plugin/
 │       ├── class-damena-mobile-menu.php         # Mobile Menu Open Trigger & Top-Layer Drawer
 │       ├── class-damena-mobile-menu-close.php   # Standalone Mobile Menu Close Button
 │       └── class-damena-process-timeline.php    # Damena Process Timeline Widget Class
-├── assets/
-│   ├── css/
-│   │   ├── damena-admin-settings.css    # Options page admin styles
-│   │   ├── damena-auth-bar.css          # Scoped Auth Bar styles
-│   │   ├── damena-fish-gallery.css      # Scoped Fish Gallery styles
-│   │   ├── damena-fish-tags.css         # Scoped pill tags stylesheet
-│   │   ├── damena-hero-section.css      # Scoped Hero Section styles
-│   │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
-│   │   ├── damena-mobile-menu.css       # Touch-safe Mobile Menu & <dialog> drawer styles
-│   │   ├── damena-preloader.css         # Preloader overlay & transitions stylesheet
-│   │   └── damena-process-timeline.css  # Scoped CSS (.damena-process-timeline-wrapper)
-│   ├── js/
-│   │   ├── damena-auth-bar.js           # Auth Bar dropdown controller
-│   │   ├── damena-fish-gallery.js       # Fish Gallery carousel & touch swipe controller
-│   │   ├── damena-hero-section.js       # Hero Section slider, pause, keyboard & swipe controller
-│   │   ├── damena-mobile-menu.js        # Touch-safe Top-Layer <dialog> drawer controller
-│   │   ├── damena-preloader.js          # Preloader client controller & lifecycle
-│   │   ├── damena-process-timeline.js   # Frontend IntersectionObserver, Tabs & Sticky Handler
-│   │   └── vendor/
-│   │       └── lottie.min.js            # Self-hosted Lottie-Web runtime (v5.12.2)
-│   ├── lottie/
-│   │   ├── lottie-logo-vertical-optimized.json # Compressed Lottie animation (1.89 MB)
-│   │   └── lottie-logo-vertical.json           # Original Lottie animation source
-│   └── images/
-│       └── damena-fish-placeholder.jpg  # Luxury placeholder image meeting SCF gallery specs
-├── tests/
-│   ├── preloader.html                   # Preloader test harness
-│   ├── preloader.spec.cjs               # Playwright automated test suite for preloader
-│   ├── process-timeline.html            # Standalone HTML mock harness
-│   ├── process-timeline.spec.cjs        # Playwright responsive & interaction test suite
-│   ├── fish-source-tags.html            # Fish source tags test harness
-│   ├── fish-source-tags.spec.cjs        # Playwright test suite for pill tags
-│   └── screenshots/                     # Verified visual regression screenshots
-├── playwright.config.js                 # Playwright test runner configuration
-└── package.json                         # Dependencies & test scripts
+└── assets/
+    ├── css/
+    │   ├── damena-admin-settings.css     # Options page admin styles
+    │   ├── damena-auth-bar.css           # Scoped Auth Bar styles
+    │   ├── damena-fish-gallery.css       # Scoped Fish Gallery styles
+    │   ├── damena-fish-tags.css          # Scoped pill tags stylesheet
+    │   ├── damena-hero-section.css       # Scoped Hero Section styles
+    │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
+    │   ├── damena-mobile-menu.css        # Touch-safe Mobile Menu & <dialog> drawer styles
+    │   ├── damena-preloader.css          # Preloader overlay & transitions stylesheet
+    │   └── damena-process-timeline.css   # Scoped CSS (.damena-process-timeline-wrapper)
+    ├── js/
+    │   ├── damena-auth-bar.js            # Auth Bar dropdown controller
+    │   ├── damena-fish-gallery.js        # Fish Gallery carousel & touch swipe controller
+    │   ├── damena-hero-section.js        # Hero Section slider, pause, keyboard & swipe controller
+    │   ├── damena-mobile-menu.js         # Touch-safe Top-Layer <dialog> drawer controller
+    │   ├── damena-preloader.js           # Preloader client controller, lifecycle & post-unlock hash scroll
+    │   ├── damena-process-timeline.js    # Frontend IntersectionObserver, Tabs & Sticky Handler
+    │   └── vendor/
+    │       └── lottie.min.js             # Self-hosted Lottie-Web runtime (v5.12.2)
+    └── lottie/
+        ├── lottie-logo-vertical-optimized.json # Compressed Lottie animation asset
+        └── lottie-logo-vertical.json           # Original Lottie animation source
 ```
 
 ---
 
 ## 🧪 Testing & Quality Assurance
 
-Run the automated Playwright responsive verification suite:
+Validate PHP syntax across plugin files and JavaScript syntax across frontend controllers:
 
 ```bash
-# Run headless test suite across all viewports
-npm test
-
-# Run tests in headed browser
-npm run test:headed
-```
-
-Validate PHP syntax across all files:
-
-```bash
-php -l custom-damena-elementor-plugin.php
-php -l includes/class-plugin.php
-php -l includes/widgets/class-damena-process-timeline.php
+find . -name '*.php' -print0 | xargs -0 -n1 php -l
+for f in assets/js/*.js; do node --check "$f"; done
 ```
 
 ---
