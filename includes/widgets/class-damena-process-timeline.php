@@ -215,6 +215,46 @@ class Damena_Process_Timeline extends Widget_Base {
 		);
 
 		$this->add_control(
+			'primary_badge_heading',
+			[
+				'label'     => esc_html__( 'Primary Variant Step Pill', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+				'condition' => [ 'enable_tabs' => 'yes' ],
+			]
+		);
+
+		$this->add_control(
+			'enable_primary_badge',
+			[
+				'label'        => esc_html__( 'Show Primary Pill Beside Step Number', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => 'yes',
+				'condition'    => [ 'enable_tabs' => 'yes' ],
+				'description'  => esc_html__( 'Shown beside the step number on the primary tab only for steps that also have a secondary variant.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'primary_badge_default_label',
+			[
+				'label'       => esc_html__( 'Default Primary Pill Label', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'e.g. Skin-On', 'custom-damena-elementor-plugin' ),
+				'condition'   => [
+					'enable_tabs'          => 'yes',
+					'enable_primary_badge' => 'yes',
+				],
+				'dynamic'     => [ 'active' => true ],
+				'description' => esc_html__( 'Shown beside the step number when the primary tab is selected on steps with a secondary variant, unless overridden per step.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
 			'secondary_badge_heading',
 			[
 				'label'     => esc_html__( 'Secondary Variant Step Pill', 'custom-damena-elementor-plugin' ),
@@ -278,11 +318,29 @@ class Damena_Process_Timeline extends Widget_Base {
 				'type'        => Controls_Manager::TEXT,
 				'default'     => '',
 				'placeholder' => '-',
-				'condition'   => [
-					'enable_tabs'            => 'yes',
-					'enable_secondary_badge' => 'yes',
+				'conditions'  => [
+					'relation' => 'and',
+					'terms'    => [
+						[
+							'name'  => 'enable_tabs',
+							'value' => 'yes',
+						],
+						[
+							'relation' => 'or',
+							'terms'    => [
+								[
+									'name'  => 'enable_primary_badge',
+									'value' => 'yes',
+								],
+								[
+									'name'  => 'enable_secondary_badge',
+									'value' => 'yes',
+								],
+							],
+						],
+					],
 				],
-				'description' => esc_html__( 'Optional separator between step number and pill (e.g. "-" for "02 - Skin Off Only").', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Optional separator between step number and pill (e.g. "-" for "02 - Skin-On" or "02 - Skin Off Only").', 'custom-damena-elementor-plugin' ),
 			]
 		);
 
@@ -419,6 +477,19 @@ class Damena_Process_Timeline extends Widget_Base {
 				'rows'        => 4,
 				'default'     => '',
 				'condition'   => [ 'has_secondary' => 'yes' ],
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$repeater->add_control(
+			'primary_badge_label',
+			[
+				'label'       => esc_html__( 'Primary Pill Label Override (Tab 1)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'label_block' => true,
+				'placeholder' => esc_html__( 'Inherits Default Primary Pill Label if blank', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Only shown when this step has custom secondary text or images.', 'custom-damena-elementor-plugin' ),
 				'dynamic'     => [ 'active' => true ],
 			]
 		);
@@ -1337,17 +1408,35 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
-	 * Style: Secondary Step Pill Section.
+	 * Style: Variant Step Pills Section.
 	 */
 	private function register_style_step_badge_section() {
 		$this->start_controls_section(
 			'section_style_step_badge',
 			[
-				'label'     => esc_html__( 'Secondary Step Pill', 'custom-damena-elementor-plugin' ),
-				'tab'       => Controls_Manager::TAB_STYLE,
-				'condition' => [
-					'enable_tabs'            => 'yes',
-					'enable_secondary_badge' => 'yes',
+				'label'      => esc_html__( 'Variant Step Pills', 'custom-damena-elementor-plugin' ),
+				'tab'        => Controls_Manager::TAB_STYLE,
+				'conditions' => [
+					'relation' => 'and',
+					'terms'    => [
+						[
+							'name'  => 'enable_tabs',
+							'value' => 'yes',
+						],
+						[
+							'relation' => 'or',
+							'terms'    => [
+								[
+									'name'  => 'enable_primary_badge',
+									'value' => 'yes',
+								],
+								[
+									'name'  => 'enable_secondary_badge',
+									'value' => 'yes',
+								],
+							],
+						],
+					],
 				],
 			]
 		);
@@ -1532,6 +1621,55 @@ class Damena_Process_Timeline extends Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'primary_badge_colors_heading',
+			[
+				'label'     => esc_html__( 'Primary Pill Color Overrides', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+				'condition' => [ 'enable_primary_badge' => 'yes' ],
+			]
+		);
+
+		$this->add_control(
+			'primary_badge_text_color',
+			[
+				'label'     => esc_html__( 'Primary Pill Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '',
+				'condition' => [ 'enable_primary_badge' => 'yes' ],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-primary-badge-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'primary_badge_bg_color',
+			[
+				'label'     => esc_html__( 'Primary Pill Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '',
+				'condition' => [ 'enable_primary_badge' => 'yes' ],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-primary-badge-bg: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'primary_badge_border_color',
+			[
+				'label'     => esc_html__( 'Primary Pill Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '',
+				'condition' => [ 'enable_primary_badge' => 'yes' ],
+				'selectors' => [
+					'{{WRAPPER}} .damena-process-timeline-wrapper' => '--damena-pt-primary-badge-border-color: {{VALUE}};',
+				],
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -1622,6 +1760,42 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
+	 * Determine whether a timeline step defines a secondary process variant.
+	 *
+	 * @param array $step Step repeater item.
+	 * @return bool
+	 */
+	protected function step_has_secondary_variant( $step ) {
+		$has_sec_text = 'yes' === ( $step['has_secondary'] ?? 'no' );
+		$has_sec_imgs = 'yes' === ( $step['has_secondary_images'] ?? 'no' ) && ( ! empty( $step['secondary_image_1']['url'] ) || ! empty( $step['secondary_image_2']['url'] ) );
+
+		return $has_sec_text || $has_sec_imgs;
+	}
+
+	/**
+	 * Resolve optional primary-variant pill label for a step.
+	 *
+	 * Displays only when a secondary variant exists inside the step.
+	 *
+	 * @param array $settings Widget display settings.
+	 * @param array $step     Step repeater item.
+	 * @return string Empty string when no primary pill should display for this step.
+	 */
+	protected function resolve_step_primary_badge( $settings, $step ) {
+		$has_tabs      = 'yes' === ( $settings['enable_tabs'] ?? 'yes' );
+		$badge_enabled = $has_tabs && 'yes' === ( $settings['enable_primary_badge'] ?? 'yes' );
+
+		if ( ! $badge_enabled || ! $this->step_has_secondary_variant( $step ) ) {
+			return '';
+		}
+
+		$step_override = isset( $step['primary_badge_label'] ) ? trim( (string) $step['primary_badge_label'] ) : '';
+		$default_label = isset( $settings['primary_badge_default_label'] ) ? trim( (string) $settings['primary_badge_default_label'] ) : esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' );
+
+		return '' !== $step_override ? $step_override : $default_label;
+	}
+
+	/**
 	 * Resolve optional secondary-variant pill label for a step.
 	 *
 	 * @param array $settings Widget display settings.
@@ -1648,18 +1822,40 @@ class Damena_Process_Timeline extends Widget_Base {
 			return '' !== $step_override ? $step_override : $default_label;
 		}
 
-		$has_sec_text = 'yes' === ( $step['has_secondary'] ?? 'no' );
-		$has_sec_imgs = 'yes' === ( $step['has_secondary_images'] ?? 'no' ) && ( ! empty( $step['secondary_image_1']['url'] ) || ! empty( $step['secondary_image_2']['url'] ) );
-
 		if ( '' !== $step_override ) {
 			return $step_override;
 		}
 
-		if ( $has_sec_text || $has_sec_imgs ) {
+		if ( $this->step_has_secondary_variant( $step ) ) {
 			return $default_label;
 		}
 
 		return '';
+	}
+
+	/**
+	 * Render a variant-scoped step pill and optional separator.
+	 *
+	 * @param string $variant_modifier Variant slug ('primary' or 'secondary').
+	 * @param string $label            Resolved pill label.
+	 * @param string $separator        Optional separator text before pill.
+	 */
+	protected function render_step_badge( $variant_modifier, $label, $separator ) {
+		if ( '' === $label ) {
+			return;
+		}
+
+		$badge_class = 'damena-pt-step-badge damena-pt-step-badge--' . $variant_modifier;
+		$sep_class   = 'damena-pt-step-badge-sep damena-pt-step-badge-sep--' . $variant_modifier;
+
+		if ( '' !== $separator ) :
+			?>
+			<span class="<?php echo esc_attr( $sep_class ); ?>" aria-hidden="true"><?php echo esc_html( $separator ); ?></span>
+			<?php
+		endif;
+		?>
+		<span class="<?php echo esc_attr( $badge_class ); ?>"><?php echo esc_html( $label ); ?></span>
+		<?php
 	}
 
 	/**
@@ -1755,8 +1951,9 @@ class Damena_Process_Timeline extends Widget_Base {
 					$sec_img_2_url = '' !== $sec_img_2_raw ? $sec_img_2_raw : $img_2_url;
 					$sec_img_2_pos = ! empty( $step['secondary_image_2_position'] ) ? $step['secondary_image_2_position'] : $img_2_pos;
 
-					$badge_label = $this->resolve_step_secondary_badge( $settings, $step );
-					$delay_ms    = min( $index * 35, 140 );
+					$prim_badge_label = $this->resolve_step_primary_badge( $settings, $step );
+					$sec_badge_label  = $this->resolve_step_secondary_badge( $settings, $step );
+					$delay_ms         = min( $index * 35, 140 );
 					?>
 					<article class="damena-pt-step" data-visible="false" style="--step-delay: <?php echo esc_attr( $delay_ms ); ?>ms;">
 						<div class="damena-pt-step-content">
@@ -1764,12 +1961,10 @@ class Damena_Process_Timeline extends Widget_Base {
 								<div class="damena-pt-step-copy">
 									<div class="damena-pt-step-number-row">
 										<span class="damena-pt-step-number" aria-hidden="true"><?php echo esc_html( $step_num ); ?></span>
-										<?php if ( '' !== $badge_label ) : ?>
-											<?php if ( '' !== $badge_sep ) : ?>
-												<span class="damena-pt-step-badge-sep" aria-hidden="true"><?php echo esc_html( $badge_sep ); ?></span>
-											<?php endif; ?>
-											<span class="damena-pt-step-badge"><?php echo esc_html( $badge_label ); ?></span>
-										<?php endif; ?>
+										<?php
+										$this->render_step_badge( 'primary', $prim_badge_label, $badge_sep );
+										$this->render_step_badge( 'secondary', $sec_badge_label, $badge_sep );
+										?>
 									</div>
 									<div class="damena-pt-step-copy-inner">
 										<!-- Primary Variant (Tab 1) -->
@@ -1849,12 +2044,14 @@ class Damena_Process_Timeline extends Widget_Base {
 		var intro      = settings.intro_text || '';
 		var hasTabs      = settings.enable_tabs === 'yes';
 		var stickyTabs   = hasTabs && settings.enable_sticky_tabs === 'yes';
-		var tabPrim      = settings.tab_primary_label || 'Skin-On';
-		var tabSec       = settings.tab_secondary_label || 'Skin-Off';
-		var badgeEnabled = hasTabs && settings.enable_secondary_badge === 'yes';
-		var badgeDefault = ( settings.secondary_badge_default_label !== undefined ? settings.secondary_badge_default_label : 'Skin Off Only' ).trim();
-		var badgeVis     = settings.secondary_badge_visibility || 'custom_steps';
-		var badgeSep     = ( settings.secondary_badge_separator || '' ).trim();
+		var tabPrim          = settings.tab_primary_label || 'Skin-On';
+		var tabSec           = settings.tab_secondary_label || 'Skin-Off';
+		var primBadgeEnabled = hasTabs && ( settings.enable_primary_badge === undefined ? 'yes' : settings.enable_primary_badge ) === 'yes';
+		var primBadgeDefault = ( settings.primary_badge_default_label !== undefined ? settings.primary_badge_default_label : 'Skin-On' ).trim();
+		var badgeEnabled     = hasTabs && settings.enable_secondary_badge === 'yes';
+		var badgeDefault     = ( settings.secondary_badge_default_label !== undefined ? settings.secondary_badge_default_label : 'Skin Off Only' ).trim();
+		var badgeVis         = settings.secondary_badge_visibility || 'custom_steps';
+		var badgeSep         = ( settings.secondary_badge_separator || '' ).trim();
 		var steps        = settings.steps || [];
 		var formatMultiline = function( val ) {
 			return _.escape( String( val || '' ) ).replace( /\r\n|\r|\n/g, '<br>' );
@@ -1924,19 +2121,28 @@ class Damena_Process_Timeline extends Widget_Base {
 							{ cls: 'damena-pt-image-pair', u1: img1Url, p1: img1Pos, u2: img2Url, p2: img2Pos }
 						];
 
-					var stepOverride = ( step.secondary_badge_label || '' ).trim();
-					var badgeLabel   = '';
+					var hasSecVariant    = hasSec || usesSecImgs;
+					var primStepOverride = ( step.primary_badge_label || '' ).trim();
+					var primBadgeLabel   = ( primBadgeEnabled && hasSecVariant ) ? ( primStepOverride || primBadgeDefault ) : '';
+
+					var stepOverride   = ( step.secondary_badge_label || '' ).trim();
+					var secBadgeLabel  = '';
 					if ( badgeEnabled ) {
 						if ( 'per_step_only' === badgeVis ) {
-							badgeLabel = stepOverride;
+							secBadgeLabel = stepOverride;
 						} else if ( 'all_steps' === badgeVis ) {
-							badgeLabel = stepOverride || badgeDefault;
+							secBadgeLabel = stepOverride || badgeDefault;
 						} else if ( stepOverride ) {
-							badgeLabel = stepOverride;
-						} else if ( hasSec || usesSecImgs ) {
-							badgeLabel = badgeDefault;
+							secBadgeLabel = stepOverride;
+						} else if ( hasSecVariant ) {
+							secBadgeLabel = badgeDefault;
 						}
 					}
+
+					var stepBadges = [
+						{ cls: 'primary', label: primBadgeLabel },
+						{ cls: 'secondary', label: secBadgeLabel }
+					];
 
 					var delayMs  = Math.min( index * 35, 140 );
 				#>
@@ -1946,12 +2152,14 @@ class Damena_Process_Timeline extends Widget_Base {
 								<div class="damena-pt-step-copy">
 									<div class="damena-pt-step-number-row">
 										<span class="damena-pt-step-number" aria-hidden="true">{{{ stepNum }}}</span>
-										<# if ( badgeLabel ) { #>
-											<# if ( badgeSep ) { #>
-												<span class="damena-pt-step-badge-sep" aria-hidden="true">{{{ badgeSep }}}</span>
-											<# } #>
-											<span class="damena-pt-step-badge">{{{ badgeLabel }}}</span>
-										<# } #>
+										<# _.each( stepBadges, function( b ) {
+											if ( b.label ) { #>
+												<# if ( badgeSep ) { #>
+													<span class="damena-pt-step-badge-sep damena-pt-step-badge-sep--{{ b.cls }}" aria-hidden="true">{{{ badgeSep }}}</span>
+												<# } #>
+												<span class="damena-pt-step-badge damena-pt-step-badge--{{ b.cls }}">{{{ b.label }}}</span>
+											<# }
+										}); #>
 									</div>
 									<div class="damena-pt-step-copy-inner">
 										<div class="damena-pt-variant damena-pt-variant-primary">
