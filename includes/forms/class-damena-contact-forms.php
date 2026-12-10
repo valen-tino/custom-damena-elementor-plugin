@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Submissions actions while adding:
  * - Authoritative mandatory/optional field rules (SSR + AJAX).
  * - Paired Country Dial-Code selector (+62 Indonesia default) + E.164 normalization.
- * - Strict client + server validation for emails, websites, social handles, phones, and selects.
+ * - Strict client + server validation for emails, websites, social media links, phones, and selects.
  * - Optional IP-ban bridge to Damena_Form_Guard when Elementor honeypots trigger.
  */
 class Damena_Contact_Forms {
@@ -122,7 +122,6 @@ class Damena_Contact_Forms {
 					'validator'    => 'email',
 					'max_length'   => 254,
 					'autocomplete' => 'email',
-					'hint'         => 'Format: name@company.com',
 				],
 				'field_5955389' => [
 					'label'        => 'Phone number',
@@ -130,7 +129,6 @@ class Damena_Contact_Forms {
 					'required'     => true,
 					'validator'    => 'phone',
 					'autocomplete' => 'tel-national',
-					'hint'         => 'Format: code and phone digits.',
 				],
 				'which_country_market' => [
 					'label'       => 'Which country / market do you serve?',
@@ -152,7 +150,7 @@ class Damena_Contact_Forms {
 					'validator'    => 'website_or_social',
 					'max_length'   => 255,
 					'autocomplete' => 'url',
-					'hint'         => 'Optional. Enter a website (damenabali.com) or social handle (@username).',
+					'hint'         => 'Enter a website (damenabali.com) or social media link (instagram.com/username).',
 				],
 				'field_992046b' => [
 					'label'      => 'Your message',
@@ -193,7 +191,6 @@ class Damena_Contact_Forms {
 					'validator'    => 'email',
 					'max_length'   => 254,
 					'autocomplete' => 'email',
-					'hint'         => 'Format: name@company.com',
 				],
 				'field_111aef5' => [
 					'label'       => 'Purpose of contact',
@@ -656,7 +653,7 @@ class Damena_Contact_Forms {
 			'phone_chars'       => __( 'Enter digits only for the phone number after the country code.', 'custom-damena-elementor-plugin' ),
 			'phone_length'      => __( 'Enter a valid phone number for the selected country code.', 'custom-damena-elementor-plugin' ),
 			'phone_invalid'     => __( 'Enter a valid phone number.', 'custom-damena-elementor-plugin' ),
-			'website_or_social' => __( 'Enter a valid website (such as damenabali.com) or social handle (such as @username).', 'custom-damena-elementor-plugin' ),
+			'website_or_social' => __( 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' ),
 		];
 	}
 
@@ -1240,7 +1237,7 @@ class Damena_Contact_Forms {
 	 */
 	public static function validate_and_normalize_website( $value ) {
 		$value = trim( (string) $value );
-		if ( '' === $value || preg_match( '/\s/', $value ) ) {
+		if ( '' === $value || preg_match( '/\s/', $value ) || 0 === strpos( $value, '@' ) ) {
 			return new \WP_Error(
 				'website_invalid',
 				__( 'Enter a valid website URL without spaces, such as damenabali.com.', 'custom-damena-elementor-plugin' )
@@ -1261,7 +1258,7 @@ class Damena_Contact_Forms {
 			$candidate = 'https://' . ltrim( $value, '/' );
 		}
 
-		if ( false === filter_var( $candidate, FILTER_VALIDATE_URL ) ) {
+		if ( preg_match( '/^https?:\/\/[^\/?#]*@/i', $candidate ) || false === filter_var( $candidate, FILTER_VALIDATE_URL ) ) {
 			return new \WP_Error(
 				'website_format',
 				__( 'Enter a valid website URL, such as https://damenabali.com.', 'custom-damena-elementor-plugin' )
@@ -1289,25 +1286,107 @@ class Damena_Contact_Forms {
 	}
 
 	/**
-	 * Validate a standalone @handle social media username.
+	 * Ensure known social media domains include a complete handle or profile path.
 	 *
-	 * @param string $value Raw handle input.
-	 * @return string|\WP_Error Trimmed @handle or WP_Error.
+	 * @param string $host  Lowercase hostname.
+	 * @param string $path  URL path component.
+	 * @param string $query URL query string component.
+	 * @return bool True for non-social websites or social links containing a handle path.
 	 */
-	public static function validate_social_handle( $value ) {
-		$value = trim( (string) $value );
-		if ( ! preg_match( '/^@[A-Za-z0-9](?:[A-Za-z0-9._-]{0,61}[A-Za-z0-9])?$/', $value ) || false !== strpos( $value, '..' ) ) {
-			return new \WP_Error(
-				'social_invalid',
-				__( 'Social handles must start with @ and use letters, numbers, dots, hyphens, or underscores.', 'custom-damena-elementor-plugin' )
-			);
+	public static function has_complete_social_profile_path( $host, $path, $query = '' ) {
+		$host           = strtolower( trim( (string) $host ) );
+		$social_domains = [
+			'instagram.com',
+			'instagr.am',
+			'facebook.com',
+			'fb.com',
+			'fb.me',
+			'tiktok.com',
+			'x.com',
+			'twitter.com',
+			'linkedin.com',
+			'lnkd.in',
+			'youtube.com',
+			'youtu.be',
+			'threads.net',
+			'threads.com',
+			't.me',
+			'telegram.me',
+			'wa.me',
+			'pinterest.com',
+			'pin.it',
+			'snapchat.com',
+			'line.me',
+			'bsky.app',
+			'vk.com',
+		];
+
+		$matched_domain = '';
+		foreach ( $social_domains as $domain ) {
+			$suffix = '.' . $domain;
+			if ( $host === $domain || substr( $host, -strlen( $suffix ) ) === $suffix ) {
+				$matched_domain = $domain;
+				break;
+			}
 		}
 
-		return $value;
+		if ( '' === $matched_domain ) {
+			return true;
+		}
+
+		$trimmed_path = trim( (string) $path, '/' );
+		$segments     = '' === $trimmed_path
+			? []
+			: array_values( array_filter( explode( '/', $trimmed_path ), static function ( $seg ) {
+				return '' !== $seg;
+			} ) );
+
+		if ( empty( $segments ) ) {
+			return false;
+		}
+
+		$first = $segments[0];
+		$lower = strtolower( $first );
+
+		// Reject bare "@" paths such as tiktok.com/@ or youtube.com/@.
+		if ( 0 === strpos( $first, '@' ) && strlen( $first ) < 2 ) {
+			return false;
+		}
+
+		if ( in_array( $matched_domain, [ 'facebook.com', 'fb.com' ], true ) ) {
+			if ( 'profile.php' === $lower ) {
+				return 1 === preg_match( '/(?:^|&)id=[^&]+/', (string) $query );
+			}
+			if ( 'people' === $lower ) {
+				return count( $segments ) >= 2;
+			}
+		}
+
+		if ( 'linkedin.com' === $matched_domain && in_array( $lower, [ 'in', 'company', 'showcase', 'school', 'pub', 'groups' ], true ) ) {
+			return count( $segments ) >= 2;
+		}
+
+		if ( 'youtube.com' === $matched_domain && in_array( $lower, [ 'channel', 'c', 'user', 'handle' ], true ) ) {
+			return count( $segments ) >= 2;
+		}
+
+		if ( 'snapchat.com' === $matched_domain && 'add' === $lower ) {
+			return count( $segments ) >= 2;
+		}
+
+		if ( 'bsky.app' === $matched_domain && 'profile' === $lower ) {
+			return count( $segments ) >= 2;
+		}
+
+		if ( 'line.me' === $matched_domain && 'ti' === $lower ) {
+			return count( $segments ) >= 3;
+		}
+
+		return true;
 	}
 
 	/**
-	 * Validate a combined website or social media link field (accepts @handle or URL/domain).
+	 * Validate a combined website or social media link field (accepts full URL/domain, and social links must include a handle/profile path).
 	 *
 	 * @param string $value Raw input.
 	 * @return string|\WP_Error Normalized value or WP_Error.
@@ -1318,15 +1397,23 @@ class Damena_Contact_Forms {
 			return '';
 		}
 
-		if ( 0 === strpos( $value, '@' ) ) {
-			return self::validate_social_handle( $value );
-		}
-
 		$website = self::validate_and_normalize_website( $value );
 		if ( is_wp_error( $website ) ) {
 			return new \WP_Error(
 				'website_or_social_invalid',
-				__( 'Enter a valid website (such as damenabali.com) or social handle (such as @username).', 'custom-damena-elementor-plugin' )
+				__( 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' )
+			);
+		}
+
+		$parsed = wp_parse_url( $website );
+		$host   = isset( $parsed['host'] ) ? (string) $parsed['host'] : '';
+		$path   = isset( $parsed['path'] ) ? (string) $parsed['path'] : '';
+		$query  = isset( $parsed['query'] ) ? (string) $parsed['query'] : '';
+
+		if ( ! self::has_complete_social_profile_path( $host, $path, $query ) ) {
+			return new \WP_Error(
+				'website_or_social_invalid',
+				__( 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' )
 			);
 		}
 

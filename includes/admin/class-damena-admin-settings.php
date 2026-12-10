@@ -595,7 +595,7 @@ class Damena_Admin_Settings {
 						<div class="damena-feature-card__info">
 							<h3 class="damena-feature-card__name"><?php esc_html_e( 'Contact & Quote Forms (Validation & Phone Code)', 'custom-damena-elementor-plugin' ); ?></h3>
 							<p class="damena-feature-card__desc">
-								<?php esc_html_e( 'Enhances the Elementor Pro Request a Quote (request_a_quote) and Contact Us (contact_us) forms on /contact-us/ with mandatory/optional enforcement, paired country dial-code phone selectors (+62 default), strict client/server format validation for emails, websites, and social handles, and Form Guard honeypot protection.', 'custom-damena-elementor-plugin' ); ?>
+								<?php esc_html_e( 'Enhances the Elementor Pro Request a Quote (request_a_quote) and Contact Us (contact_us) forms on /contact-us/ with mandatory/optional enforcement, paired country dial-code phone selectors (+62 default), strict client/server format validation for emails, websites, and social media links, and Form Guard honeypot protection.', 'custom-damena-elementor-plugin' ); ?>
 							</p>
 						</div>
 						<label class="damena-switch">

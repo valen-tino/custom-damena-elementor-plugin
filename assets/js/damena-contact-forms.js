@@ -4,7 +4,7 @@
  * Hijacks Elementor Pro forms #request_a_quote and #contact_us:
  * - Paired Country Dial-Code selector + national phone input synced to E.164.
  * - Mandatory/optional enforcement + client validation matching server rules
- *   for emails, websites, social handles, phones, selects, and text fields.
+ *   for emails, websites, social media links, phones, selects, and text fields.
  * - Modern accessibility: deferred blur/submit validation, immediate input
  *   error recovery, aria-invalid/aria-describedby sync, and one polite live region.
  */
@@ -126,18 +126,36 @@
 		return /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+(?:[A-Za-z]{2,24}|xn--[A-Za-z0-9-]{2,59})$/.test( domain );
 	}
 
-	function isValidSocialHandle( value ) {
-		var trimmed = value.trim();
-		if ( trimmed.indexOf( '..' ) !== -1 ) {
-			return false;
-		}
-		return /^@[A-Za-z0-9](?:[A-Za-z0-9._-]{0,61}[A-Za-z0-9])?$/.test( trimmed );
-	}
+	var SOCIAL_DOMAINS = [
+		'instagram.com',
+		'instagr.am',
+		'facebook.com',
+		'fb.com',
+		'fb.me',
+		'tiktok.com',
+		'x.com',
+		'twitter.com',
+		'linkedin.com',
+		'lnkd.in',
+		'youtube.com',
+		'youtu.be',
+		'threads.net',
+		'threads.com',
+		't.me',
+		'telegram.me',
+		'wa.me',
+		'pinterest.com',
+		'pin.it',
+		'snapchat.com',
+		'line.me',
+		'bsky.app',
+		'vk.com'
+	];
 
-	function isValidWebsite( value ) {
+	function parseValidWebsiteUrl( value ) {
 		var trimmed = value.trim();
-		if ( ! trimmed || /\s/.test( trimmed ) ) {
-			return false;
+		if ( ! trimmed || /\s/.test( trimmed ) || trimmed.charAt( 0 ) === '@' ) {
+			return null;
 		}
 
 		var schemeMatch = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec( trimmed );
@@ -145,29 +163,104 @@
 		if ( schemeMatch ) {
 			var scheme = schemeMatch[ 1 ].toLowerCase();
 			if ( scheme !== 'http' && scheme !== 'https' ) {
-				return false;
+				return null;
 			}
 		} else {
 			candidate = 'https://' + trimmed.replace( /^\/+/, '' );
+		}
+
+		if ( /^https?:\/\/[^/?#]*@/i.test( candidate ) ) {
+			return null;
 		}
 
 		var parsed;
 		try {
 			parsed = new URL( candidate );
 		} catch ( err ) {
-			return false;
+			return null;
 		}
 
 		if ( parsed.protocol !== 'http:' && parsed.protocol !== 'https:' ) {
-			return false;
+			return null;
 		}
 
 		var host = ( parsed.hostname || '' ).toLowerCase();
 		if ( ! host || host === 'localhost' || host.indexOf( '.' ) === -1 ) {
+			return null;
+		}
+
+		if ( ! /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/.test( host ) ) {
+			return null;
+		}
+
+		return parsed;
+	}
+
+	function hasCompleteSocialProfilePath( host, path, search ) {
+		var normalizedHost = ( host || '' ).toLowerCase();
+		var matchedDomain = '';
+		for ( var i = 0; i < SOCIAL_DOMAINS.length; i++ ) {
+			var domain = SOCIAL_DOMAINS[ i ];
+			if ( normalizedHost === domain || normalizedHost.slice( -( domain.length + 1 ) ) === '.' + domain ) {
+				matchedDomain = domain;
+				break;
+			}
+		}
+
+		if ( ! matchedDomain ) {
+			return true;
+		}
+
+		var segments = ( path || '' ).replace( /^\/+|\/+$/g, '' ).split( '/' ).filter( Boolean );
+		if ( ! segments.length ) {
 			return false;
 		}
 
-		return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/.test( host );
+		var first = segments[ 0 ];
+		var lower = first.toLowerCase();
+
+		if ( first.charAt( 0 ) === '@' && first.length < 2 ) {
+			return false;
+		}
+
+		if ( matchedDomain === 'facebook.com' || matchedDomain === 'fb.com' ) {
+			if ( lower === 'profile.php' ) {
+				return /(?:^|\?|&)id=[^&]+/.test( search || '' );
+			}
+			if ( lower === 'people' ) {
+				return segments.length >= 2;
+			}
+		}
+
+		if ( matchedDomain === 'linkedin.com' && ( lower === 'in' || lower === 'company' || lower === 'showcase' || lower === 'school' || lower === 'pub' || lower === 'groups' ) ) {
+			return segments.length >= 2;
+		}
+
+		if ( matchedDomain === 'youtube.com' && ( lower === 'channel' || lower === 'c' || lower === 'user' || lower === 'handle' ) ) {
+			return segments.length >= 2;
+		}
+
+		if ( matchedDomain === 'snapchat.com' && lower === 'add' ) {
+			return segments.length >= 2;
+		}
+
+		if ( matchedDomain === 'bsky.app' && lower === 'profile' ) {
+			return segments.length >= 2;
+		}
+
+		if ( matchedDomain === 'line.me' && lower === 'ti' ) {
+			return segments.length >= 3;
+		}
+
+		return true;
+	}
+
+	function isValidWebsiteOrSocial( value ) {
+		var parsed = parseValidWebsiteUrl( value );
+		if ( ! parsed ) {
+			return false;
+		}
+		return hasCompleteSocialProfilePath( parsed.hostname, parsed.pathname, parsed.search );
 	}
 
 	function computePhoneResult( rawInput, selectedDialCode ) {
@@ -338,14 +431,8 @@
 				return '';
 
 			case 'website_or_social':
-				if ( value.charAt( 0 ) === '@' ) {
-					if ( ! isValidSocialHandle( value ) ) {
-						return msg( 'website_or_social', 'Enter a valid website (such as damenabali.com) or social handle (such as @username).' );
-					}
-					return '';
-				}
-				if ( ! isValidWebsite( value ) ) {
-					return msg( 'website_or_social', 'Enter a valid website (such as damenabali.com) or social handle (such as @username).' );
+				if ( ! isValidWebsiteOrSocial( value ) ) {
+					return msg( 'website_or_social', 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).' );
 				}
 				return '';
 
