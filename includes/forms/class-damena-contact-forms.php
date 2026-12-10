@@ -130,7 +130,7 @@ class Damena_Contact_Forms {
 					'required'     => true,
 					'validator'    => 'phone',
 					'autocomplete' => 'tel-national',
-					'hint'         => 'Select country code and enter your phone number.',
+					'hint'         => 'Format: code and phone digits.',
 				],
 				'which_country_market' => [
 					'label'       => 'Which country / market do you serve?',
@@ -185,7 +185,6 @@ class Damena_Contact_Forms {
 					'required'     => true,
 					'validator'    => 'phone',
 					'autocomplete' => 'tel-national',
-					'hint'         => 'Select country code and enter your phone number.',
 				],
 				'email' => [
 					'label'        => 'Email address',
@@ -823,7 +822,7 @@ class Damena_Contact_Forms {
 								data-min="<?php echo esc_attr( (string) $country['min'] ); ?>"
 								data-max="<?php echo esc_attr( (string) $country['max'] ); ?>"
 								<?php selected( ! empty( $country['default'] ) ); ?>
-							><?php echo esc_html( $country['name'] . ' (' . $country['dial_code'] . ')' ); ?></option>
+							><?php echo esc_html( $country['iso'] . ' ' . $country['dial_code'] . ' (' . $country['name'] . ')' ); ?></option>
 						<?php endforeach; ?>
 					</optgroup>
 					<optgroup label="<?php echo esc_attr__( 'All Countries &amp; Regions', 'custom-damena-elementor-plugin' ); ?>">
@@ -834,7 +833,7 @@ class Damena_Contact_Forms {
 								data-trunk-zero="<?php echo ! empty( $country['trunk_zero'] ) ? '1' : '0'; ?>"
 								data-min="<?php echo esc_attr( (string) $country['min'] ); ?>"
 								data-max="<?php echo esc_attr( (string) $country['max'] ); ?>"
-							><?php echo esc_html( $country['name'] . ' (' . $country['dial_code'] . ')' ); ?></option>
+							><?php echo esc_html( $country['iso'] . ' ' . $country['dial_code'] . ' (' . $country['name'] . ')' ); ?></option>
 						<?php endforeach; ?>
 					</optgroup>
 				</select>
