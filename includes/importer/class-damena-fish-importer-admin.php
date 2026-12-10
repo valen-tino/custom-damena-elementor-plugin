@@ -148,7 +148,7 @@ class Damena_Fish_Importer_Admin {
 							<strong><?php esc_html_e( 'Upload Custom CSV (Optional):', 'custom-damena-elementor-plugin' ); ?></strong>
 						</label>
 						<input type="file" name="custom_csv" id="custom_csv" accept=".csv">
-						<span class="description"><?php esc_html_e( 'Leave empty to use the bundled 46 fish products dataset (3 published, 43 draft).', 'custom-damena-elementor-plugin' ); ?></span>
+						<span class="description"><?php esc_html_e( 'Leave empty to use the bundled 56 fish products dataset (13 published, 43 draft). Existing post statuses and curated published copy are preserved automatically.', 'custom-damena-elementor-plugin' ); ?></span>
 					</div>
 
 					<div class="form-actions">

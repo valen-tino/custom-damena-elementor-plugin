@@ -46,9 +46,11 @@ if ( ! defined( 'DAMENA_EWE_PATH' ) ) {
 require_once __DIR__ . '/class-damena-fish-importer.php';
 
 // Parse CLI options
-$options = getopt( '', [ 'dry-run', 'csv::' ] );
-$dry_run = isset( $options['dry-run'] );
-$csv_path = isset( $options['csv'] ) ? $options['csv'] : null;
+$options              = getopt( '', [ 'dry-run', 'update-only', 'overwrite-published', 'csv::' ] );
+$dry_run              = isset( $options['dry-run'] );
+$update_existing_only = isset( $options['update-only'] );
+$preserve_published   = ! isset( $options['overwrite-published'] );
+$csv_path             = isset( $options['csv'] ) ? $options['csv'] : null;
 
 echo "\033[34m=====================================================\033[0m\n";
 echo "\033[1;36m  DAMENA SEAFOOD — BATCH FISH PRODUCT IMPORTER CLI  \033[0m\n";
@@ -61,7 +63,14 @@ if ( $dry_run ) {
 }
 
 $importer = new \Damena_Elementor_Widgets\Importer\Damena_Fish_Importer();
-$result = $importer->run_import( $csv_path, $dry_run );
+$result   = $importer->run_import(
+	$csv_path,
+	$dry_run,
+	[
+		'update_existing_only' => $update_existing_only,
+		'preserve_published'   => $preserve_published,
+	]
+);
 
 echo "\n\033[1;37mExecution Log:\033[0m\n";
 foreach ( $result['logs'] as $log ) {

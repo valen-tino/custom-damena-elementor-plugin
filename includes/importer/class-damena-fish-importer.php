@@ -14,25 +14,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Damena_Fish_Importer {
 
 	/**
-	 * SCF Field Keys Map
+	 * SCF Field Keys Map (synced with scf-export-2026-12-10.json)
 	 */
 	const FIELD_KEYS = [
-		'latin_name'        => 'field_6acb0c502e630',
-		'fish_description'  => 'field_6acb0c672e631',
-		'images'            => 'field_6acb0caeb40f8',
-		'origin'            => 'field_6acb0cff65b71',
-		'source'            => 'field_6acb0d1865b72',
-		'harvesting_method' => 'field_6acb0d3765b73',
-		'sustainability'    => 'field_6acb0d4465b74',
-		'avaliable_cuts'    => 'field_6acb0d5765b75', // Note SCF key spelling
-		'packing_methods'   => 'field_6acb0d7665b76',
-		'shelf_life'        => 'field_6acb0d8a65b77',
-		'storage'           => 'field_6acb0d9765b78',
+		'latin_name'             => 'field_6acb0c502e630',
+		'fish_description'       => 'field_6acb0c672e631',
+		'images'                 => 'field_6acb0caeb40f8',
+		'origin'                 => 'field_6acb0cff65b71',
+		'source'                 => 'field_6acb0d1865b72',
+		'harvesting_method'      => 'field_6acb0d3765b73',
+		'sustainability'         => 'field_6acb0d4465b74',
+		'avaliable_cuts'         => 'field_6acb0d5765b75', // Note SCF key spelling
+		'fresh_packing_methods'  => 'field_6acb0d7665b76',
+		'frozen_packing_methods' => 'field_6b1b19fe091d5',
+		'fresh_shelf_life'       => 'field_6acb0d8a65b77',
+		'frozen_shelf_life'      => 'field_6b1b19ec091d3',
 		// Know Your Fish (group_6acb1114d63b4)
-		'color'                => 'field_6acb1116e53ea',
-		'texture'              => 'field_6acb1137e53eb',
-		'flavour'              => 'field_6acb1140e53ec',
-		'best_cooking_methods' => 'field_6acb114ae53ed',
+		'color'                  => 'field_6acb1116e53ea',
+		'texture'                => 'field_6acb1137e53eb',
+		'flavour'                => 'field_6acb1140e53ec',
+		'best_cooking_methods'   => 'field_6acb114ae53ed',
+	];
+
+	/**
+	 * Deprecated SCF / legacy post meta keys removed in scf-export-2026-12-10.json.
+	 */
+	const DEPRECATED_META_KEYS = [
+		'packing_methods',
+		'_packing_methods',
+		'shelf_life',
+		'_shelf_life',
+		'storage',
+		'_storage',
 	];
 
 	/**
@@ -613,76 +626,78 @@ class Damena_Fish_Importer {
 				continue;
 			}
 
-			$common_name = trim( $this->get_csv_cell( $row, $header_map, 'common_name', 0 ), " \t\n\r\0\x0B?" );
+			$common_name = trim( $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'common_name', 0 ), 'general', false ), " \t\n\r\0\x0B?" );
 			if ( '' === $common_name ) {
 				continue;
 			}
 
 			if ( $is_legacy ) {
-				$latin_name   = $this->get_csv_cell( $row, $header_map, 'latin_name', 1 );
-				$post_status  = $this->normalize_post_status( $this->get_csv_cell( $row, $header_map, 'post_status' ) );
-				$catch_source = '';
-				$fish_type    = '';
-				$origin       = $this->get_csv_cell( $row, $header_map, 'origin', 2 );
-				$harvesting   = trim( $this->get_csv_cell( $row, $header_map, 'harvesting_method', 3 ), " \t\n\r\0\x0B-\"" );
-				$sustain      = $this->get_csv_cell( $row, $header_map, 'sustainability', 4 );
-				$description  = $this->get_csv_cell( $row, $header_map, 'fish_description', 5 );
-				$packaging    = $this->get_csv_cell( $row, $header_map, 'packaging_fresh', 6 );
-				$cut_trim     = $this->get_csv_cell( $row, $header_map, 'cut_trim', 7 );
-				$shelf_life   = $this->get_csv_cell( $row, $header_map, 'shelf_life', 8 );
-				$raw_color    = $this->get_csv_cell( $row, $header_map, 'color', 9 );
-				$raw_cooking  = $this->get_csv_cell( $row, $header_map, 'best_cooking_methods', 10 );
-				$raw_texture  = $this->get_csv_cell( $row, $header_map, 'texture', 11 );
-				$flavor       = $this->get_csv_cell( $row, $header_map, 'flavor', 12 );
+				$latin_name       = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'latin_name', 1 ), 'general', false );
+				$post_status      = $this->normalize_post_status( $this->get_csv_cell( $row, $header_map, 'post_status' ) );
+				$catch_source     = '';
+				$fish_type        = '';
+				$origin           = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'origin', 2 ), 'general', false );
+				$harvesting       = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'harvesting_method', 3 ), 'harvesting' );
+				$sustain          = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'sustainability', 4 ), 'sustainability' );
+				$description      = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'fish_description', 5 ), 'description' );
+				$fresh_packaging  = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'packaging_fresh', 6 ), 'fresh_packing', false );
+				$frozen_packaging = '';
+				$cut_trim         = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'cut_trim', 7 ), 'general', false );
+				$fresh_shelf_life = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'shelf_life_fresh', 8 ), 'fresh_shelf', false );
+				$frozen_shelf_life = '';
+				$raw_color        = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'color', 9 ), 'general' );
+				$raw_cooking      = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'best_cooking_methods', 10 ), 'general' );
+				$raw_texture      = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'texture', 11 ), 'texture' );
+				$flavor           = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'flavor', 12 ), 'general' );
 			} else {
-				$latin_name   = $this->get_csv_cell( $row, $header_map, 'latin_name' );
-				$post_status  = $this->normalize_post_status( $this->get_csv_cell( $row, $header_map, 'post_status' ) );
-				$catch_source = $this->get_csv_cell( $row, $header_map, 'catch_source' );
-				$fish_type    = $this->get_csv_cell( $row, $header_map, 'fish_type' );
-				$origin       = $this->get_csv_cell( $row, $header_map, 'origin' );
-				$harvesting   = trim( $this->get_csv_cell( $row, $header_map, 'harvesting_method' ), " \t\n\r\0\x0B-\"" );
-				$sustain      = $this->get_csv_cell( $row, $header_map, 'sustainability' );
-				$description  = $this->get_csv_cell( $row, $header_map, 'fish_description' );
-				$pack_fresh   = $this->get_csv_cell( $row, $header_map, 'packaging_fresh' );
-				$pack_frozen  = $this->get_csv_cell( $row, $header_map, 'packaging_frozen' );
-				$packaging    = $this->merge_packaging_text( $pack_fresh, $pack_frozen );
-				$cut_trim     = $this->get_csv_cell( $row, $header_map, 'cut_trim' );
-				$shelf_life   = $this->get_csv_cell( $row, $header_map, 'shelf_life' );
-				$raw_color    = $this->get_csv_cell( $row, $header_map, 'color' );
-				$raw_cooking  = $this->get_csv_cell( $row, $header_map, 'best_cooking_methods' );
-				$raw_texture  = $this->get_csv_cell( $row, $header_map, 'texture' );
-				$flavor       = $this->get_csv_cell( $row, $header_map, 'flavor' );
+				$latin_name        = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'latin_name' ), 'general', false );
+				$post_status       = $this->normalize_post_status( $this->get_csv_cell( $row, $header_map, 'post_status' ) );
+				$catch_source      = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'catch_source' ), 'general', false );
+				$fish_type         = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'fish_type' ), 'general', false );
+				$origin            = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'origin' ), 'general', false );
+				$harvesting        = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'harvesting_method' ), 'harvesting' );
+				$sustain           = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'sustainability' ), 'sustainability' );
+				$description       = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'fish_description' ), 'description' );
+				$fresh_packaging   = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'packaging_fresh' ), 'fresh_packing', false );
+				$frozen_packaging  = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'packaging_frozen' ), 'frozen_packing', false );
+				$cut_trim          = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'cut_trim' ), 'general', false );
+				$fresh_shelf_life  = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'shelf_life_fresh' ), 'fresh_shelf', false );
+				$frozen_shelf_life = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'shelf_life_frozen' ), 'frozen_shelf', false );
+				$raw_color         = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'color' ), 'general' );
+				$raw_cooking       = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'best_cooking_methods' ), 'general' );
+				$raw_texture       = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'texture' ), 'texture' );
+				$flavor            = $this->sanitize_spec_text( $this->get_csv_cell( $row, $header_map, 'flavor' ), 'general' );
 			}
 
 			$title        = $this->normalize_product_title( $common_name, $is_legacy );
 			$color        = preg_replace( '/\s+/', ' ', $raw_color );
 			$cooking      = preg_replace( '/\s+/', ' ', $raw_cooking );
-			$texture      = str_ireplace( 'flash', 'flesh', preg_replace( '/\s+/', ' ', $raw_texture ) );
+			$texture      = preg_replace( '/\s+/', ' ', $raw_texture );
 			$source_slugs = $this->parse_source_slugs( $catch_source, $fish_type, $sustain, $harvesting, $is_legacy );
 			$type_slugs   = $this->parse_type_slugs( $fish_type, $title, $latin_name, $description, $source_slugs, $is_legacy );
 			$cut_slugs    = $this->parse_cut_slugs( $cut_trim, $is_legacy );
-			$storage_text = $this->build_storage_text( $shelf_life );
 
 			$products[] = [
-				'title'             => $title,
-				'latin_name'        => $latin_name,
-				'post_status'       => $post_status,
-				'origin'            => ! empty( $origin ) ? $origin : 'Indonesian Water ( WIO )',
-				'harvesting_method' => $harvesting,
-				'sustainability'    => $sustain,
-				'fish_description'  => $description,
-				'packaging'         => $packaging,
-				'cut_trim'          => $cut_trim,
-				'shelf_life'        => $shelf_life,
-				'storage'           => $storage_text,
-				'color'             => $color,
-				'best_cooking'      => $cooking,
-				'texture'           => $texture,
-				'flavor'            => $flavor,
-				'source_slug'       => ! empty( $source_slugs ) ? $source_slugs[0] : 'wild-caught',
-				'source_slugs'      => $source_slugs,
-				'cut_slugs'         => $cut_slugs,
-				'type_slugs'        => $type_slugs,
+				'title'                  => $title,
+				'latin_name'             => $latin_name,
+				'post_status'            => $post_status,
+				'origin'                 => ! empty( $origin ) ? $origin : 'Indonesian Water ( WIO )',
+				'harvesting_method'      => $harvesting,
+				'sustainability'         => $sustain,
+				'fish_description'       => $description,
+				'fresh_packing_methods'  => $fresh_packaging,
+				'frozen_packing_methods' => $frozen_packaging,
+				'cut_trim'               => $cut_trim,
+				'fresh_shelf_life'       => $fresh_shelf_life,
+				'frozen_shelf_life'      => $frozen_shelf_life,
+				'color'                  => $color,
+				'best_cooking'           => $cooking,
+				'texture'                => $texture,
+				'flavor'                 => $flavor,
+				'source_slug'            => ! empty( $source_slugs ) ? $source_slugs[0] : 'wild-caught',
+				'source_slugs'           => $source_slugs,
+				'cut_slugs'              => $cut_slugs,
+				'type_slugs'             => $type_slugs,
 			];
 		}
 
@@ -716,8 +731,11 @@ class Damena_Fish_Importer {
 			'packaging frozen'     => 'packaging_frozen',
 			'packaging'            => 'packaging_fresh',
 			'cut & trim'           => 'cut_trim',
-			'shelf life'           => 'shelf_life',
+			'shelf life fresh'     => 'shelf_life_fresh',
+			'shelf life frozen'    => 'shelf_life_frozen',
+			'shelf life'           => 'shelf_life_fresh',
 			'color'                => 'color',
+			'known your fish color' => 'color',
 			'best cooking methods' => 'best_cooking_methods',
 			'texture'              => 'texture',
 			'texutre'              => 'texture',
@@ -748,7 +766,12 @@ class Damena_Fish_Importer {
 			}
 		}
 
-		$is_expanded = isset( $header_map['catch_source'] ) || isset( $header_map['fish_type'] ) || isset( $header_map['post_status'] );
+		$is_expanded = isset( $header_map['catch_source'] )
+			|| isset( $header_map['fish_type'] )
+			|| isset( $header_map['post_status'] )
+			|| isset( $header_map['shelf_life_fresh'] )
+			|| isset( $header_map['shelf_life_frozen'] )
+			|| isset( $header_map['packaging_frozen'] );
 
 		return [
 			'header_map'  => $header_map,
@@ -778,13 +801,63 @@ class Damena_Fish_Importer {
 
 	/**
 	 * Normalize Post Status to allowed WordPress statuses.
+	 * Defaults to 'draft' when empty so missing status cells never publish drafts accidentally.
 	 *
 	 * @param string $raw_status
 	 * @return string 'publish' or 'draft'
 	 */
 	private function normalize_post_status( $raw_status ) {
-		$normalized = strtolower( trim( $raw_status ) );
-		return in_array( $normalized, [ 'publish', 'draft' ], true ) ? $normalized : 'publish';
+		$normalized = strtolower( trim( (string) $raw_status ) );
+		return in_array( $normalized, [ 'publish', 'draft' ], true ) ? $normalized : 'draft';
+	}
+
+	/**
+	 * Sanitize spreadsheet spec values: strip invisible chars, fix known typos, and optionally strip em-dashes.
+	 *
+	 * @param string $text
+	 * @param string $context
+	 * @param bool   $remove_em_dash
+	 * @return string
+	 */
+	private function sanitize_spec_text( $text, $context = 'general', $remove_em_dash = true ) {
+		$text = str_replace( [ "\xE2\x80\x8B", "\xC2\xA0" ], [ '', ' ' ], (string) $text );
+		$text = trim( $text );
+		if ( '' === $text ) {
+			return '';
+		}
+
+		if ( 'harvesting' === $context ) {
+			$text = trim( $text, " \t\n\r\0\x0B-\"" );
+			$text = str_ireplace( 'Sustainabhle', 'Sustainable', $text );
+		} elseif ( 'sustainability' === $context ) {
+			$text = str_ireplace( 'tothe', 'to the', $text );
+		} elseif ( 'fresh_packing' === $context ) {
+			$text = str_ireplace( 'sterofoam', 'polystyrene', $text );
+		} elseif ( 'frozen_packing' === $context ) {
+			$text = preg_replace( '/([•\-\*]\s*)packaged\b/u', '$1Packaged', $text );
+		} elseif ( 'fresh_shelf' === $context ) {
+			$text = preg_replace( '/\s{2,}/', ' ', $text );
+			$lines = preg_split( '/\r\n|\r|\n/', $text );
+			if ( count( $lines ) > 1 ) {
+				$chilled_lines = array_values( array_filter( $lines, static function ( $line ) {
+					return false !== stripos( $line, 'chilled' ) || false !== stripos( $line, 'days' );
+				} ) );
+				if ( ! empty( $chilled_lines ) ) {
+					$text = implode( "\n", $chilled_lines );
+				}
+			}
+		} elseif ( 'frozen_shelf' === $context ) {
+			$text = str_replace( '20°CL', '20°C', $text );
+		} elseif ( 'texture' === $context ) {
+			$text = str_ireplace( 'flash', 'flesh', $text );
+		}
+
+		if ( $remove_em_dash ) {
+			$text = preg_replace( '/\s*—\s*/u', ', ', $text );
+			$text = preg_replace( '/,([a-z])/u', ', $1', $text );
+		}
+
+		return trim( $text );
 	}
 
 	/**
@@ -984,6 +1057,18 @@ class Damena_Fish_Importer {
 			}
 		}
 
+		// Handle comma-separated "Fillet, skin on, Skin Off" alongside bare Fillet
+		if ( preg_match( '/\bfillet\b/i', $subject ) ) {
+			if ( preg_match( '/\bskin[\s-]+on\b/i', $stripped ) && ! preg_match( '/\b(?:steak|loin)\s+skin[\s-]+on\b/i', $subject ) ) {
+				$matched['fillet-skin-on'] = true;
+				$stripped = preg_replace( '/\bskin[\s-]+on\b/i', ' ', $stripped );
+			}
+			if ( preg_match( '/\bskin[\s-]+off\b/i', $stripped ) && ! preg_match( '/\b(?:steak|loin)\s+skin[\s-]+off\b/i', $subject ) ) {
+				$matched['fillet-skin-off'] = true;
+				$stripped = preg_replace( '/\bskin[\s-]+off\b/i', ' ', $stripped );
+			}
+		}
+
 		$base_rules = [
 			[ '/\bwhole\b/i', 'whole' ],
 			[ '/\bfillet\b/i', 'fillet' ],
@@ -1029,47 +1114,14 @@ class Damena_Fish_Importer {
 	}
 
 	/**
-	 * Merge Packaging Fresh and Packaging Frozen columns without duplicate bullets.
+	 * Delete deprecated SCF/legacy post meta keys from a product post.
 	 *
-	 * @param string $fresh
-	 * @param string $frozen
-	 * @return string
+	 * @param int $post_id
 	 */
-	private function merge_packaging_text( $fresh, $frozen ) {
-		$fresh  = trim( $fresh );
-		$frozen = trim( $frozen );
-
-		if ( '' === $fresh && '' === $frozen ) {
-			return '';
+	private function cleanup_deprecated_meta( $post_id ) {
+		foreach ( self::DEPRECATED_META_KEYS as $deprecated_key ) {
+			delete_post_meta( $post_id, $deprecated_key );
 		}
-		if ( '' === $frozen || $fresh === $frozen ) {
-			return $fresh;
-		}
-		if ( '' === $fresh ) {
-			return $frozen;
-		}
-
-		return $fresh . "\n" . $frozen;
-	}
-
-	/**
-	 * Build storage condition bullets dynamically from Shelf Life text.
-	 *
-	 * @param string $shelf_life
-	 * @return string
-	 */
-	private function build_storage_text( $shelf_life ) {
-		$frozen_duration  = '12 months';
-		$chilled_duration = '10 days';
-
-		if ( preg_match( '/([0-9]+(?:\s*[–-]\s*[0-9]+)?\s*months?)/ui', $shelf_life, $m ) ) {
-			$frozen_duration = preg_replace( '/\s*([–-])\s*/u', '$1', trim( $m[1] ) );
-		}
-		if ( preg_match( '/([0-9]+(?:\s*[–-]\s*[0-9]+)?\s*days?)/ui', $shelf_life, $m ) ) {
-			$chilled_duration = preg_replace( '/\s*([–-])\s*/u', '$1', trim( $m[1] ) );
-		}
-
-		return "• Frozen storage: Keep stored at –20°C for up to {$frozen_duration}.\n• Chilled storage: Store under 0°C to 4°C conditions for up to {$chilled_duration}.";
 	}
 
 	/**
@@ -1105,9 +1157,13 @@ class Damena_Fish_Importer {
 	 *
 	 * @param string|null $csv_file_path Optional custom CSV path, falls back to default.
 	 * @param bool        $dry_run       If true, logs actions without altering database.
+	 * @param array       $options       Optional behavior flags: update_existing_only (bool), preserve_published (bool).
 	 * @return array Import summary report
 	 */
-	public function run_import( $csv_file_path = null, $dry_run = false ) {
+	public function run_import( $csv_file_path = null, $dry_run = false, array $options = [] ) {
+		$update_existing_only = ! empty( $options['update_existing_only'] );
+		$preserve_published   = ! isset( $options['preserve_published'] ) || (bool) $options['preserve_published'];
+
 		$this->logs = [];
 		$this->log( 'Starting Damena Fish Products Batch Import...', 'info' );
 
@@ -1132,23 +1188,35 @@ class Damena_Fish_Importer {
 			$pub_count   = 0;
 			$draft_count = 0;
 			foreach ( $products as $prod ) {
-				if ( 'publish' === $prod['post_status'] ) {
+				$existing_id     = $this->find_existing_product_id( $prod['title'], $prod['latin_name'] );
+				$existing_status = $existing_id > 0 ? get_post_status( $existing_id ) : '';
+
+				if ( 0 === $existing_id && $update_existing_only ) {
+					$this->log( "[DRY RUN] Skipping missing product (update-only mode): {$prod['title']} ({$prod['latin_name']})", 'warning' );
+					continue;
+				}
+
+				$effective_status = $existing_id > 0 ? $existing_status : $prod['post_status'];
+				if ( 'publish' === $effective_status ) {
 					$pub_count++;
 				} else {
 					$draft_count++;
 				}
-				$sources = implode( ', ', $prod['source_slugs'] );
-				$types   = implode( ', ', $prod['type_slugs'] );
-				$cuts    = implode( ', ', $prod['cut_slugs'] );
+				$mode_note = ( $existing_id > 0 && 'publish' === $existing_status && $preserve_published )
+					? "Preserve published #{$existing_id} (Fresh/Frozen fields only)"
+					: ( $existing_id > 0 ? "Update #{$existing_id} (keep {$effective_status})" : "Create new [{$effective_status}]" );
+				$sources   = implode( ', ', $prod['source_slugs'] );
+				$types     = implode( ', ', $prod['type_slugs'] );
+				$cuts      = implode( ', ', $prod['cut_slugs'] );
 				$this->log(
-					"[DRY RUN] Would import [{$prod['post_status']}]: {$prod['title']} ({$prod['latin_name']}) - Sources: {$sources} | Types: {$types} | Cuts: {$cuts}",
+					"[DRY RUN] {$mode_note}: {$prod['title']} ({$prod['latin_name']}) - Sources: {$sources} | Types: {$types} | Cuts: {$cuts}",
 					'info'
 				);
 			}
 			return [
 				'success'         => true,
 				'dry_run'         => true,
-				'count'           => count( $products ),
+				'count'           => $pub_count + $draft_count,
 				'published_count' => $pub_count,
 				'draft_count'     => $draft_count,
 				'logs'            => $this->logs,
@@ -1170,9 +1238,34 @@ class Damena_Fish_Importer {
 		foreach ( $products as $item ) {
 			$title       = $item['title'];
 			$latin_name  = $item['latin_name'];
-			$post_status = $item['post_status'];
 
 			$existing_post_id = $this->find_existing_product_id( $title, $latin_name );
+			if ( 0 === $existing_post_id && $update_existing_only ) {
+				$this->log( "[Skipped] Missing in DB (update-only mode): '{$title}' ({$latin_name})", 'warning' );
+				continue;
+			}
+
+			// Always preserve existing post_status so batch import never alters published/draft visibility
+			$existing_status = $existing_post_id > 0 ? get_post_status( $existing_post_id ) : '';
+			$post_status     = $existing_post_id > 0 ? $existing_status : $item['post_status'];
+
+			// For published products under preserve_published mode, ONLY sync the new Fresh/Frozen fields
+			if ( $existing_post_id > 0 && 'publish' === $existing_status && $preserve_published ) {
+				$this->update_scf_field( $existing_post_id, 'fresh_packing_methods', $this->bullets_to_html( $item['fresh_packing_methods'] ) );
+				$this->update_scf_field( $existing_post_id, 'frozen_packing_methods', $this->bullets_to_html( $item['frozen_packing_methods'] ) );
+				$this->update_scf_field( $existing_post_id, 'fresh_shelf_life', $this->bullets_to_html( $item['fresh_shelf_life'] ) );
+				$this->update_scf_field( $existing_post_id, 'frozen_shelf_life', $this->bullets_to_html( $item['frozen_shelf_life'] ) );
+				$this->cleanup_deprecated_meta( $existing_post_id );
+
+				$processed_count++;
+				$published_count++;
+				$existing_title = get_the_title( $existing_post_id );
+				$this->log(
+					"[{$processed_count}/" . count( $products ) . "] Updated Fresh/Frozen fields only for published '{$existing_title}' (ID: {$existing_post_id})",
+					'success'
+				);
+				continue;
+			}
 
 			$post_args = [
 				'post_title'   => $title,
@@ -1210,9 +1303,11 @@ class Damena_Fish_Importer {
 			$this->update_scf_field( $post_id, 'harvesting_method', $this->format_paragraphs( $item['harvesting_method'] ) );
 			$this->update_scf_field( $post_id, 'sustainability', $this->format_paragraphs( $item['sustainability'] ) );
 			$this->update_scf_field( $post_id, 'avaliable_cuts', $cut_term_ids );
-			$this->update_scf_field( $post_id, 'packing_methods', $this->bullets_to_html( $item['packaging'] ) );
-			$this->update_scf_field( $post_id, 'shelf_life', $this->bullets_to_html( $item['shelf_life'] ) );
-			$this->update_scf_field( $post_id, 'storage', $this->bullets_to_html( $item['storage'] ) );
+			$this->update_scf_field( $post_id, 'fresh_packing_methods', $this->bullets_to_html( $item['fresh_packing_methods'] ) );
+			$this->update_scf_field( $post_id, 'frozen_packing_methods', $this->bullets_to_html( $item['frozen_packing_methods'] ) );
+			$this->update_scf_field( $post_id, 'fresh_shelf_life', $this->bullets_to_html( $item['fresh_shelf_life'] ) );
+			$this->update_scf_field( $post_id, 'frozen_shelf_life', $this->bullets_to_html( $item['frozen_shelf_life'] ) );
+			$this->cleanup_deprecated_meta( $post_id );
 
 			// Re-assert multi-term relationships in case SCF taxonomy field saves only single select value
 			if ( ! empty( $source_term_ids ) ) {
@@ -1276,9 +1371,11 @@ class Damena_Fish_Importer {
 	 * @return int Post ID or 0.
 	 */
 	private function find_existing_product_id( $title, $latin_name ) {
+		$active_statuses = [ 'publish', 'draft', 'pending', 'future', 'private' ];
+
 		$title_query = new \WP_Query( [
 			'post_type'      => 'fish-product',
-			'post_status'    => 'any',
+			'post_status'    => $active_statuses,
 			'title'          => $title,
 			'posts_per_page' => 1,
 			'no_found_rows'  => true,
@@ -1292,7 +1389,7 @@ class Damena_Fish_Importer {
 		if ( '' !== $latin_name ) {
 			$meta_query = new \WP_Query( [
 				'post_type'      => 'fish-product',
-				'post_status'    => 'any',
+				'post_status'    => $active_statuses,
 				'posts_per_page' => 1,
 				'no_found_rows'  => true,
 				'meta_query'     => [
@@ -1306,6 +1403,22 @@ class Damena_Fish_Importer {
 
 			if ( ! empty( $meta_query->posts ) ) {
 				return (int) $meta_query->posts[0];
+			}
+		}
+
+		$base_title = trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $title ) );
+		if ( '' !== $base_title && $base_title !== $title ) {
+			$base_query = new \WP_Query( [
+				'post_type'      => 'fish-product',
+				'post_status'    => $active_statuses,
+				'title'          => $base_title,
+				'posts_per_page' => 1,
+				'no_found_rows'  => true,
+				'fields'         => 'ids',
+			] );
+
+			if ( ! empty( $base_query->posts ) ) {
+				return (int) $base_query->posts[0];
 			}
 		}
 
