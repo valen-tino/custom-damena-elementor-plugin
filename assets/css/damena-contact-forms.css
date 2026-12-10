@@ -1,0 +1,227 @@
+/**
+ * Damena Contact & Quote Form Enhancements
+ *
+ * Strictly scoped under .damena-hijacked-form using Damena Design System tokens.
+ * Minimum font size: 12px. Interactive minimum height: 44px.
+ */
+
+.damena-hijacked-form .damena-sr-only {
+	position: absolute !important;
+	clip-path: inset(50%) !important;
+	overflow: hidden !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	border: 0 !important;
+	white-space: nowrap !important;
+}
+
+.damena-hijacked-form .damena-field-group {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.damena-hijacked-form .damena-optional-badge {
+	font-size: 12px;
+	font-weight: 500;
+	color: #53606E;
+	margin-inline-start: 4px;
+}
+
+/* Format hint positioned above the input so autofill/mobile keyboards never cover it */
+.damena-hijacked-form .damena-field-hint {
+	display: block;
+	font-size: 12px;
+	line-height: 1.45;
+	color: #53606E;
+	margin: 2px 0 6px 0;
+}
+
+/* Paired Phone Control: Country Dial Code Select + National Input */
+.damena-hijacked-form .damena-phone-control {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 8px;
+	width: 100%;
+}
+
+.damena-hijacked-form .damena-phone-code-wrap {
+	position: relative;
+	flex: 0 0 auto;
+	min-width: 150px;
+	max-width: 220px;
+}
+
+.damena-hijacked-form .damena-phone-code-wrap::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	right: 12px;
+	width: 8px;
+	height: 8px;
+	border-right: 1.75px solid #10273C;
+	border-bottom: 1.75px solid #10273C;
+	transform: translateY(-65%) rotate(45deg);
+	pointer-events: none;
+}
+
+.damena-hijacked-form select.damena-phone-code {
+	display: block;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 34px 10px 12px;
+	font-family: inherit;
+	font-size: max(1rem, 1em);
+	font-weight: 500;
+	line-height: 1.4;
+	color: #10273C;
+	background-color: #FFFFFF;
+	border: 1px solid #8C826E;
+	border-radius: 8px;
+	appearance: none;
+	-webkit-appearance: none;
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.damena-hijacked-form input.damena-phone-local {
+	flex: 1 1 180px;
+	min-width: 0;
+	min-height: 44px;
+	font-size: max(1rem, 1em);
+	font-variant-numeric: tabular-nums;
+}
+
+/* Base control sizing, contrast & accessible focus ring on light surfaces */
+.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper),
+.damena-hijacked-form .elementor-select-wrapper select,
+.damena-hijacked-form .elementor-button {
+	min-height: 44px;
+}
+
+.damena-hijacked-form .elementor-field-textual,
+.damena-hijacked-form .elementor-select-wrapper select {
+	font-size: max(1rem, 1em);
+	color: #34495D;
+	border-color: #8C826E;
+	transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.damena-hijacked-form .elementor-field:focus-visible,
+.damena-hijacked-form .elementor-select-wrapper select:focus-visible,
+.damena-hijacked-form select.damena-phone-code:focus-visible,
+.damena-hijacked-form .elementor-button:focus-visible {
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
+	border-color: #14415F;
+}
+
+/* Validation states: deferred until user interaction (.damena-is-invalid or :user-invalid) */
+.damena-hijacked-form :is(.damena-is-invalid, input:user-invalid, select:user-invalid, textarea:user-invalid):not(.damena-phone-code) {
+	border-color: #9D0D11 !important;
+	background-color: #F5E7E7 !important;
+}
+
+.damena-hijacked-form .damena-phone-control:has(.damena-is-invalid) select.damena-phone-code {
+	border-color: #9D0D11;
+}
+
+.damena-hijacked-form :is(.damena-is-valid):not(.damena-phone-code) {
+	border-color: #146342;
+}
+
+/* Inline validation error message with non-color visual indicator */
+.damena-hijacked-form .damena-field-error {
+	display: none;
+	align-items: flex-start;
+	gap: 6px;
+	width: 100%;
+	flex-basis: 100%;
+	margin-top: 6px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background-color: #F5E7E7;
+	color: #9D0D11;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.damena-hijacked-form .damena-field-error.is-visible {
+	display: flex;
+}
+
+.damena-hijacked-form .damena-error-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 16px;
+	height: 16px;
+	margin-top: 1px;
+	border-radius: 999px;
+	background-color: #9D0D11;
+	color: #FFFFFF;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+/* Ensure Elementor native AJAX inline errors wrap cleanly below paired phone row */
+.damena-hijacked-form .damena-phone-control .elementor-help-inline {
+	flex-basis: 100%;
+	margin-top: 4px;
+	color: #9D0D11;
+	font-size: 12px;
+}
+
+/* Submit summary / server feedback contrast */
+.damena-hijacked-form .elementor-message.elementor-message-danger {
+	color: #9D0D11;
+	background-color: #F5E7E7;
+	border-left: 3px solid #9D0D11;
+	padding: 10px 14px;
+	border-radius: 6px;
+	font-size: 14px;
+}
+
+.damena-hijacked-form .elementor-message.elementor-message-success {
+	color: #146342;
+	background-color: #E8F2EF;
+	border-left: 3px solid #146342;
+	padding: 10px 14px;
+	border-radius: 6px;
+	font-size: 14px;
+}
+
+@media (max-width: 767px) {
+	.damena-hijacked-form .damena-phone-code-wrap {
+		flex: 1 1 100%;
+		max-width: none;
+	}
+
+	.damena-hijacked-form input.damena-phone-local {
+		flex: 1 1 100%;
+	}
+}
+
+@media (pointer: coarse) {
+	.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper),
+	.damena-hijacked-form .elementor-select-wrapper select,
+	.damena-hijacked-form select.damena-phone-code,
+	.damena-hijacked-form input.damena-phone-local {
+		min-height: 48px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.damena-hijacked-form select.damena-phone-code,
+	.damena-hijacked-form .elementor-field-textual,
+	.damena-hijacked-form .elementor-select-wrapper select {
+		transition: none;
+	}
+}

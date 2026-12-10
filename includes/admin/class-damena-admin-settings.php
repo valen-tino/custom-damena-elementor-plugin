@@ -74,6 +74,7 @@ class Damena_Admin_Settings {
 			'feature_buyer_accounts'         => 1,
 			'feature_fish_template_gating'   => 1,
 			'feature_form_guard'             => 1,
+			'feature_contact_forms'          => 1,
 		];
 	}
 
@@ -278,6 +279,7 @@ class Damena_Admin_Settings {
 		$is_buyer_accounts_active    = isset( $settings['feature_buyer_accounts'] ) ? ! empty( $settings['feature_buyer_accounts'] ) : true;
 		$is_template_gating_active   = isset( $settings['feature_fish_template_gating'] ) ? ! empty( $settings['feature_fish_template_gating'] ) : true;
 		$is_guard_active            = isset( $settings['feature_form_guard'] ) ? ! empty( $settings['feature_form_guard'] ) : true;
+		$is_contact_forms_active    = isset( $settings['feature_contact_forms'] ) ? ! empty( $settings['feature_contact_forms'] ) : true;
 		require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
 		$banned_ips = \Damena_Elementor_Widgets\Security\Damena_Form_Guard::bans();
 		?>
@@ -584,6 +586,28 @@ class Damena_Admin_Settings {
 								<a class="button button-small" href="<?php echo esc_url( $clear_url ); ?>"><?php esc_html_e( 'Clear the whole ban list', 'custom-damena-elementor-plugin' ); ?></a>
 							</p>
 						<?php endif; ?>
+					</div>
+				</div>
+
+				<!-- Feature: Contact & Quote Form Enhancer -->
+				<div class="damena-feature-card" style="grid-column: 1 / -1;">
+					<div class="damena-feature-card__top">
+						<div class="damena-feature-card__info">
+							<h3 class="damena-feature-card__name"><?php esc_html_e( 'Contact & Quote Forms (Validation & Phone Code)', 'custom-damena-elementor-plugin' ); ?></h3>
+							<p class="damena-feature-card__desc">
+								<?php esc_html_e( 'Enhances the Elementor Pro Request a Quote (request_a_quote) and Contact Us (contact_us) forms on /contact-us/ with mandatory/optional enforcement, paired country dial-code phone selectors (+62 default), strict client/server format validation for emails, websites, and social handles, and Form Guard honeypot protection.', 'custom-damena-elementor-plugin' ); ?>
+							</p>
+						</div>
+						<label class="damena-switch">
+							<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[feature_contact_forms]" value="1" <?php checked( $is_contact_forms_active ); ?>>
+							<span class="damena-switch__slider"></span>
+						</label>
+					</div>
+					<div class="damena-feature-card__meta">
+						<span class="damena-feature-card__status <?php echo $is_contact_forms_active ? 'damena-feature-card__status--active' : 'damena-feature-card__status--disabled'; ?>">
+							<?php echo $is_contact_forms_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
+						</span>
+						<span><?php esc_html_e( 'Target Form IDs: request_a_quote, contact_us', 'custom-damena-elementor-plugin' ); ?></span>
 					</div>
 				</div>
 			</div>

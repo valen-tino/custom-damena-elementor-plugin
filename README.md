@@ -62,6 +62,15 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Both templates carry the same base condition (`Singular > Fish Product`). On plugin activation, the base condition is assigned to either template **only when it has no conditions saved**; anything an admin sets manually is left untouched.
   - The switch filters `option_elementor_pro_theme_builder_conditions` at runtime on single fish-product front-end requests only (with self-healing cache regeneration from saved `_elementor_conditions`), so the Elementor editor, REST API, AJAX, and CLI behave exactly as before.
   - Template IDs are customizable via the `damena_fish_template_gating_ids` filter; the base condition via `damena_fish_template_gating_base_condition`.
+- **Contact & Quote Forms Validation & Phone Code Selector** (`includes/forms/class-damena-contact-forms.php`, `assets/css/damena-contact-forms.css`, `assets/js/damena-contact-forms.js`):
+  - Targets the two PRO Elements (`proelements/proelements`) Form widgets on `/contact-us/` by Form ID (`request_a_quote` and `contact_us`) without modifying PRO Elements core files, preserving native Email, File Upload, Honeypot, and Collect Submissions actions.
+  - **Mandatory / Optional Field Enforcement (SSR + AJAX)**:
+    - `request_a_quote`: Mandatory (`full_name`, `company`, `email`, `field_5955389`, `which_country_market`, `field_992046b`); Optional (`field_22ee6c4` file upload, `field_c29bf9f` website / social media link).
+    - `contact_us`: Mandatory (`full_name`, `phone_num`, `email`, `field_111aef5`, `message`).
+    - Normalizes select placeholder prompts (`which_country_market`, `field_111aef5`) to `value=""` and verifies submitted values against configured Elementor options.
+  - **Paired Country Dial-Code Selector**: Replaces the bare `tel` inputs (`field_5955389`, `phone_num`) with a country dial-code `<select>` (`+62` Indonesia default, featured B2B export markets, and alphabetical country list) + national phone input, auto-detects pasted `+` prefixes, strips trunk `0` where applicable, bypasses PRO Elements' space-rejecting `Tel::validation` for these two forms, and submits canonical E.164 values (`7` to `15` digits).
+  - **Strict Client + Server Format Validation**: Validates RFC emails with a `>= 2`-character domain TLD, enforces `@handle` or HTTP/HTTPS URL / bare domain formatting on `field_c29bf9f` (normalizing bare domains to `https://...` before downstream actions), and checks trimmed text/textarea lengths.
+  - **Accessibility & Anti-Bot Guard**: Implements deferred blur/submit validation, immediate error clearing on valid input, `aria-invalid` / dynamic `aria-describedby` synchronization, a single polite live-region announcer, focus routing to the first invalid control on failed submit, and IP-ban escalation via `Damena_Form_Guard` when Elementor honeypots (`field_ee77c65`, `field_0a74246`) trigger. Toggleable from **Damena Elements > Settings & Features**.
 
 ---
 
@@ -76,6 +85,8 @@ custom-damena-elementor-plugin/
 │   │   └── class-damena-buyer-accounts.php   # Buyer accounts: auth routing, [damena_register], [damena_account], [damena_reset_password]
 │   ├── admin/
 │   │   └── class-damena-admin-settings.php # Feature Manager & Options Page
+│   ├── forms/
+│   │   └── class-damena-contact-forms.php  # PRO Elements form hijack (request_a_quote & contact_us)
 │   ├── importer/
 │   │   ├── class-damena-fish-importer.php       # Batch Importer ETL Engine
 │   │   ├── class-damena-fish-importer-admin.php # Batch Importer Admin Interface
@@ -106,6 +117,7 @@ custom-damena-elementor-plugin/
     ├── css/
     │   ├── damena-admin-settings.css     # Options page admin styles
     │   ├── damena-auth-bar.css           # Scoped Auth Bar styles
+    │   ├── damena-contact-forms.css      # Scoped contact & quote form validation/phone styles
     │   ├── damena-fish-gallery.css       # Scoped Fish Gallery styles
     │   ├── damena-fish-tags.css          # Scoped pill tags stylesheet
     │   ├── damena-hero-section.css       # Scoped Hero Section styles
@@ -115,6 +127,7 @@ custom-damena-elementor-plugin/
     │   └── damena-process-timeline.css   # Scoped CSS (.damena-process-timeline-wrapper)
     ├── js/
     │   ├── damena-auth-bar.js            # Auth Bar dropdown controller
+    │   ├── damena-contact-forms.js       # Contact & quote form validation + dial-code controller
     │   ├── damena-fish-gallery.js        # Fish Gallery carousel & touch swipe controller
     │   ├── damena-hero-section.js        # Hero Section slider, pause, keyboard & swipe controller
     │   ├── damena-mobile-menu.js         # Touch-safe Top-Layer <dialog> drawer controller

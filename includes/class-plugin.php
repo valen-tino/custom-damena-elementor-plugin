@@ -106,6 +106,12 @@ final class Plugin {
 			\Damena_Elementor_Widgets\Preloader\Damena_Preloader::instance();
 		}
 
+		// Load Contact & Quote Form Hijacker if feature is enabled
+		if ( self::is_feature_enabled( 'feature_contact_forms' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php';
+			\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::instance();
+		}
+
 		// Register custom Elementor Category
 		add_action( 'elementor/elements/categories_registered', [ $this, 'register_category' ] );
 
@@ -374,6 +380,24 @@ final class Plugin {
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
 			wp_enqueue_style( 'damena-micro-interactions' );
 		}
+
+		// Contact & Quote Form Enhancements (enqueued on demand by pre_render and in previews)
+		if ( self::is_feature_enabled( 'feature_contact_forms' ) ) {
+			wp_register_style(
+				'damena-contact-forms',
+				DAMENA_EWE_URL . 'assets/css/damena-contact-forms.css',
+				[ 'damena-google-fonts' ],
+				DAMENA_EWE_VERSION
+			);
+
+			wp_register_script(
+				'damena-contact-forms',
+				DAMENA_EWE_URL . 'assets/js/damena-contact-forms.js',
+				[ 'jquery' ],
+				DAMENA_EWE_VERSION,
+				true
+			);
+		}
 	}
 
 	/**
@@ -414,6 +438,10 @@ final class Plugin {
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
 			wp_enqueue_style( 'damena-micro-interactions' );
 		}
+
+		if ( self::is_feature_enabled( 'feature_contact_forms' ) && class_exists( '\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms' ) ) {
+			\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::instance()->enqueue_assets();
+		}
 	}
 
 	/**
@@ -450,6 +478,10 @@ final class Plugin {
 
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
 			wp_enqueue_style( 'damena-micro-interactions' );
+		}
+
+		if ( self::is_feature_enabled( 'feature_contact_forms' ) && class_exists( '\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms' ) ) {
+			\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::instance()->enqueue_assets();
 		}
 	}
 }
