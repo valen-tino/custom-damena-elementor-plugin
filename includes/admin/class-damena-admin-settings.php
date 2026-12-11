@@ -57,6 +57,7 @@ class Damena_Admin_Settings {
 			'widget_process_timeline'        => 1,
 			'widget_fish_gallery'            => 1,
 			'widget_auth_bar'                => 1,
+			'widget_register_form'           => 1,
 			'widget_mobile_menu'             => 1,
 			'widget_hero_section'            => 1,
 			'shortcode_fish_source_tag'      => 1,
@@ -264,6 +265,7 @@ class Damena_Admin_Settings {
 		$is_timeline_active        = ! empty( $settings['widget_process_timeline'] );
 		$is_gallery_active         = ! empty( $settings['widget_fish_gallery'] );
 		$is_auth_bar_active        = isset( $settings['widget_auth_bar'] ) ? ! empty( $settings['widget_auth_bar'] ) : true;
+		$is_register_form_active   = isset( $settings['widget_register_form'] ) ? ! empty( $settings['widget_register_form'] ) : true;
 		$is_mobile_menu_active     = isset( $settings['widget_mobile_menu'] ) ? ! empty( $settings['widget_mobile_menu'] ) : true;
 		$is_hero_section_active    = isset( $settings['widget_hero_section'] ) ? ! empty( $settings['widget_hero_section'] ) : true;
 		$is_shortcode_active       = ! empty( $settings['shortcode_fish_source_tag'] );
@@ -357,6 +359,28 @@ class Damena_Admin_Settings {
 							<?php echo $is_auth_bar_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
 						</span>
 						<span><?php esc_html_e( 'Widget Slug: damena-auth-bar', 'custom-damena-elementor-plugin' ); ?></span>
+					</div>
+				</div>
+
+				<!-- Feature: Register Form Widget -->
+				<div class="damena-feature-card">
+					<div class="damena-feature-card__top">
+						<div class="damena-feature-card__info">
+							<h3 class="damena-feature-card__name"><?php esc_html_e( 'Damena Register Form Widget', 'custom-damena-elementor-plugin' ); ?></h3>
+							<p class="damena-feature-card__desc">
+								<?php esc_html_e( 'Editable Elementor Free buyer registration widget replacing [damena_register], modeled on the Elementor Login widget with After Submissions HTML confirmation emails, optional admin notifications, Form Guard protection, and live canvas preview states.', 'custom-damena-elementor-plugin' ); ?>
+							</p>
+						</div>
+						<label class="damena-switch">
+							<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[widget_register_form]" value="1" <?php checked( $is_register_form_active ); ?>>
+							<span class="damena-switch__slider"></span>
+						</label>
+					</div>
+					<div class="damena-feature-card__meta">
+						<span class="damena-feature-card__status <?php echo $is_register_form_active ? 'damena-feature-card__status--active' : 'damena-feature-card__status--disabled'; ?>">
+							<?php echo $is_register_form_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
+						</span>
+						<span><?php esc_html_e( 'Widget Slug: damena-register-form', 'custom-damena-elementor-plugin' ); ?></span>
 					</div>
 				</div>
 
@@ -492,7 +516,7 @@ class Damena_Admin_Settings {
 						<div class="damena-feature-card__info">
 							<h3 class="damena-feature-card__name"><?php esc_html_e( 'Buyer Accounts', 'custom-damena-elementor-plugin' ); ?></h3>
 							<p class="damena-feature-card__desc">
-								<?php esc_html_e( 'Front-end buyer account system: keeps buyers out of the WordPress admin panel, hides the admin bar for non-admins, adds Log in / Register / My Account / Log out links to the Main Nav menu, and provides the [damena_register] and [damena_account] shortcodes (register with immediate access, edit details, change password, delete account).', 'custom-damena-elementor-plugin' ); ?>
+								<?php esc_html_e( 'Front-end buyer account system: keeps buyers out of the WordPress admin panel, hides the admin bar for non-admins, routes core wp-login.php screens to branded pages, provides [damena_account] and [damena_reset_password] shortcodes, and retains [damena_register] as a temporary fallback for the Damena Register Form widget.', 'custom-damena-elementor-plugin' ); ?>
 							</p>
 						</div>
 						<label class="damena-switch">
@@ -504,7 +528,7 @@ class Damena_Admin_Settings {
 						<span class="damena-feature-card__status <?php echo $is_buyer_accounts_active ? 'damena-feature-card__status--active' : 'damena-feature-card__status--disabled'; ?>">
 							<?php echo $is_buyer_accounts_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
 						</span>
-						<span><?php esc_html_e( 'Shortcodes: [damena_register], [damena_account]', 'custom-damena-elementor-plugin' ); ?></span>
+						<span><?php esc_html_e( 'Shortcodes: [damena_account], [damena_reset_password] (fallback: [damena_register])', 'custom-damena-elementor-plugin' ); ?></span>
 					</div>
 				</div>
 

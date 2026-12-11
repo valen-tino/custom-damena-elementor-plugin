@@ -1,0 +1,524 @@
+/**
+ * Damena Register Form Widget
+ *
+ * Strictly scoped under .damena-register-form-wrap using Damena Design System
+ * tokens. Compatible with Elementor Free (no Elementor Pro CSS dependency)
+ * while respecting Elementor Style Tab selectors.
+ */
+
+.damena-register-form-wrap {
+	font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	color: #34495D;
+}
+
+.damena-register-form-wrap .damena-register-sr-only {
+	position: absolute !important;
+	clip-path: inset(50%) !important;
+	overflow: hidden !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	border: 0 !important;
+	white-space: nowrap !important;
+}
+
+.damena-register-form-wrap .elementor-form-fields-wrapper {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.damena-register-form-wrap .elementor-field-group {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	align-content: flex-start;
+	width: 100%;
+	max-width: 100%;
+	margin-bottom: 16px;
+	box-sizing: border-box;
+}
+
+.damena-register-form-wrap .elementor-field-group > label.elementor-field-label,
+.damena-register-form-wrap .elementor-field-group > input,
+.damena-register-form-wrap .elementor-field-group > .damena-register-input-wrap,
+.damena-register-form-wrap .elementor-field-group > .damena-register-field-error {
+	flex: 0 0 100%;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.damena-register-form-wrap .elementor-field-group > label.elementor-field-label {
+	display: block;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: #10273C;
+	margin: 0;
+	padding-bottom: 12px;
+	cursor: pointer;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field {
+	display: block;
+	width: 100%;
+	min-height: 44px;
+	margin: 0;
+	padding: 10px 16px;
+	background-color: #FFFFFF;
+	color: #34495D;
+	border: 1px solid #8C826E;
+	border-radius: 8px;
+	font-family: inherit;
+	font-size: 16px;
+	line-height: 1.4;
+	box-sizing: border-box;
+	transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field.elementor-size-xs {
+	min-height: 44px;
+	padding: 8px 12px;
+	font-size: 14px;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field.elementor-size-sm {
+	min-height: 44px;
+	padding: 9px 14px;
+	font-size: 15px;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field.elementor-size-md {
+	min-height: 48px;
+	padding: 10px 16px;
+	font-size: 16px;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field.elementor-size-lg {
+	min-height: 54px;
+	padding: 12px 18px;
+	font-size: 16px;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field.elementor-size-xl {
+	min-height: 62px;
+	padding: 14px 20px;
+	font-size: 18px;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field::placeholder {
+	color: #53606E;
+	opacity: 0.75;
+}
+
+.damena-register-form-wrap .elementor-field-group .elementor-field:focus,
+.damena-register-form-wrap .elementor-field-group .elementor-field:focus-visible {
+	border-color: #14415F;
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
+}
+
+/* Password wrapper and Show/Hide toggle */
+.damena-register-form-wrap .damena-register-input-wrap {
+	position: relative;
+}
+
+.damena-register-form-wrap .damena-register-input-wrap.has-toggle .elementor-field {
+	padding-inline-end: 50px;
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle {
+	position: absolute;
+	top: 50%;
+	inset-inline-end: 4px;
+	transform: translateY(-50%);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 44px;
+	min-height: 44px;
+	padding: 0;
+	margin: 0;
+	background-color: transparent;
+	border: 0;
+	border-radius: 6px;
+	color: #53606E;
+	cursor: pointer;
+	transition: transform 0.2s ease-in, color 0.2s ease-in, background-color 0.2s ease-in;
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle:focus:not(:focus-visible) {
+	background-color: transparent;
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle:hover,
+.damena-register-form-wrap .damena-register-pw-toggle:focus-visible {
+	background-color: #EFE7D6;
+	color: #10273C;
+	transform: translateY(-50%) scale(1.04);
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle:active {
+	background-color: #E5DCC7;
+	color: #10273C;
+	transform: translateY(-50%) scale(0.95);
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle:focus-visible {
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
+}
+
+.damena-register-form-wrap .damena-register-pw-icon--hide {
+	display: none;
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle[aria-pressed="true"] .damena-register-pw-icon--show {
+	display: none;
+}
+
+.damena-register-form-wrap .damena-register-pw-toggle[aria-pressed="true"] .damena-register-pw-icon--hide {
+	display: block;
+}
+
+/* Validation states: deferred until interaction or server error */
+.damena-register-form-wrap :is(.damena-is-invalid, input:user-invalid).elementor-field {
+	border-color: #9D0D11 !important;
+	background-color: #F5E7E7 !important;
+}
+
+.damena-register-form-wrap .damena-register-field-error {
+	display: none;
+	align-items: flex-start;
+	gap: 8px;
+	margin-top: 8px;
+	padding: 8px 12px;
+	border-radius: 6px;
+	background-color: #F5E7E7;
+	color: #9D0D11;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.45;
+}
+
+.damena-register-form-wrap .damena-register-field-error.is-visible {
+	display: flex;
+}
+
+.damena-register-form-wrap .damena-register-error-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 16px;
+	height: 16px;
+	margin-top: 1px;
+	border-radius: 999px;
+	background-color: #9D0D11;
+	color: #FFFFFF;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+/* Submit button & responsive alignment */
+.damena-register-form-wrap .elementor-field-type-submit {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-start;
+}
+
+.elementor-button-align-stretch .damena-register-form-wrap .elementor-field-type-submit .elementor-button {
+	flex-basis: 100%;
+	width: 100%;
+}
+
+.elementor-button-align-center .damena-register-form-wrap .elementor-field-type-submit {
+	justify-content: center;
+}
+
+.elementor-button-align-start .damena-register-form-wrap .elementor-field-type-submit {
+	justify-content: flex-start;
+}
+
+.elementor-button-align-end .damena-register-form-wrap .elementor-field-type-submit {
+	justify-content: flex-end;
+}
+
+@media (max-width: 1024px) {
+	.elementor-tablet-button-align-stretch .damena-register-form-wrap .elementor-field-type-submit .elementor-button {
+		flex-basis: 100%;
+		width: 100%;
+	}
+
+	.elementor-tablet-button-align-center .damena-register-form-wrap .elementor-field-type-submit {
+		justify-content: center;
+	}
+
+	.elementor-tablet-button-align-start .damena-register-form-wrap .elementor-field-type-submit {
+		justify-content: flex-start;
+	}
+
+	.elementor-tablet-button-align-end .damena-register-form-wrap .elementor-field-type-submit {
+		justify-content: flex-end;
+	}
+}
+
+@media (max-width: 767px) {
+	.elementor-mobile-button-align-stretch .damena-register-form-wrap .elementor-field-type-submit .elementor-button {
+		flex-basis: 100%;
+		width: 100%;
+	}
+
+	.elementor-mobile-button-align-center .damena-register-form-wrap .elementor-field-type-submit {
+		justify-content: center;
+	}
+
+	.elementor-mobile-button-align-start .damena-register-form-wrap .elementor-field-type-submit {
+		justify-content: flex-start;
+	}
+
+	.elementor-mobile-button-align-end .damena-register-form-wrap .elementor-field-type-submit {
+		justify-content: flex-end;
+	}
+}
+
+.damena-register-form-wrap .elementor-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 12px 24px;
+	background-color: #10273C;
+	color: #FFFFFF;
+	border: 1px solid transparent;
+	border-radius: 8px;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: 0.3px;
+	cursor: pointer;
+	text-decoration: none;
+	box-sizing: border-box;
+	transition: transform 0.2s ease-in, box-shadow 0.2s ease-in, background-color 0.2s ease-in, color 0.2s ease-in, border-color 0.2s ease-in, opacity 0.2s ease-in;
+	will-change: transform, box-shadow;
+	backface-visibility: hidden;
+}
+
+.damena-register-form-wrap .elementor-button.elementor-size-xs {
+	min-height: 44px;
+	padding: 10px 18px;
+	font-size: 14px;
+}
+
+.damena-register-form-wrap .elementor-button.elementor-size-sm {
+	min-height: 44px;
+	padding: 11px 20px;
+	font-size: 15px;
+}
+
+.damena-register-form-wrap .elementor-button.elementor-size-md {
+	min-height: 48px;
+	padding: 12px 24px;
+	font-size: 16px;
+}
+
+.damena-register-form-wrap .elementor-button.elementor-size-lg {
+	min-height: 52px;
+	padding: 14px 28px;
+	font-size: 17px;
+}
+
+.damena-register-form-wrap .elementor-button.elementor-size-xl {
+	min-height: 58px;
+	padding: 16px 32px;
+	font-size: 18px;
+}
+
+.damena-register-form-wrap .elementor-button:hover,
+.damena-register-form-wrap .elementor-button:focus-visible {
+	background-color: #14415F;
+	color: #FFFFFF;
+}
+
+.damena-register-form-wrap .elementor-button:focus-visible {
+	outline: 3px solid #14415F;
+	outline-offset: 2px;
+}
+
+.damena-register-form-wrap .elementor-button.is-submitting,
+.damena-register-form-wrap .elementor-button:disabled,
+.damena-register-form-wrap .elementor-button.is-submitting:hover,
+.damena-register-form-wrap .elementor-button:disabled:hover,
+.damena-register-form-wrap .elementor-button.is-submitting:active,
+.damena-register-form-wrap .elementor-button:disabled:active {
+	opacity: 0.72;
+	cursor: wait;
+	transform: none;
+	box-shadow: none;
+}
+
+/* Status Banners */
+.damena-register-form-wrap .damena-register-form__banner-slot:empty {
+	display: none;
+}
+
+.damena-register-form-wrap .damena-register-form__banner {
+	margin: 0 0 16px 0;
+	padding: 12px 14px;
+	border-left: 3px solid currentColor;
+	border-radius: 8px;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.5;
+}
+
+.damena-register-form-wrap .damena-register-form__banner--error {
+	background-color: #F5E7E7;
+	color: #9D0D11;
+	border-left-color: #9D0D11;
+}
+
+.damena-register-form-wrap .damena-register-form__banner--success {
+	background-color: #E8F2EF;
+	color: #146342;
+	border-left-color: #146342;
+}
+
+/* Helper note & links */
+.damena-register-form-wrap .damena-register-form__note {
+	flex: 0 0 100%;
+	width: 100%;
+	margin: 16px 0 0 0;
+	font-size: 14px;
+	line-height: 1.6;
+	color: #53606E;
+}
+
+.damena-register-form-wrap .damena-register-form__links {
+	flex: 0 0 100%;
+	width: 100%;
+	margin: 12px 0 0 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: #34495D;
+}
+
+.damena-register-form-wrap .damena-register-form__links a {
+	color: #14415F;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.damena-register-form-wrap .damena-register-form__links a:hover,
+.damena-register-form-wrap .damena-register-form__links a:focus-visible {
+	color: #10273C;
+}
+
+/* Logged-in member card */
+.damena-register-form-wrap .damena-register-form__logged-in {
+	background-color: #FFFFFF;
+	border: 1px solid #D8CDB6;
+	border-radius: 16px;
+	padding: 24px;
+}
+
+.damena-register-form-wrap .damena-register-form__logged-in-title {
+	margin: 0 0 8px 0;
+	font-size: 20px;
+	line-height: 1.25;
+	font-weight: 700;
+	color: #10273C;
+}
+
+.damena-register-form-wrap .damena-register-form__logged-in-desc {
+	margin: 0 0 18px 0;
+	font-size: 15px;
+	line-height: 1.6;
+	color: #34495D;
+}
+
+.damena-register-form-wrap .damena-register-form__logged-in-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
+.damena-register-form-wrap .damena-register-form__cta {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 10px 20px;
+	border-radius: 8px;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.25;
+	text-decoration: none;
+	box-sizing: border-box;
+	transition: transform 0.2s ease-in, box-shadow 0.2s ease-in, background-color 0.2s ease-in, color 0.2s ease-in, border-color 0.2s ease-in;
+	will-change: transform, box-shadow;
+	backface-visibility: hidden;
+}
+
+.damena-register-form-wrap .damena-register-form__cta--primary {
+	background-color: #10273C;
+	border: 1px solid #10273C;
+	color: #FFFFFF;
+}
+
+.damena-register-form-wrap .damena-register-form__cta--primary:hover,
+.damena-register-form-wrap .damena-register-form__cta--primary:focus-visible {
+	background-color: #14415F;
+	border-color: #14415F;
+	color: #FFFFFF;
+}
+
+.damena-register-form-wrap .damena-register-form__cta--secondary {
+	background-color: #FFFFFF;
+	border: 1px solid #8C826E;
+	color: #14415F;
+}
+
+.damena-register-form-wrap .damena-register-form__cta--secondary:hover,
+.damena-register-form-wrap .damena-register-form__cta--secondary:focus-visible {
+	background-color: #EFE7D6;
+	border-color: #8C826E;
+	color: #10273C;
+}
+
+.damena-register-form-wrap .damena-register-form__cta:focus-visible,
+.damena-register-form-wrap .damena-register-form__links a:focus-visible {
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+	.damena-register-form-wrap .elementor-field-group .elementor-field,
+	.damena-register-form-wrap .elementor-button,
+	.damena-register-form-wrap .damena-register-pw-toggle,
+	.damena-register-form-wrap .damena-register-form__cta {
+		min-height: 48px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.damena-register-form-wrap .elementor-field-group .elementor-field,
+	.damena-register-form-wrap .elementor-button,
+	.damena-register-form-wrap .damena-register-pw-toggle,
+	.damena-register-form-wrap .damena-register-form__cta {
+		transition: none;
+	}
+
+	.damena-register-form-wrap .damena-register-pw-toggle:hover,
+	.damena-register-form-wrap .damena-register-pw-toggle:focus-visible,
+	.damena-register-form-wrap .damena-register-pw-toggle:active {
+		transform: translateY(-50%) !important;
+	}
+}

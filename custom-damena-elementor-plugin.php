@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Damena Elementor Widget Extensions
  * Plugin URI:        https://tino.pw/
- * Description:       Custom Elementor widgets for Damena - interactive process timeline, dynamic workflows, mobile menu drawer widgets, and custom showcase widgets. Includes buyer accounts ([damena_register], [damena_account]) and login-state template gating for single fish products. Fully compatible with Elementor Free.
+ * Description:       Custom Elementor widgets for Damena - interactive process timeline, dynamic workflows, mobile menu drawer widgets, buyer registration widget with HTML confirmation emails, and custom showcase widgets. Includes buyer accounts ([damena_account], [damena_reset_password], fallback [damena_register]) and login-state template gating for single fish products. Fully compatible with Elementor Free.
  * Version:           2.4.13
  * Author:            Valentino Jehaut
  * Author URI:        https://tino.pw/

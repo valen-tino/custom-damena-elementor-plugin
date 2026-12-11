@@ -45,7 +45,8 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - **Elementor Template Shortcode Support**: Renders `[elementor-template id="584"]` (configurable shortcode or numeric template ID, with an Elementor Free `get_builder_content_for_display()` fallback).
   - **Real Mobile Touch Reliability**: Uses Top-Layer `<dialog>.showModal()` portaled outside Elementor Sticky header clones (`.elementor-sticky__spacer`) and `transform` containers, `100dvh` drawer sizing with `overscroll-behavior: contain`, `44x44px` minimum touch targets with `touch-action: manipulation`, delegated click handling, backdrop light-dismiss (with iOS Safari fallback), `Esc` / back-gesture dismissal, and auto-close on same-page anchor links.
 - **Buyer Accounts** (`includes/accounts/`):
-  - `[damena_register]`: branded buyer registration (email + password) that creates a **subscriber** account and logs the buyer in immediately, then sends them straight to the catalogue. No approval wall.
+  - **Damena Register Form Widget** (`includes/widgets/class-damena-register-form.php`, `includes/accounts/class-damena-register-handler.php`): fully editable Elementor Free buyer registration widget modeled on the Elementor Login widget (Form Fields, Button, Additional Options including Redirect After Registration, Custom Labels/Messages, Editor Preview states, and full Style tab controls) plus an **After Submissions** panel that sends a customizable HTML (or Plain Text) confirmation email to the newly registered buyer (and optional Admin Notification) with Damena Design System styling, token placeholders (`{email}`, `{username}`, `{catalogue_url}`, `{logo_html}`, etc.), AJAX submission with non-JS POST fallback, and `Damena_Form_Guard` protection.
+  - `[damena_register]`: retained temporarily as a deprecated backward-compatible fallback with a dismissible admin notice prompting replacement with the **Damena Register Form** widget.
   - `[damena_account]`: self-service account page for logged-in buyers: edit first/last/display name and email, change password (current password required), and delete the account (current password plus typed `DELETE` confirmation). Guests get a login prompt instead.
   - `[damena_reset_password]`: branded password reset at `/reset-password/`. Request state sends the reset email (link back to `/reset-password/?action=rp&key=...&login=...`); confirm state validates the key and sets the new password. Uses core functions (`get_password_reset_key`, `check_password_reset_key`, `reset_password`).
   - **Branded auth routing**: visitors never see a WordPress core login screen. `wp-login.php` **GET** visits route to `/login/` (or `/my-account/` when already signed in, `/reset-password/` with the "link sent" banner on `?checkemail=confirm`), while **login POSTs pass through to core authentication** — `login_form_login` fires before WordPress authenticates, so hijacking it would reject every attempt, correct password included. Failed logins are routed by `wp_login_failed` to `/login/?login_error=invalid` (styled banner, AJAX/REST/XML-RPC exempt), and successful buyer logins skip the dashboard via `login_redirect` (`/products/`). `wp-login.php?action=register` routes to `/register/`; `lostpassword` / `rp` / `resetpass` route to `/reset-password/` (carrying the key for emailed links). The `register_url` and `lostpassword_url` filters rebrand every matching link in WordPress, including the "Lost your password?" link of the Elementor Pro Login widget.
@@ -82,7 +83,8 @@ custom-damena-elementor-plugin/
 ├── includes/
 │   ├── class-plugin.php                 # Core Plugin Singleton (Category, Widget Registry, Asset Management)
 │   ├── accounts/
-│   │   └── class-damena-buyer-accounts.php   # Buyer accounts: auth routing, [damena_register], [damena_account], [damena_reset_password]
+│   │   ├── class-damena-buyer-accounts.php   # Buyer accounts: auth routing, [damena_account], [damena_reset_password], fallback [damena_register]
+│   │   └── class-damena-register-handler.php # Registration AJAX/POST handler & HTML confirmation email dispatcher
 │   ├── admin/
 │   │   └── class-damena-admin-settings.php # Feature Manager & Options Page
 │   ├── forms/
@@ -112,7 +114,8 @@ custom-damena-elementor-plugin/
 │       ├── class-damena-hero-section.php        # Damena Hero Section Carousel Widget Class
 │       ├── class-damena-mobile-menu.php         # Mobile Menu Open Trigger & Top-Layer Drawer
 │       ├── class-damena-mobile-menu-close.php   # Standalone Mobile Menu Close Button
-│       └── class-damena-process-timeline.php    # Damena Process Timeline Widget Class
+│       ├── class-damena-process-timeline.php    # Damena Process Timeline Widget Class
+│       └── class-damena-register-form.php       # Damena Register Form Widget Class
 └── assets/
     ├── css/
     │   ├── damena-admin-settings.css     # Options page admin styles
@@ -124,7 +127,8 @@ custom-damena-elementor-plugin/
     │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
     │   ├── damena-mobile-menu.css        # Touch-safe Mobile Menu & <dialog> drawer styles
     │   ├── damena-preloader.css          # Preloader overlay & transitions stylesheet
-    │   └── damena-process-timeline.css   # Scoped CSS (.damena-process-timeline-wrapper)
+    │   ├── damena-process-timeline.css   # Scoped CSS (.damena-process-timeline-wrapper)
+    │   └── damena-register-form.css      # Scoped Register Form widget styles
     ├── js/
     │   ├── damena-auth-bar.js            # Auth Bar dropdown controller
     │   ├── damena-contact-forms.js       # Contact & quote form validation + dial-code controller
@@ -133,6 +137,7 @@ custom-damena-elementor-plugin/
     │   ├── damena-mobile-menu.js         # Touch-safe Top-Layer <dialog> drawer controller
     │   ├── damena-preloader.js           # Preloader client controller, lifecycle & post-unlock hash scroll
     │   ├── damena-process-timeline.js    # Frontend IntersectionObserver, Tabs & Sticky Handler
+    │   ├── damena-register-form.js       # Register Form validation, password toggle & AJAX controller
     │   └── vendor/
     │       └── lottie.min.js             # Self-hosted Lottie-Web runtime (v5.12.2)
     └── lottie/

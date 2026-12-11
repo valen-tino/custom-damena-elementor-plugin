@@ -94,6 +94,13 @@ final class Plugin {
 			\Damena_Elementor_Widgets\Accounts\Damena_Buyer_Accounts::instance();
 		}
 
+		// Load Registration Form Handler (AJAX + POST fallback + dynamic cache opt-out)
+		if ( self::is_feature_enabled( 'widget_register_form' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+			require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-register-handler.php';
+			\Damena_Elementor_Widgets\Accounts\Damena_Register_Handler::instance();
+		}
+
 		// Load Fish Product Template Gating if feature is enabled
 		if ( self::is_feature_enabled( 'feature_fish_template_gating' ) ) {
 			require_once DAMENA_EWE_PATH . 'includes/templates/class-damena-template-gating.php';
@@ -171,6 +178,10 @@ final class Plugin {
 
 		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
 			$widgets['Damena_Auth_Bar'] = 'class-damena-auth-bar.php';
+		}
+
+		if ( self::is_feature_enabled( 'widget_register_form' ) ) {
+			$widgets['Damena_Register_Form'] = 'class-damena-register-form.php';
 		}
 
 		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
@@ -303,6 +314,35 @@ final class Plugin {
 			);
 		}
 
+		// Register Form Widget Styles & Scripts (if widget is enabled)
+		if ( self::is_feature_enabled( 'widget_register_form' ) ) {
+			wp_register_style(
+				'damena-register-form',
+				DAMENA_EWE_URL . 'assets/css/damena-register-form.css',
+				[ 'damena-google-fonts' ],
+				DAMENA_EWE_VERSION
+			);
+
+			wp_register_script(
+				'damena-register-form',
+				DAMENA_EWE_URL . 'assets/js/damena-register-form.js',
+				[ 'jquery' ],
+				DAMENA_EWE_VERSION,
+				true
+			);
+
+			wp_localize_script(
+				'damena-register-form',
+				'damenaRegisterFormConfig',
+				[
+					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
+					'ajaxAction'      => \Damena_Elementor_Widgets\Accounts\Damena_Register_Handler::AJAX_ACTION,
+					'submittingLabel' => __( 'Creating account...', 'custom-damena-elementor-plugin' ),
+					'messages'        => \Damena_Elementor_Widgets\Accounts\Damena_Register_Handler::get_default_messages(),
+				]
+			);
+		}
+
 		// Mobile Menu Open & Close Widgets Styles & Scripts (if enabled)
 		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
 			wp_register_style(
@@ -425,6 +465,11 @@ final class Plugin {
 			wp_enqueue_script( 'damena-auth-bar' );
 		}
 
+		if ( self::is_feature_enabled( 'widget_register_form' ) ) {
+			wp_enqueue_style( 'damena-register-form' );
+			wp_enqueue_script( 'damena-register-form' );
+		}
+
 		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {
 			wp_enqueue_style( 'damena-mobile-menu' );
 			wp_enqueue_script( 'damena-mobile-menu' );
@@ -464,6 +509,11 @@ final class Plugin {
 		if ( self::is_feature_enabled( 'widget_auth_bar' ) ) {
 			wp_enqueue_style( 'damena-auth-bar' );
 			wp_enqueue_script( 'damena-auth-bar' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_register_form' ) ) {
+			wp_enqueue_style( 'damena-register-form' );
+			wp_enqueue_script( 'damena-register-form' );
 		}
 
 		if ( self::is_feature_enabled( 'widget_mobile_menu' ) ) {

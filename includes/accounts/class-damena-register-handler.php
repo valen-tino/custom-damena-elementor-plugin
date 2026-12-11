@@ -1,0 +1,951 @@
+<?php
+namespace Damena_Elementor_Widgets\Accounts;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Damena Registration Handler & HTML Email Dispatcher.
+ *
+ * Processes buyer account submissions from the Damena Register Form Elementor
+ * widget via admin-ajax.php (with a progressive non-JS POST fallback on init).
+ * Reads widget configuration (password rules, redirect target, and HTML email
+ * templates) server-side from the saved Elementor document so client inputs
+ * cannot tamper with recipients, email bodies, or redirect destinations.
+ */
+class Damena_Register_Handler {
+
+	/**
+	 * Elementor widget slug.
+	 */
+	const WIDGET_NAME = 'damena-register-form';
+
+	/**
+	 * WordPress AJAX action name.
+	 */
+	const AJAX_ACTION = 'damena_register_submit';
+
+	/**
+	 * Nonce action & field name.
+	 */
+	const NONCE_ACTION = 'damena_register_form';
+	const NONCE_FIELD  = '_damena_reg_form_nonce';
+
+	/**
+	 * Hidden POST marker for the widget form.
+	 */
+	const POST_SUBMIT_KEY = 'damena_register_form_submit';
+
+	/**
+	 * Single instance.
+	 *
+	 * @var Damena_Register_Handler|null
+	 */
+	private static $instance = null;
+
+	/**
+	 * Get Instance.
+	 *
+	 * @return Damena_Register_Handler
+	 */
+	public static function instance() {
+		if ( is_null( self::$instance ) ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	/**
+	 * Constructor.
+	 */
+	private function __construct() {
+		add_action( 'init', [ $this, 'handle_post_fallback' ], 20 );
+		add_action( 'wp_ajax_nopriv_' . self::AJAX_ACTION, [ $this, 'handle_ajax_submit' ] );
+		add_action( 'wp_ajax_' . self::AJAX_ACTION, [ $this, 'handle_ajax_submit' ] );
+		add_filter( 'elementor/element/is_dynamic_content', [ $this, 'mark_widget_dynamic' ], 10, 3 );
+	}
+
+	/**
+	 * Prevent Elementor Element Caching from serving stale nonces or login states.
+	 *
+	 * @param bool   $is_dynamic Whether Elementor treats the widget as dynamic.
+	 * @param array  $raw_data   Raw element data array.
+	 * @param object $element    Element instance.
+	 * @return bool
+	 */
+	public function mark_widget_dynamic( $is_dynamic, $raw_data, $element ) {
+		if ( isset( $raw_data['widgetType'] ) && self::WIDGET_NAME === $raw_data['widgetType'] ) {
+			return true;
+		}
+
+		return $is_dynamic;
+	}
+
+	/**
+	 * Default user-facing status and validation messages.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function get_default_messages() {
+		return [
+			'nonce'             => __( 'Your session timed out. Please refresh and try again.', 'custom-damena-elementor-plugin' ),
+			'invalid_form'      => __( 'This registration form could not be verified. Please refresh and try again.', 'custom-damena-elementor-plugin' ),
+			'already_logged_in' => __( 'You are already logged in with an active account.', 'custom-damena-elementor-plugin' ),
+			'invalid_email'     => __( 'Please enter a valid email address, such as name@company.com.', 'custom-damena-elementor-plugin' ),
+			'email_used'        => __( 'An account with that email already exists. Try logging in instead.', 'custom-damena-elementor-plugin' ),
+			/* translators: %d: Minimum required password character count. */
+			'short_password'    => __( 'The password must be at least %d characters.', 'custom-damena-elementor-plugin' ),
+			'failed'            => __( 'We could not create the account. Please try again.', 'custom-damena-elementor-plugin' ),
+			'success'           => __( 'Your buyer account is ready. You are now logged in and a confirmation email has been sent.', 'custom-damena-elementor-plugin' ),
+			'email_warning'     => __( 'Your buyer account was created and logged in, though the confirmation email could not be delivered right now.', 'custom-damena-elementor-plugin' ),
+		];
+	}
+
+	/**
+	 * Default domain-based sender email address.
+	 *
+	 * @return string
+	 */
+	public static function get_default_from_email() {
+		$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		$host = preg_replace( '/^www\./i', '', $host );
+
+		if ( $host && false !== strpos( $host, '.' ) ) {
+			$candidate = 'noreply@' . sanitize_text_field( $host );
+			if ( is_email( $candidate ) ) {
+				return $candidate;
+			}
+		}
+
+		$admin_email = (string) get_option( 'admin_email' );
+		return is_email( $admin_email ) ? $admin_email : '';
+	}
+
+	/**
+	 * Default responsive HTML confirmation email sent to newly registered buyers.
+	 *
+	 * Uses table-based layout and Damena Design System tokens for reliable
+	 * rendering across major email clients.
+	 *
+	 * @return string
+	 */
+	public static function get_default_confirmation_email_html() {
+		return <<<'HTML'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Welcome to {site_name}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F5EFE2;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#34495D;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#F5EFE2;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #D8CDB6;border-radius:12px;overflow:hidden;border-collapse:separate;">
+          <!-- Header -->
+          <tr>
+            <td align="center" bgcolor="#10273C" style="background-color:#10273C;padding:28px 24px;border-bottom:3px solid #E4BE21;">
+              {logo_html}
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px 28px;color:#34495D;font-size:15px;line-height:1.65;">
+              <h1 style="margin:0 0 14px 0;color:#10273C;font-size:22px;line-height:1.3;font-weight:700;">
+                Your Buyer Account Is Ready
+              </h1>
+              <p style="margin:0 0 16px 0;">
+                Hello <strong>{email}</strong>,
+              </p>
+              <p style="margin:0 0 20px 0;">
+                Thank you for registering with <strong>{site_name}</strong>. Your buyer account is active immediately, so you can explore product specifications, stock availability, and wholesale pricing right away.
+              </p>
+
+              <!-- Account Details Card -->
+              <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#FBF8F1;border:1px solid #D8CDB6;border-radius:8px;margin:0 0 24px 0;">
+                <tr>
+                  <td style="padding:18px 20px;">
+                    <div style="font-size:12px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:#146342;margin:0 0 6px 0;">
+                      Account Status: Active
+                    </div>
+                    <div style="font-size:14px;line-height:1.6;color:#10273C;">
+                      <strong>Registered Email:</strong> {email}<br />
+                      <strong>Username:</strong> {username}
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Primary CTA -->
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0;">
+                <tr>
+                  <td align="center" bgcolor="#10273C" style="background-color:#10273C;border-radius:8px;">
+                    <a href="{catalogue_url}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">
+                      Browse the Catalogue
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 20px 0;font-size:14px;color:#53606E;">
+                You can update your profile or password anytime from <a href="{account_url}" style="color:#14415F;font-weight:600;text-decoration:underline;">My Account</a>.
+              </p>
+
+              <p style="margin:0;font-size:14px;color:#53606E;">
+                If you did not create this account, please reset your password at <a href="{reset_password_url}" style="color:#14415F;text-decoration:underline;">{reset_password_url}</a> or reply to this email.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td bgcolor="#0D2D45" style="background-color:#0D2D45;padding:26px 28px;color:#C9D6E2;font-size:12px;line-height:1.6;">
+              <div style="font-size:14px;font-weight:700;color:#FFFFFF;margin:0 0 4px 0;">
+                PT. Damena Sumber Rejeki
+              </div>
+              <div style="margin:0 0 14px 0;">
+                Gg. Mina Utama, Jl Pesanggaran No 8, Bypass Ngurah Rai, Sesetan, Denpasar Selatan 80222
+              </div>
+              <div style="border-top:1px solid #1E3A54;padding-top:14px;">
+                General: <a href="tel:+623617204488" style="color:#FFFFFF;text-decoration:none;">+62 361 7204488</a> &middot; <a href="mailto:info@damenabali.com" style="color:#E4BE21;text-decoration:none;">info@damenabali.com</a><br />
+                Inquiry: <a href="https://wa.me/6282147975522" style="color:#FFFFFF;text-decoration:none;">+62 821-4797-5522</a> &middot; <a href="mailto:marketing@damenabali.com" style="color:#E4BE21;text-decoration:none;">marketing@damenabali.com</a>
+              </div>
+              <div style="margin-top:14px;color:#C9D6E2;">
+                &copy; {year} {site_name}. This is an automated registration confirmation.
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+HTML;
+	}
+
+	/**
+	 * Default HTML template for optional Admin Notification action.
+	 *
+	 * @return string
+	 */
+	public static function get_default_admin_email_html() {
+		return <<<'HTML'
+<div style="background-color:#F5EFE2;padding:24px 12px;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#34495D;">
+  <table role="presentation" align="center" width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #D8CDB6;border-radius:12px;overflow:hidden;">
+    <tr>
+      <td bgcolor="#10273C" style="background-color:#10273C;padding:20px 24px;color:#FFFFFF;font-size:16px;font-weight:700;">
+        New Buyer Account Registration ({site_name})
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px;font-size:14px;line-height:1.65;">
+        <p style="margin:0 0 12px 0;">A new buyer has registered through the website:</p>
+        <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#FBF8F1;border:1px solid #D8CDB6;border-radius:8px;">
+          <tr>
+            <td style="padding:14px 16px;">
+              <strong>Email:</strong> {email}<br />
+              <strong>Username:</strong> {username}<br />
+              <strong>Registered:</strong> {date} {time}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</div>
+HTML;
+	}
+
+	/**
+	 * Default plain-text confirmation email fallback.
+	 *
+	 * @return string
+	 */
+	public static function get_default_confirmation_email_plain() {
+		return "Hello {email},\n\n"
+			. "Thank you for registering with {site_name}. Your buyer account is active immediately.\n\n"
+			. "Registered Email: {email}\n"
+			. "Username: {username}\n\n"
+			. "Browse the catalogue: {catalogue_url}\n"
+			. "Manage your account: {account_url}\n\n"
+			. "If you did not create this account, reset your password here: {reset_password_url}\n\n"
+			. "{site_name}";
+	}
+
+	/**
+	 * Handle progressive non-JS POST fallback on init before headers are sent.
+	 */
+	public function handle_post_fallback() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '';
+		if ( 'POST' !== $method || wp_doing_ajax() ) {
+			return;
+		}
+		if ( ! isset( $_POST[ self::POST_SUBMIT_KEY ] ) ) {
+			return;
+		}
+
+		$post_id    = isset( $_POST['damena_post_id'] ) ? absint( $_POST['damena_post_id'] ) : 0;
+		$widget_id  = isset( $_POST['damena_widget_id'] ) ? sanitize_text_field( wp_unslash( $_POST['damena_widget_id'] ) ) : '';
+		$queried_id = isset( $_POST['damena_queried_id'] ) ? absint( $_POST['damena_queried_id'] ) : 0;
+
+		$back = wp_get_referer() ? wp_get_referer() : home_url( '/register/' );
+		$back = remove_query_arg( [ 'damena_reg_error', 'damena_reg_success', 'damena_reg_email_warn' ], $back );
+
+		$settings = $this->resolve_widget_settings( $post_id, $widget_id, $queried_id );
+		if ( null === $settings ) {
+			wp_safe_redirect( add_query_arg( 'damena_reg_error', 'invalid_form', $back ) );
+			exit;
+		}
+
+		$result = $this->process_registration( $_POST, $settings );
+
+		if ( empty( $result['success'] ) ) {
+			if ( 'already_logged_in' === $result['code'] && ! empty( $result['redirect_url'] ) ) {
+				wp_safe_redirect( $result['redirect_url'] );
+				exit;
+			}
+			wp_safe_redirect( add_query_arg( 'damena_reg_error', $result['code'], $back ) );
+			exit;
+		}
+
+		if ( ! empty( $result['redirect_url'] ) ) {
+			wp_safe_redirect( $result['redirect_url'] );
+			exit;
+		}
+
+		$args = [ 'damena_reg_success' => '1' ];
+		if ( isset( $result['email_sent'] ) && false === $result['email_sent'] ) {
+			$args['damena_reg_email_warn'] = '1';
+		}
+
+		wp_safe_redirect( add_query_arg( $args, $back ) );
+		exit;
+	}
+
+	/**
+	 * Handle AJAX registration submissions from the Elementor widget.
+	 */
+	public function handle_ajax_submit() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '';
+		if ( 'POST' !== $method ) {
+			wp_send_json_error(
+				[
+					'code'    => 'invalid_form',
+					'message' => self::get_default_messages()['invalid_form'],
+				],
+				405
+			);
+		}
+
+		$post_id    = isset( $_POST['damena_post_id'] ) ? absint( $_POST['damena_post_id'] ) : 0;
+		$widget_id  = isset( $_POST['damena_widget_id'] ) ? sanitize_text_field( wp_unslash( $_POST['damena_widget_id'] ) ) : '';
+		$queried_id = isset( $_POST['damena_queried_id'] ) ? absint( $_POST['damena_queried_id'] ) : 0;
+
+		$settings = $this->resolve_widget_settings( $post_id, $widget_id, $queried_id );
+		if ( null === $settings ) {
+			wp_send_json_error(
+				[
+					'code'    => 'invalid_form',
+					'message' => self::get_default_messages()['invalid_form'],
+				],
+				400
+			);
+		}
+
+		$result = $this->process_registration( $_POST, $settings );
+
+		if ( empty( $result['success'] ) ) {
+			$status = ( 'nonce' === $result['code'] ) ? 403 : 422;
+			wp_send_json_error(
+				[
+					'code'         => $result['code'],
+					'message'      => $result['message'],
+					'field_errors' => $result['field_errors'],
+					'redirect_url' => $result['redirect_url'],
+				],
+				$status
+			);
+		}
+
+		wp_send_json_success(
+			[
+				'code'         => 'success',
+				'message'      => $result['message'],
+				'email_sent'   => $result['email_sent'],
+				'redirect_url' => $result['redirect_url'],
+			]
+		);
+	}
+
+	/**
+	 * Core validation, user creation, auto-login, email dispatch, and redirect logic.
+	 *
+	 * @param array $raw_input Submitted POST input.
+	 * @param array $settings  Resolved Elementor widget settings.
+	 * @return array<string, mixed>
+	 */
+	private function process_registration( array $raw_input, array $settings ) {
+		require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+
+		if ( ! \Damena_Elementor_Widgets\Security\Damena_Form_Guard::check( 'register' ) ) {
+			return [
+				'success'      => false,
+				'code'         => 'nonce',
+				'message'      => $this->get_configured_message( 'nonce', $settings ),
+				'field_errors' => [],
+				'redirect_url' => '',
+			];
+		}
+
+		if ( is_user_logged_in() ) {
+			return [
+				'success'      => false,
+				'code'         => 'already_logged_in',
+				'message'      => $this->get_configured_message( 'already_logged_in', $settings ),
+				'field_errors' => [],
+				'redirect_url' => home_url( '/my-account/' ),
+			];
+		}
+
+		$nonce = isset( $raw_input[ self::NONCE_FIELD ] ) ? sanitize_text_field( wp_unslash( $raw_input[ self::NONCE_FIELD ] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, self::NONCE_ACTION ) ) {
+			return [
+				'success'      => false,
+				'code'         => 'nonce',
+				'message'      => $this->get_configured_message( 'nonce', $settings ),
+				'field_errors' => [],
+				'redirect_url' => '',
+			];
+		}
+
+		$email      = isset( $raw_input['reg_email'] ) ? sanitize_email( wp_unslash( $raw_input['reg_email'] ) ) : '';
+		$password   = isset( $raw_input['reg_password'] ) ? (string) wp_unslash( $raw_input['reg_password'] ) : '';
+		$min_length = max( 8, absint( $settings['min_password_length'] ?? 8 ) );
+
+		if ( ! $email || ! is_email( $email ) ) {
+			$msg = $this->get_configured_message( 'invalid_email', $settings );
+			return [
+				'success'      => false,
+				'code'         => 'invalid_email',
+				'message'      => $msg,
+				'field_errors' => [ 'reg_email' => $msg ],
+				'redirect_url' => '',
+			];
+		}
+
+		if ( email_exists( $email ) ) {
+			$msg = $this->get_configured_message( 'email_used', $settings );
+			return [
+				'success'      => false,
+				'code'         => 'email_used',
+				'message'      => $msg,
+				'field_errors' => [ 'reg_email' => $msg ],
+				'redirect_url' => '',
+			];
+		}
+
+		if ( mb_strlen( $password, 'UTF-8' ) < $min_length ) {
+			$msg = $this->get_configured_message( 'short_password', $settings, $min_length );
+			return [
+				'success'      => false,
+				'code'         => 'short_password',
+				'message'      => $msg,
+				'field_errors' => [ 'reg_password' => $msg ],
+				'redirect_url' => '',
+			];
+		}
+
+		$username = sanitize_user( strtolower( (string) strtok( $email, '@' ) ) );
+		if ( '' === $username ) {
+			$username = 'buyer';
+		}
+		$base = $username;
+		$i    = 1;
+		while ( username_exists( $username ) ) {
+			$username = $base . $i;
+			$i++;
+		}
+
+		$user_id = wp_create_user( $username, $password, $email );
+		if ( is_wp_error( $user_id ) || ! $user_id ) {
+			return [
+				'success'      => false,
+				'code'         => 'failed',
+				'message'      => $this->get_configured_message( 'failed', $settings ),
+				'field_errors' => [],
+				'redirect_url' => '',
+			];
+		}
+
+		$user = new \WP_User( $user_id );
+		$user->set_role( 'subscriber' );
+
+		if ( 'yes' === ( $settings['auto_login'] ?? 'yes' ) ) {
+			wp_set_current_user( $user_id );
+			wp_set_auth_cookie( $user_id, true );
+		}
+
+		$submit_actions = isset( $settings['submit_actions'] ) && is_array( $settings['submit_actions'] )
+			? $settings['submit_actions']
+			: [ 'confirmation_email' ];
+
+		$email_sent = null;
+		if ( in_array( 'confirmation_email', $submit_actions, true ) ) {
+			$email_sent = $this->send_confirmation_email( $user, $settings );
+		}
+
+		if ( in_array( 'admin_email', $submit_actions, true ) ) {
+			$this->send_admin_notification( $user, $settings );
+		}
+
+		/**
+		 * Fires after a buyer registers through the Damena Register Form widget.
+		 *
+		 * @param int       $user_id    Created WordPress user ID.
+		 * @param array     $settings   Resolved Elementor widget settings.
+		 * @param bool|null $email_sent Whether confirmation email was dispatched (null if disabled).
+		 */
+		do_action( 'damena_register_form/user_registered', $user_id, $settings, $email_sent );
+
+		$redirect_url = $this->resolve_redirect_url( $settings );
+
+		$message = $this->get_configured_message( 'success', $settings );
+		if ( false === $email_sent ) {
+			$message = $this->get_configured_message( 'email_warning', $settings );
+		}
+
+		return [
+			'success'      => true,
+			'user_id'      => $user_id,
+			'email_sent'   => $email_sent,
+			'redirect_url' => $redirect_url,
+			'message'      => $message,
+			'code'         => 'success',
+			'field_errors' => [],
+		];
+	}
+
+	/**
+	 * Resolve redirect destination from Additional Options (matching Login widget).
+	 *
+	 * @param array $settings Widget settings.
+	 * @return string Validated same-origin URL, or empty string when disabled.
+	 */
+	private function resolve_redirect_url( array $settings ) {
+		if ( 'yes' !== ( $settings['redirect_after_register'] ?? 'yes' ) ) {
+			return '';
+		}
+
+		$default_target = home_url( '/products/' );
+		$raw_url        = isset( $settings['redirect_url']['url'] ) ? trim( (string) $settings['redirect_url']['url'] ) : '';
+
+		if ( '' === $raw_url ) {
+			return $default_target;
+		}
+
+		if ( 0 === strpos( $raw_url, '/' ) && 0 !== strpos( $raw_url, '//' ) ) {
+			$candidate = home_url( $raw_url );
+		} else {
+			$candidate = esc_url_raw( $raw_url );
+		}
+
+		return wp_validate_redirect( $candidate, $default_target );
+	}
+
+	/**
+	 * Resolve user-facing message from Custom Messages overrides or defaults.
+	 *
+	 * @param string $code       Message key.
+	 * @param array  $settings   Widget settings.
+	 * @param int    $min_length Minimum password length for formatting.
+	 * @return string
+	 */
+	public function get_configured_message( $code, array $settings, $min_length = 8 ) {
+		$defaults = self::get_default_messages();
+		$base     = $defaults[ $code ] ?? $defaults['failed'];
+
+		if ( 'yes' === ( $settings['custom_messages'] ?? '' ) ) {
+			$custom_key = 'msg_' . $code;
+			if ( ! empty( $settings[ $custom_key ] ) && is_string( $settings[ $custom_key ] ) ) {
+				$base = $settings[ $custom_key ];
+			}
+		}
+
+		if ( 'short_password' === $code && false !== strpos( $base, '%d' ) ) {
+			return sprintf( $base, (int) $min_length );
+		}
+
+		return $base;
+	}
+
+	/**
+	 * Send confirmation email to the newly registered buyer.
+	 *
+	 * @param \WP_User $user     Newly created user.
+	 * @param array    $settings Widget settings.
+	 * @return bool
+	 */
+	private function send_confirmation_email( \WP_User $user, array $settings ) {
+		$content_type = ( 'plain' === ( $settings['confirmation_email_content_type'] ?? 'html' ) ) ? 'plain' : 'html';
+		$body         = 'plain' === $content_type
+			? (string) ( $settings['confirmation_email_plain'] ?? '' )
+			: (string) ( $settings['confirmation_email_html'] ?? '' );
+
+		if ( '' === trim( $body ) ) {
+			$body = 'plain' === $content_type
+				? self::get_default_confirmation_email_plain()
+				: self::get_default_confirmation_email_html();
+		}
+
+		$subject = ! empty( $settings['confirmation_email_subject'] )
+			? (string) $settings['confirmation_email_subject']
+			: __( 'Welcome to Damena Seafood: Your Buyer Account Is Ready', 'custom-damena-elementor-plugin' );
+
+		return $this->send_configured_email(
+			[
+				'to'           => $user->user_email,
+				'subject'      => $subject,
+				'body'         => $body,
+				'content_type' => $content_type,
+				'from_name'    => (string) ( $settings['confirmation_email_from_name'] ?? get_bloginfo( 'name' ) ),
+				'from_email'   => (string) ( $settings['confirmation_email_from'] ?? self::get_default_from_email() ),
+				'reply_to'     => (string) ( $settings['confirmation_email_reply_to'] ?? get_option( 'admin_email' ) ),
+				'cc'           => (string) ( $settings['confirmation_email_cc'] ?? '' ),
+				'bcc'          => (string) ( $settings['confirmation_email_bcc'] ?? '' ),
+			],
+			$user,
+			$settings
+		);
+	}
+
+	/**
+	 * Send optional admin notification email after registration.
+	 *
+	 * @param \WP_User $user     Newly created user.
+	 * @param array    $settings Widget settings.
+	 * @return bool
+	 */
+	private function send_admin_notification( \WP_User $user, array $settings ) {
+		$to = ! empty( $settings['admin_email_to'] )
+			? (string) $settings['admin_email_to']
+			: (string) get_option( 'admin_email' );
+
+		$content_type = ( 'plain' === ( $settings['admin_email_content_type'] ?? 'html' ) ) ? 'plain' : 'html';
+		$body         = 'plain' === $content_type
+			? (string) ( $settings['admin_email_plain'] ?? '' )
+			: (string) ( $settings['admin_email_html'] ?? '' );
+
+		if ( '' === trim( $body ) ) {
+			$body = 'plain' === $content_type
+				? "New buyer registration on {site_name}\nEmail: {email}\nUsername: {username}\nRegistered: {date} {time}"
+				: self::get_default_admin_email_html();
+		}
+
+		$subject = ! empty( $settings['admin_email_subject'] )
+			? (string) $settings['admin_email_subject']
+			: __( 'New Buyer Account Registration: {email}', 'custom-damena-elementor-plugin' );
+
+		return $this->send_configured_email(
+			[
+				'to'           => $to,
+				'subject'      => $subject,
+				'body'         => $body,
+				'content_type' => $content_type,
+				'from_name'    => (string) ( $settings['confirmation_email_from_name'] ?? get_bloginfo( 'name' ) ),
+				'from_email'   => (string) ( $settings['confirmation_email_from'] ?? self::get_default_from_email() ),
+				'reply_to'     => $user->user_email,
+				'cc'           => '',
+				'bcc'          => '',
+			],
+			$user,
+			$settings
+		);
+	}
+
+	/**
+	 * Shared email builder and dispatcher with header sanitization and token replacement.
+	 *
+	 * @param array    $config   Email configuration.
+	 * @param \WP_User $user     Registered user.
+	 * @param array    $settings Widget settings.
+	 * @return bool
+	 */
+	private function send_configured_email( array $config, \WP_User $user, array $settings ) {
+		$recipients = $this->parse_email_list( $config['to'] );
+		if ( empty( $recipients ) ) {
+			return false;
+		}
+
+		$is_html = ( 'html' === $config['content_type'] );
+
+		$subject = $this->replace_placeholders( $config['subject'], $user, $settings, false );
+		$subject = $this->sanitize_header_value( wp_strip_all_tags( $subject ) );
+
+		$body = $this->replace_placeholders( $config['body'], $user, $settings, $is_html );
+		if ( $is_html ) {
+			$body = str_replace( [ "\r\n", "\r" ], "\n", $body );
+		} else {
+			$body = wp_strip_all_tags( $body );
+		}
+
+		$from_name = $this->sanitize_header_value(
+			$this->replace_placeholders( $config['from_name'], $user, $settings, false )
+		);
+		$from_name = str_replace( [ '<', '>', '"' ], '', $from_name );
+		if ( '' === $from_name ) {
+			$from_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		}
+
+		$from_email = sanitize_email( $this->sanitize_header_value( $config['from_email'] ) );
+		if ( ! is_email( $from_email ) ) {
+			$from_email = self::get_default_from_email();
+		}
+
+		$headers = [];
+		if ( is_email( $from_email ) ) {
+			$headers[] = sprintf( 'From: %s <%s>', $from_name, $from_email );
+		}
+
+		$reply_to = sanitize_email( $this->sanitize_header_value( $config['reply_to'] ) );
+		if ( is_email( $reply_to ) ) {
+			$headers[] = sprintf( 'Reply-To: %s', $reply_to );
+		}
+
+		if ( $is_html ) {
+			$headers[] = 'Content-Type: text/html; charset=UTF-8';
+		} else {
+			$headers[] = 'Content-Type: text/plain; charset=UTF-8';
+		}
+
+		foreach ( $this->parse_email_list( $config['cc'] ) as $cc ) {
+			$headers[] = 'Cc: ' . $cc;
+		}
+		foreach ( $this->parse_email_list( $config['bcc'] ) as $bcc ) {
+			$headers[] = 'Bcc: ' . $bcc;
+		}
+
+		$sent = wp_mail( $recipients, $subject, $body, $headers );
+
+		if ( ! $sent ) {
+			error_log(
+				sprintf(
+					'[Damena Register Form] wp_mail() failed for recipient %s.',
+					implode( ', ', $recipients )
+				)
+			);
+		}
+
+		return (bool) $sent;
+	}
+
+	/**
+	 * Replace supported placeholders in a single pass with context-appropriate escaping.
+	 *
+	 * @param string   $template Raw template content.
+	 * @param \WP_User $user     Newly created user.
+	 * @param array    $settings Widget settings.
+	 * @param bool     $is_html  Whether HTML escaping applies.
+	 * @return string
+	 */
+	private function replace_placeholders( $template, \WP_User $user, array $settings, $is_html ) {
+		$site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		$logo_url  = $this->resolve_logo_url( $settings );
+
+		$escape_text = function ( $value ) use ( $is_html ) {
+			return $is_html ? esc_html( (string) $value ) : (string) $value;
+		};
+		$escape_url = function ( $value ) use ( $is_html ) {
+			return $is_html ? esc_url( (string) $value ) : esc_url_raw( (string) $value );
+		};
+
+		if ( $is_html ) {
+			if ( '' !== $logo_url ) {
+				$logo_html = '<img src="' . esc_url( $logo_url ) . '" alt="' . esc_attr( $site_name ) . '" width="220" style="display:block;margin:0 auto;max-width:220px;width:100%;height:auto;border:0;" />';
+			} else {
+				$logo_html = '<span style="display:inline-block;font-size:18px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#FFFFFF;">' . esc_html( $site_name ) . '</span>';
+			}
+		} else {
+			$logo_html = $site_name;
+		}
+
+		$replacements = [
+			'{email}'              => $escape_text( $user->user_email ),
+			'[field id="email"]'   => $escape_text( $user->user_email ),
+			'[email]'              => $escape_text( $user->user_email ),
+			'{username}'           => $escape_text( $user->user_login ),
+			'[username]'           => $escape_text( $user->user_login ),
+			'{site_name}'          => $escape_text( $site_name ),
+			'{year}'               => $escape_text( wp_date( 'Y' ) ),
+			'{date}'               => $escape_text( wp_date( get_option( 'date_format' ) ) ),
+			'{time}'               => $escape_text( wp_date( get_option( 'time_format' ) ) ),
+			'{site_url}'           => $escape_url( home_url( '/' ) ),
+			'{catalogue_url}'      => $escape_url( home_url( '/products/' ) ),
+			'{account_url}'        => $escape_url( home_url( '/my-account/' ) ),
+			'{login_url}'          => $escape_url( home_url( '/login/' ) ),
+			'{reset_password_url}' => $escape_url( home_url( '/reset-password/' ) ),
+			'{logo_url}'           => $escape_url( $logo_url ),
+			'{logo_html}'          => $logo_html,
+		];
+
+		return strtr( (string) $template, $replacements );
+	}
+
+	/**
+	 * Resolve optional brand logo URL from widget control or WordPress custom logo.
+	 *
+	 * @param array $settings Widget settings.
+	 * @return string
+	 */
+	private function resolve_logo_url( array $settings ) {
+		if ( ! empty( $settings['confirmation_email_logo']['id'] ) ) {
+			$attachment_url = wp_get_attachment_image_url( absint( $settings['confirmation_email_logo']['id'] ), 'medium' );
+			if ( $attachment_url ) {
+				return $attachment_url;
+			}
+		}
+
+		if ( ! empty( $settings['confirmation_email_logo']['url'] ) ) {
+			return (string) $settings['confirmation_email_logo']['url'];
+		}
+
+		$custom_logo_id = get_theme_mod( 'custom_logo' );
+		if ( $custom_logo_id ) {
+			$custom_logo_url = wp_get_attachment_image_url( absint( $custom_logo_id ), 'medium' );
+			if ( $custom_logo_url ) {
+				return $custom_logo_url;
+			}
+		}
+
+		return '';
+	}
+
+	/**
+	 * Parse comma-separated email addresses and keep only valid emails.
+	 *
+	 * @param string $raw Comma-separated email list.
+	 * @return array<int, string>
+	 */
+	private function parse_email_list( $raw ) {
+		$emails = [];
+		foreach ( explode( ',', (string) $raw ) as $part ) {
+			$clean = sanitize_email( $this->sanitize_header_value( $part ) );
+			if ( $clean && is_email( $clean ) ) {
+				$emails[] = $clean;
+			}
+		}
+		return array_values( array_unique( $emails ) );
+	}
+
+	/**
+	 * Strip CR/LF sequences to guard against email header injection.
+	 *
+	 * @param string $value Raw header string.
+	 * @return string
+	 */
+	private function sanitize_header_value( $value ) {
+		return trim( str_replace( [ "\r", "\n", "\0" ], '', (string) $value ) );
+	}
+
+	/**
+	 * Look up saved Elementor widget settings server-side by (post_id, widget_id).
+	 *
+	 * @param int    $post_id    Elementor document post ID containing the widget.
+	 * @param string $widget_id  Elementor widget ID.
+	 * @param int    $queried_id Optional queried post ID for dynamic tags context.
+	 * @return array<string, mixed>|null Null when document or widget cannot be verified.
+	 */
+	private function resolve_widget_settings( $post_id, $widget_id, $queried_id = 0 ) {
+		if ( ! $post_id || '' === $widget_id || ! class_exists( '\Elementor\Plugin' ) ) {
+			return null;
+		}
+
+		$status = get_post_status( $post_id );
+		if ( ! $status ) {
+			return null;
+		}
+		if ( 'publish' !== $status && ! current_user_can( 'edit_post', $post_id ) ) {
+			return null;
+		}
+
+		$elementor = \Elementor\Plugin::$instance;
+		$document  = $elementor->documents->get( $post_id );
+		if ( ! $document ) {
+			return null;
+		}
+
+		$element = $this->find_element_recursive( $document->get_elements_data(), $widget_id );
+		if ( empty( $element ) ) {
+			return null;
+		}
+
+		if ( ! empty( $element['templateID'] ) ) {
+			$template_id  = absint( $element['templateID'] );
+			$template_doc = $elementor->documents->get( $template_id );
+			if ( ! $template_doc ) {
+				return null;
+			}
+			$template_data = $template_doc->get_elements_data();
+			if ( empty( $template_data[0] ) ) {
+				return null;
+			}
+			$element = $template_data[0];
+		}
+
+		if ( 'widget' !== ( $element['elType'] ?? '' ) || self::WIDGET_NAME !== ( $element['widgetType'] ?? '' ) ) {
+			return null;
+		}
+
+		// Ensure custom widget types are registered during init/AJAX requests.
+		$elementor->widgets_manager->get_widget_types( self::WIDGET_NAME );
+
+		$switched = false;
+		if ( $queried_id > 0 && 'publish' === get_post_status( $queried_id ) ) {
+			$elementor->db->switch_to_post( $queried_id );
+			$switched = true;
+		}
+
+		try {
+			$widget = $elementor->elements_manager->create_element_instance( $element );
+			if ( ! $widget || ! method_exists( $widget, 'get_settings_for_display' ) ) {
+				return null;
+			}
+			return $widget->get_settings_for_display();
+		} finally {
+			if ( $switched ) {
+				$elementor->db->restore_current_post();
+			}
+		}
+	}
+
+	/**
+	 * Recursively locate an Elementor element by its ID inside an elements tree.
+	 *
+	 * @param array  $elements  Elementor elements array.
+	 * @param string $target_id Widget/element ID.
+	 * @return array<string, mixed>|null
+	 */
+	private function find_element_recursive( $elements, $target_id ) {
+		if ( ! is_array( $elements ) ) {
+			return null;
+		}
+
+		foreach ( $elements as $element ) {
+			if ( isset( $element['id'] ) && $target_id === $element['id'] ) {
+				return $element;
+			}
+
+			if ( ! empty( $element['elements'] ) && is_array( $element['elements'] ) ) {
+				$found = $this->find_element_recursive( $element['elements'], $target_id );
+				if ( null !== $found ) {
+					return $found;
+				}
+			}
+		}
+
+		return null;
+	}
+}

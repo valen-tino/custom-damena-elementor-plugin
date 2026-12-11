@@ -88,6 +88,14 @@ class Damena_Buyer_Accounts {
 		// page, buyers skip the dashboard after a successful login.
 		add_action( 'wp_login_failed', [ $this, 'redirect_failed_login' ] );
 		add_filter( 'login_redirect', [ $this, 'filter_login_redirect' ], 10, 3 );
+
+		// Deprecation admin notice while [damena_register] remains placed on a page.
+		if ( is_admin() ) {
+			add_action( 'admin_init', [ $this, 'handle_dismiss_register_notice' ] );
+			add_action( 'admin_notices', [ $this, 'maybe_print_deprecated_register_notice' ] );
+		}
+		add_action( 'save_post', [ $this, 'clear_deprecated_register_shortcode_cache' ] );
+		add_action( 'deleted_post', [ $this, 'clear_deprecated_register_shortcode_cache' ] );
 	}
 
 	/**
@@ -361,7 +369,7 @@ class Damena_Buyer_Accounts {
 		.damena-account label{display:block;font-size:.9375rem;font-weight:600;color:#10273C;margin:.875rem 0 .375rem 0}
 		.damena-account input{display:block;width:100%;box-sizing:border-box;min-height:44px;font-size:1rem;color:#34495D;background:#FFFFFF;border:1px solid #8C826E;border-radius:8px;padding:.5rem .875rem}
 		.damena-account input:focus{border-color:#14415F;outline:2px solid #14415F;outline-offset:0}
-		.damena-account .da-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background-color:#10273C;color:#FFFFFF;font-weight:600;font-size:1rem;border-radius:8px;border:1px solid #10273C;padding:.75rem 1.75rem;margin-top:1rem;cursor:pointer;text-decoration:none}
+		.damena-account .da-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background-color:#10273C;color:#FFFFFF;font-weight:600;font-size:1rem;border-radius:8px;border:1px solid #10273C;padding:.75rem 1.75rem;margin-top:1rem;cursor:pointer;text-decoration:none;transition:transform .2s ease-in,box-shadow .2s ease-in,background-color .2s ease-in,color .2s ease-in,border-color .2s ease-in}
 		.damena-account .da-btn:hover{background-color:#14415F;border-color:#14415F;color:#FFFFFF}
 		.damena-account .da-btn:focus-visible{outline:3px solid #14415F;outline-offset:2px}
 		.damena-account .da-btn-outline{background-color:#FFFFFF;color:#14415F;border:1px solid #8C826E}
@@ -382,8 +390,9 @@ class Damena_Buyer_Accounts {
 	}
 
 	/**
-	 * [damena_register] render.
+	 * [damena_register] render (deprecated temporary fallback).
 	 *
+	 * @deprecated Use the Damena Register Form Elementor widget (damena-register-form).
 	 * @return string
 	 */
 	public function render_register() {
@@ -887,10 +896,94 @@ class Damena_Buyer_Accounts {
 
 		$style = '<style>'
 			. '.damena-auth-note{max-width:30rem;margin:0 auto 1.25rem auto;padding:0.875rem 1rem;border-radius:8px;font-size:0.9375rem;text-align:center;}'
-			. '.damena-auth-note--error{background:#FFDEDE;color:#870000;}'
-			. '.damena-auth-note--ok{background:#D4E9D6;color:#2F532E;}'
+			. '.damena-auth-note--error{background:#F5E7E7;color:#9D0D11;}'
+			. '.damena-auth-note--ok{background:#E8F2EF;color:#146342;}'
 			. '</style>';
 
 		return $style . $banner . $content;
+	}
+
+	/**
+	 * Clear cached lookup of pages still using [damena_register].
+	 */
+	public function clear_deprecated_register_shortcode_cache() {
+		delete_transient( 'damena_legacy_register_shortcode_post' );
+	}
+
+	/**
+	 * Handle admin dismissal of the [damena_register] deprecation notice.
+	 */
+	public function handle_dismiss_register_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( ! isset( $_GET['damena_dismiss_reg_notice'] ) || '1' !== $_GET['damena_dismiss_reg_notice'] ) {
+			return;
+		}
+		check_admin_referer( 'damena_dismiss_reg_notice' );
+		update_user_meta( get_current_user_id(), 'damena_dismissed_reg_shortcode_notice', '1' );
+		wp_safe_redirect( remove_query_arg( [ 'damena_dismiss_reg_notice', '_wpnonce' ] ) );
+		exit;
+	}
+
+	/**
+	 * Warn admins when [damena_register] is still embedded on a site page.
+	 */
+	public function maybe_print_deprecated_register_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( get_user_meta( get_current_user_id(), 'damena_dismissed_reg_shortcode_notice', true ) ) {
+			return;
+		}
+
+		$legacy_post = get_transient( 'damena_legacy_register_shortcode_post' );
+		if ( false === $legacy_post ) {
+			global $wpdb;
+			$like        = '%' . $wpdb->esc_like( '[damena_register]' ) . '%';
+			$post_id     = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT p.ID
+					FROM {$wpdb->posts} p
+					LEFT JOIN {$wpdb->postmeta} pm
+						ON ( p.ID = pm.post_id AND pm.meta_key = '_elementor_data' )
+					WHERE p.post_status NOT IN ( 'trash', 'auto-draft', 'inherit' )
+						AND ( p.post_content LIKE %s OR pm.meta_value LIKE %s )
+					ORDER BY p.ID ASC
+					LIMIT 1",
+					$like,
+					$like
+				)
+			);
+			$legacy_post = $post_id > 0 ? $post_id : 0;
+			set_transient( 'damena_legacy_register_shortcode_post', $legacy_post, HOUR_IN_SECONDS );
+		}
+
+		if ( empty( $legacy_post ) ) {
+			return;
+		}
+
+		$title       = get_the_title( (int) $legacy_post );
+		$edit_url    = admin_url( 'post.php?post=' . (int) $legacy_post . '&action=elementor' );
+		$dismiss_url = wp_nonce_url( add_query_arg( 'damena_dismiss_reg_notice', '1' ), 'damena_dismiss_reg_notice' );
+		?>
+		<div class="notice notice-warning" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:10px 14px;">
+			<p style="margin:0;">
+				<strong><?php esc_html_e( 'Damena Buyer Accounts:', 'custom-damena-elementor-plugin' ); ?></strong>
+				<?php
+				printf(
+					/* translators: 1: Page title, 2: Page ID */
+					esc_html__( 'The [damena_register] shortcode is deprecated and currently active as a temporary fallback on "%1$s" (ID %2$d). Replace it with the new Damena Register Form Elementor widget for editable styling and HTML confirmation emails.', 'custom-damena-elementor-plugin' ),
+					esc_html( $title ? $title : __( 'Untitled', 'custom-damena-elementor-plugin' ) ),
+					(int) $legacy_post
+				);
+				?>
+			</p>
+			<p style="margin:0;display:flex;gap:8px;align-items:center;">
+				<a class="button button-primary button-small" href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Edit with Elementor', 'custom-damena-elementor-plugin' ); ?></a>
+				<a class="button button-secondary button-small" href="<?php echo esc_url( $dismiss_url ); ?>"><?php esc_html_e( 'Dismiss', 'custom-damena-elementor-plugin' ); ?></a>
+			</p>
+		</div>
+		<?php
 	}
 }

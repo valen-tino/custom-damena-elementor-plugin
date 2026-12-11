@@ -1,0 +1,1991 @@
+<?php
+namespace Damena_Elementor_Widgets\Widgets;
+
+use Damena_Elementor_Widgets\Accounts\Damena_Register_Handler;
+use Damena_Elementor_Widgets\Security\Damena_Form_Guard;
+use Elementor\Controls_Manager;
+use Elementor\Group_Control_Background;
+use Elementor\Group_Control_Border;
+use Elementor\Group_Control_Box_Shadow;
+use Elementor\Group_Control_Typography;
+use Elementor\Widget_Base;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+/**
+ * Damena Register Form Widget.
+ *
+ * Fully editable Elementor Free buyer registration widget modeled on the
+ * Elementor Login widget and extended with an "After Submissions" panel
+ * supporting editable HTML confirmation emails to newly registered buyers.
+ */
+class Damena_Register_Form extends Widget_Base {
+
+	/**
+	 * Get widget name.
+	 *
+	 * @return string Widget name.
+	 */
+	public function get_name() {
+		return Damena_Register_Handler::WIDGET_NAME;
+	}
+
+	/**
+	 * Get widget title.
+	 *
+	 * @return string Widget title.
+	 */
+	public function get_title() {
+		return esc_html__( 'Damena Register Form', 'custom-damena-elementor-plugin' );
+	}
+
+	/**
+	 * Get widget icon.
+	 *
+	 * @return string Widget icon.
+	 */
+	public function get_icon() {
+		return 'eicon-user-circle-o';
+	}
+
+	/**
+	 * Get widget categories.
+	 *
+	 * @return array<int, string> Widget categories.
+	 */
+	public function get_categories() {
+		return [ 'damena-elements' ];
+	}
+
+	/**
+	 * Get widget keywords.
+	 *
+	 * @return array<int, string> Widget keywords.
+	 */
+	public function get_keywords() {
+		return [ 'damena', 'register', 'signup', 'sign up', 'account', 'buyer', 'form', 'email' ];
+	}
+
+	/**
+	 * Get style dependencies.
+	 *
+	 * @return array<int, string> Style dependencies.
+	 */
+	public function get_style_depends() {
+		return [ 'damena-google-fonts', 'damena-register-form' ];
+	}
+
+	/**
+	 * Get script dependencies.
+	 *
+	 * @return array<int, string> Script dependencies.
+	 */
+	public function get_script_depends() {
+		return [ 'damena-register-form' ];
+	}
+
+	/**
+	 * Register widget controls.
+	 */
+	protected function register_controls() {
+		$this->register_content_fields_controls();
+		$this->register_content_button_controls();
+		$this->register_content_after_submissions_controls();
+		$this->register_content_confirmation_email_controls();
+		$this->register_content_admin_email_controls();
+		$this->register_content_additional_options_controls();
+		$this->register_content_editor_preview_controls();
+
+		$this->register_style_form_controls();
+		$this->register_style_labels_controls();
+		$this->register_style_fields_controls();
+		$this->register_style_button_controls();
+		$this->register_style_messages_controls();
+		$this->register_style_logged_in_controls();
+	}
+
+	/**
+	 * Content: Form Fields (mirrors Elementor Login widget).
+	 */
+	private function register_content_fields_controls() {
+		$this->start_controls_section(
+			'section_fields_content',
+			[
+				'label' => esc_html__( 'Form Fields', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'show_labels',
+			[
+				'label'     => esc_html__( 'Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => 'yes',
+				'label_on'  => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+				'label_off' => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'input_size',
+			[
+				'label'   => esc_html__( 'Input Size', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => [
+					'xs' => esc_html__( 'Extra Small', 'custom-damena-elementor-plugin' ),
+					'sm' => esc_html__( 'Small', 'custom-damena-elementor-plugin' ),
+					'md' => esc_html__( 'Medium', 'custom-damena-elementor-plugin' ),
+					'lg' => esc_html__( 'Large', 'custom-damena-elementor-plugin' ),
+					'xl' => esc_html__( 'Extra Large', 'custom-damena-elementor-plugin' ),
+				],
+				'default' => 'lg',
+			]
+		);
+
+		$this->add_control(
+			'show_password_toggle',
+			[
+				'label'     => esc_html__( 'Show Password Toggle', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => 'yes',
+				'label_on'  => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+				'label_off' => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'min_password_length',
+			[
+				'label'       => esc_html__( 'Minimum Password Length', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 8,
+				'max'         => 64,
+				'step'        => 1,
+				'default'     => 8,
+				'description' => esc_html__( 'WordPress buyer accounts enforce a minimum floor of 8 characters.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Button (mirrors Elementor Login widget).
+	 */
+	private function register_content_button_controls() {
+		$this->start_controls_section(
+			'section_button_content',
+			[
+				'label' => esc_html__( 'Button', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'button_text',
+			[
+				'label'   => esc_html__( 'Text', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'dynamic' => [ 'active' => true ],
+				'default' => esc_html__( 'Create account', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'button_size',
+			[
+				'label'   => esc_html__( 'Size', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::SELECT,
+				'options' => [
+					'xs' => esc_html__( 'Extra Small', 'custom-damena-elementor-plugin' ),
+					'sm' => esc_html__( 'Small', 'custom-damena-elementor-plugin' ),
+					'md' => esc_html__( 'Medium', 'custom-damena-elementor-plugin' ),
+					'lg' => esc_html__( 'Large', 'custom-damena-elementor-plugin' ),
+					'xl' => esc_html__( 'Extra Large', 'custom-damena-elementor-plugin' ),
+				],
+				'default' => 'md',
+			]
+		);
+
+		$this->add_responsive_control(
+			'align',
+			[
+				'label'        => esc_html__( 'Alignment', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::CHOOSE,
+				'options'      => [
+					'start'   => [
+						'title' => esc_html__( 'Left', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-left',
+					],
+					'center'  => [
+						'title' => esc_html__( 'Center', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-center',
+					],
+					'end'     => [
+						'title' => esc_html__( 'Right', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-right',
+					],
+					'stretch' => [
+						'title' => esc_html__( 'Justified', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-justify',
+					],
+				],
+				'prefix_class' => 'elementor%s-button-align-',
+				'default'      => 'stretch',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: After Submissions selector panel.
+	 */
+	private function register_content_after_submissions_controls() {
+		$this->start_controls_section(
+			'section_after_submissions',
+			[
+				'label' => esc_html__( 'After Submissions', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'submit_actions',
+			[
+				'label'       => esc_html__( 'Add Action', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT2,
+				'multiple'    => true,
+				'label_block' => true,
+				'render_type' => 'none',
+				'default'     => [ 'confirmation_email' ],
+				'options'     => [
+					'confirmation_email' => esc_html__( 'Confirmation Email', 'custom-damena-elementor-plugin' ),
+					'admin_email'        => esc_html__( 'Admin Notification', 'custom-damena-elementor-plugin' ),
+				],
+				'description' => esc_html__( 'Choose actions to run after a new buyer account is created. Selecting an action opens its settings section below.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Confirmation Email settings (revealed when selected in After Submissions).
+	 */
+	private function register_content_confirmation_email_controls() {
+		$this->start_controls_section(
+			'section_confirmation_email',
+			[
+				'label'     => esc_html__( 'Confirmation Email', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_CONTENT,
+				'condition' => [
+					'submit_actions' => 'confirmation_email',
+				],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_recipient_notice',
+			[
+				'type'            => Controls_Manager::RAW_HTML,
+				'raw'             => '<div style="padding:10px 12px;border-left:3px solid #14415F;background:#F5EFE2;color:#10273C;font-size:12px;line-height:1.5;border-radius:4px;"><strong>'
+					. esc_html__( 'Recipient:', 'custom-damena-elementor-plugin' )
+					. '</strong> '
+					. esc_html__( 'Sent automatically to the newly registered buyer email address.', 'custom-damena-elementor-plugin' )
+					. '</div>',
+				'content_classes' => 'damena-elementor-notice',
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_subject',
+			[
+				'label'       => esc_html__( 'Subject', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Welcome to Damena Seafood: Your Buyer Account Is Ready', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'Welcome to Damena Seafood: Your Buyer Account Is Ready', 'custom-damena-elementor-plugin' ),
+				'label_block' => true,
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_content_type',
+			[
+				'label'       => esc_html__( 'Send As', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'html',
+				'render_type' => 'none',
+				'options'     => [
+					'html'  => esc_html__( 'HTML', 'custom-damena-elementor-plugin' ),
+					'plain' => esc_html__( 'Plain Text', 'custom-damena-elementor-plugin' ),
+				],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_logo',
+			[
+				'label'       => esc_html__( 'Email Header Logo (Optional)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::MEDIA,
+				'default'     => [ 'url' => '' ],
+				'render_type' => 'none',
+				'condition'   => [
+					'confirmation_email_content_type' => 'html',
+				],
+				'description' => esc_html__( 'Used for {logo_url} and {logo_html}. Leave empty to fall back to the site custom logo or a clean text wordmark.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_html',
+			[
+				'label'       => esc_html__( 'Email HTML Content', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::CODE,
+				'language'    => 'html',
+				'rows'        => 18,
+				'default'     => Damena_Register_Handler::get_default_confirmation_email_html(),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'confirmation_email_content_type' => 'html',
+				],
+				'description' => esc_html__( 'Available tokens: {email}, {username}, {site_name}, {site_url}, {catalogue_url}, {account_url}, {login_url}, {reset_password_url}, {logo_url}, {logo_html}, {year}.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_plain',
+			[
+				'label'       => esc_html__( 'Plain Text Content', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 10,
+				'default'     => Damena_Register_Handler::get_default_confirmation_email_plain(),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'confirmation_email_content_type' => 'plain',
+				],
+				'description' => esc_html__( 'Available tokens: {email}, {username}, {site_name}, {site_url}, {catalogue_url}, {account_url}, {login_url}, {reset_password_url}, {year}.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_from',
+			[
+				'label'       => esc_html__( 'From Email', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => Damena_Register_Handler::get_default_from_email(),
+				'render_type' => 'none',
+				'separator'   => 'before',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_from_name',
+			[
+				'label'       => esc_html__( 'From Name', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_reply_to',
+			[
+				'label'       => esc_html__( 'Reply-To', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => (string) get_option( 'admin_email' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_cc',
+			[
+				'label'       => esc_html__( 'Cc', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'title'       => esc_html__( 'Separate emails with commas', 'custom-damena-elementor-plugin' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'confirmation_email_bcc',
+			[
+				'label'       => esc_html__( 'Bcc', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'title'       => esc_html__( 'Separate emails with commas', 'custom-damena-elementor-plugin' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Optional Admin Notification Email settings.
+	 */
+	private function register_content_admin_email_controls() {
+		$this->start_controls_section(
+			'section_admin_email',
+			[
+				'label'     => esc_html__( 'Admin Notification', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_CONTENT,
+				'condition' => [
+					'submit_actions' => 'admin_email',
+				],
+			]
+		);
+
+		$this->add_control(
+			'admin_email_to',
+			[
+				'label'       => esc_html__( 'To', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => (string) get_option( 'admin_email' ),
+				'placeholder' => (string) get_option( 'admin_email' ),
+				'label_block' => true,
+				'title'       => esc_html__( 'Separate emails with commas', 'custom-damena-elementor-plugin' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'admin_email_subject',
+			[
+				'label'       => esc_html__( 'Subject', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'New Buyer Account Registration: {email}', 'custom-damena-elementor-plugin' ),
+				'label_block' => true,
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'admin_email_content_type',
+			[
+				'label'       => esc_html__( 'Send As', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'html',
+				'render_type' => 'none',
+				'options'     => [
+					'html'  => esc_html__( 'HTML', 'custom-damena-elementor-plugin' ),
+					'plain' => esc_html__( 'Plain Text', 'custom-damena-elementor-plugin' ),
+				],
+			]
+		);
+
+		$this->add_control(
+			'admin_email_html',
+			[
+				'label'       => esc_html__( 'Notification HTML Content', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::CODE,
+				'language'    => 'html',
+				'rows'        => 12,
+				'default'     => Damena_Register_Handler::get_default_admin_email_html(),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'admin_email_content_type' => 'html',
+				],
+			]
+		);
+
+		$this->add_control(
+			'admin_email_plain',
+			[
+				'label'       => esc_html__( 'Plain Text Content', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 6,
+				'default'     => "New buyer registration on {site_name}\nEmail: {email}\nUsername: {username}\nRegistered: {date} {time}",
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'admin_email_content_type' => 'plain',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Additional Options (modeled directly on Elementor Login widget).
+	 */
+	private function register_content_additional_options_controls() {
+		$this->start_controls_section(
+			'section_register_content',
+			[
+				'label' => esc_html__( 'Additional Options', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'redirect_after_register',
+			[
+				'label'     => esc_html__( 'Redirect After Registration', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => 'yes',
+				'label_off' => esc_html__( 'Off', 'custom-damena-elementor-plugin' ),
+				'label_on'  => esc_html__( 'On', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'redirect_url',
+			[
+				'type'        => Controls_Manager::URL,
+				'show_label'  => false,
+				'options'     => false,
+				'default'     => [ 'url' => '/products/' ],
+				'placeholder' => '/products/',
+				'description' => esc_html__( 'Note: Because of security reasons, you can ONLY use your current domain here.', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'redirect_after_register' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'auto_login',
+			[
+				'label'       => esc_html__( 'Log In Immediately', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SWITCHER,
+				'default'     => 'yes',
+				'label_off'   => esc_html__( 'Off', 'custom-damena-elementor-plugin' ),
+				'label_on'    => esc_html__( 'On', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Gives newly registered buyers immediate Tier 1 catalogue access without an approval wall.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'show_helper_note',
+			[
+				'label'     => esc_html__( 'Instant Access Note', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => 'yes',
+				'label_off' => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+				'label_on'  => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'helper_note_text',
+			[
+				'label'     => esc_html__( 'Note Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXTAREA,
+				'rows'      => 2,
+				'default'   => esc_html__( 'Your account works right away: you are logged in and can see pricing and stock immediately.', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_helper_note' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'show_login_link',
+			[
+				'label'     => esc_html__( 'Login Link', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => '',
+				'label_off' => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+				'label_on'  => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'login_link_prefix',
+			[
+				'label'     => esc_html__( 'Login Prompt Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Already have an account?', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_login_link' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'login_link_text',
+			[
+				'label'     => esc_html__( 'Login Link Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Log in', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_login_link' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'login_url',
+			[
+				'label'       => esc_html__( 'Login URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [ 'url' => '/login/' ],
+				'placeholder' => '/login/',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'show_login_link' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'show_logged_in_message',
+			[
+				'label'     => esc_html__( 'Logged in Message', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => 'yes',
+				'label_off' => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+				'label_on'  => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'logged_in_heading',
+			[
+				'label'     => esc_html__( 'Logged in Heading', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'You are already registered', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_message',
+			[
+				'label'     => esc_html__( 'Logged in Description', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXTAREA,
+				'rows'      => 2,
+				'default'   => esc_html__( 'You are logged in, so you can head straight to the catalogue.', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_primary_text',
+			[
+				'label'     => esc_html__( 'Primary CTA Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Browse the catalogue', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_primary_url',
+			[
+				'label'       => esc_html__( 'Primary CTA URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [ 'url' => '/products/' ],
+				'placeholder' => '/products/',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_secondary_text',
+			[
+				'label'     => esc_html__( 'Secondary CTA Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Manage your account', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_secondary_url',
+			[
+				'label'       => esc_html__( 'Secondary CTA URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [ 'url' => '/my-account/' ],
+				'placeholder' => '/my-account/',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'custom_labels',
+			[
+				'label'     => esc_html__( 'Custom Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'email_label',
+			[
+				'label'      => esc_html__( 'Email Label', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::TEXT,
+				'default'    => esc_html__( 'Email', 'custom-damena-elementor-plugin' ),
+				'dynamic'    => [ 'active' => true ],
+				'conditions' => [
+					'relation' => 'or',
+					'terms'    => [
+						[
+							'name'     => 'show_labels',
+							'operator' => '===',
+							'value'    => 'yes',
+						],
+						[
+							'name'     => 'custom_labels',
+							'operator' => '===',
+							'value'    => 'yes',
+						],
+					],
+				],
+			]
+		);
+
+		$this->add_control(
+			'email_placeholder',
+			[
+				'label'     => esc_html__( 'Email Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'you@company.com', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'custom_labels' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'password_label',
+			[
+				'label'      => esc_html__( 'Password Label', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::TEXT,
+				'default'    => esc_html__( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' ),
+				'dynamic'    => [ 'active' => true ],
+				'conditions' => [
+					'relation' => 'or',
+					'terms'    => [
+						[
+							'name'     => 'show_labels',
+							'operator' => '===',
+							'value'    => 'yes',
+						],
+						[
+							'name'     => 'custom_labels',
+							'operator' => '===',
+							'value'    => 'yes',
+						],
+					],
+				],
+			]
+		);
+
+		$this->add_control(
+			'password_placeholder',
+			[
+				'label'     => esc_html__( 'Password Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Create a password', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'custom_labels' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'custom_messages',
+			[
+				'label'     => esc_html__( 'Custom Messages', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'separator' => 'before',
+			]
+		);
+
+		$defaults = Damena_Register_Handler::get_default_messages();
+
+		$this->add_control(
+			'msg_success',
+			[
+				'label'       => esc_html__( 'Success Message (When Redirect Is Off)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => $defaults['success'],
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'custom_messages' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'msg_invalid_email',
+			[
+				'label'       => esc_html__( 'Invalid Email Error', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => $defaults['invalid_email'],
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'custom_messages' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'msg_email_used',
+			[
+				'label'       => esc_html__( 'Duplicate Email Error', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => $defaults['email_used'],
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'custom_messages' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'msg_short_password',
+			[
+				'label'       => esc_html__( 'Short Password Error', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => $defaults['short_password'],
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'custom_messages' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'msg_failed',
+			[
+				'label'       => esc_html__( 'Registration Failed Error', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => $defaults['failed'],
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'custom_messages' => 'yes',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Editor Preview state switcher (matches Damena_Auth_Bar).
+	 */
+	private function register_content_editor_preview_controls() {
+		$this->start_controls_section(
+			'section_editor_preview',
+			[
+				'label' => esc_html__( 'Editor Preview', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'preview_state',
+			[
+				'label'       => esc_html__( 'Preview State', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'guest',
+				'options'     => [
+					'guest'     => esc_html__( 'Guest (Registration Form)', 'custom-damena-elementor-plugin' ),
+					'logged_in' => esc_html__( 'Logged In (Member Card)', 'custom-damena-elementor-plugin' ),
+					'success'   => esc_html__( 'Form + Success Banner', 'custom-damena-elementor-plugin' ),
+					'error'     => esc_html__( 'Form + Validation Error Banner', 'custom-damena-elementor-plugin' ),
+				],
+				'description' => esc_html__( 'Editor canvas only: pick which state to style. Visitors on the front end always see the live state.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Form wrapper, row gap, links, helper note.
+	 */
+	private function register_style_form_controls() {
+		$this->start_controls_section(
+			'section_style',
+			[
+				'label' => esc_html__( 'Form', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_responsive_control(
+			'row_gap',
+			[
+				'label'      => esc_html__( 'Rows Gap', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 16,
+				],
+				'range'      => [
+					'px'  => [ 'max' => 60 ],
+					'em'  => [ 'max' => 6 ],
+					'rem' => [ 'max' => 6 ],
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group'        => 'margin-bottom: {{SIZE}}{{UNIT}};',
+					'{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper' => 'margin-bottom: -{{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'links_color',
+			[
+				'label'     => esc_html__( 'Links Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__links a' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'links_hover_color',
+			[
+				'label'     => esc_html__( 'Links Hover Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__links a:hover, {{WRAPPER}} .damena-register-form__links a:focus' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'helper_note_color',
+			[
+				'label'     => esc_html__( 'Note Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#53606E',
+				'separator' => 'before',
+				'condition' => [
+					'show_helper_note' => 'yes',
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__note' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'      => 'helper_note_typography',
+				'label'     => esc_html__( 'Note Typography', 'custom-damena-elementor-plugin' ),
+				'selector'  => '{{WRAPPER}} .damena-register-form__note',
+				'condition' => [
+					'show_helper_note' => 'yes',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Labels (mirrors Elementor Login widget).
+	 */
+	private function register_style_labels_controls() {
+		$this->start_controls_section(
+			'section_style_labels',
+			[
+				'label'     => esc_html__( 'Label', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_labels!' => '',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'label_spacing',
+			[
+				'label'      => esc_html__( 'Spacing', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 12,
+				],
+				'range'      => [
+					'px'  => [ 'max' => 60 ],
+					'em'  => [ 'max' => 6 ],
+					'rem' => [ 'max' => 6 ],
+				],
+				'selectors'  => [
+					'body {{WRAPPER}} .damena-register-form .elementor-field-group > label' => 'padding-bottom: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'label_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper label' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'label_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper label',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Fields (mirrors Elementor Login widget + focus border color).
+	 */
+	private function register_style_fields_controls() {
+		$this->start_controls_section(
+			'section_field_style',
+			[
+				'label' => esc_html__( 'Fields', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_control(
+			'field_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495D',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'field_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field',
+			]
+		);
+
+		$this->add_control(
+			'field_background_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'field_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#8C826E',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'field_focus_border_color',
+			[
+				'label'     => esc_html__( 'Focus Border & Ring Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field:focus, {{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field:focus-visible' => 'border-color: {{VALUE}}; outline-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'field_border_width',
+			[
+				'label'       => esc_html__( 'Border Width', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::DIMENSIONS,
+				'placeholder' => '1',
+				'size_units'  => [ 'px', '%', 'em', 'rem', 'vw', 'custom' ],
+				'default'     => [
+					'top'      => '1',
+					'right'    => '1',
+					'bottom'   => '1',
+					'left'     => '1',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'   => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'field_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'field_padding',
+			[
+				'label'      => esc_html__( 'Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Submit Button (Normal / Hover tabs matching Elementor Login widget).
+	 */
+	private function register_style_button_controls() {
+		$this->start_controls_section(
+			'section_button_style',
+			[
+				'label' => esc_html__( 'Button', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_button_style' );
+
+		$this->start_controls_tab(
+			'tab_button_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'button_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-button' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'button_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form .elementor-button',
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Background::get_type(),
+			[
+				'name'           => 'button_background',
+				'types'          => [ 'classic', 'gradient' ],
+				'exclude'        => [ 'image' ],
+				'selector'       => '{{WRAPPER}} .damena-register-form .elementor-button',
+				'fields_options' => [
+					'background' => [
+						'default' => 'classic',
+					],
+					'color'      => [
+						'default' => '#10273C',
+					],
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Border::get_type(),
+			[
+				'name'      => 'button_border',
+				'selector'  => '{{WRAPPER}} .damena-register-form .elementor-button',
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'button_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-button' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'button_text_padding',
+			[
+				'label'      => esc_html__( 'Text Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-button' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_button_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'button_hover_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-button:hover, {{WRAPPER}} .damena-register-form .elementor-button:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Background::get_type(),
+			[
+				'name'           => 'button_background_hover',
+				'types'          => [ 'classic', 'gradient' ],
+				'exclude'        => [ 'image' ],
+				'selector'       => '{{WRAPPER}} .damena-register-form .elementor-button:hover, {{WRAPPER}} .damena-register-form .elementor-button:focus-visible',
+				'fields_options' => [
+					'background' => [
+						'default' => 'classic',
+					],
+					'color'      => [
+						'default' => '#14415F',
+					],
+				],
+			]
+		);
+
+		$this->add_control(
+			'button_hover_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .elementor-button:hover, {{WRAPPER}} .damena-register-form .elementor-button:focus-visible' => 'border-color: {{VALUE}};',
+				],
+				'condition' => [
+					'button_border_border!' => '',
+				],
+			]
+		);
+
+		$this->add_control(
+			'button_hover_animation',
+			[
+				'label' => esc_html__( 'Animation', 'custom-damena-elementor-plugin' ),
+				'type'  => Controls_Manager::HOVER_ANIMATION,
+			]
+		);
+
+		$this->add_control(
+			'button_hover_transition_duration',
+			[
+				'label'      => esc_html__( 'Transition Duration', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 's', 'ms', 'custom' ],
+				'default'    => [
+					'unit' => 'ms',
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-button' => 'transition-duration: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Status & Validation Banners.
+	 */
+	private function register_style_messages_controls() {
+		$this->start_controls_section(
+			'section_style_messages',
+			[
+				'label' => esc_html__( 'Status Banners', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'banner_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form__banner',
+			]
+		);
+
+		$this->add_control(
+			'error_banner_color',
+			[
+				'label'     => esc_html__( 'Error Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#9D0D11',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__banner--error' => 'color: {{VALUE}}; border-left-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'error_banner_bg',
+			[
+				'label'     => esc_html__( 'Error Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#F5E7E7',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__banner--error' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'success_banner_color',
+			[
+				'label'     => esc_html__( 'Success Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#146342',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__banner--success' => 'color: {{VALUE}}; border-left-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'success_banner_bg',
+			[
+				'label'     => esc_html__( 'Success Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#E8F2EF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__banner--success' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'banner_radius',
+			[
+				'label'      => esc_html__( 'Banner Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 8,
+				],
+				'range'      => [
+					'px' => [ 'min' => 0, 'max' => 32 ],
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form__banner' => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Logged in Message card (extends Elementor Login widget).
+	 */
+	private function register_style_logged_in_controls() {
+		$this->start_controls_section(
+			'section_style_logged_in',
+			[
+				'label'     => esc_html__( 'Logged in Message', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_logged_in_message' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_card_bg',
+			[
+				'label'     => esc_html__( 'Card Background', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__logged-in' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logged_in_card_border_color',
+			[
+				'label'     => esc_html__( 'Card Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#D8CDB6',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__logged-in' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'logged_in_card_padding',
+			[
+				'label'      => esc_html__( 'Card Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '24',
+					'right'    => '24',
+					'bottom'   => '24',
+					'left'     => '24',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form__logged-in' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'logged_in_card_shadow',
+				'selector' => '{{WRAPPER}} .damena-register-form__logged-in',
+			]
+		);
+
+		$this->add_control(
+			'logged_in_heading_color',
+			[
+				'label'     => esc_html__( 'Heading Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__logged-in-title' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'logged_in_heading_typography',
+				'label'    => esc_html__( 'Heading Typography', 'custom-damena-elementor-plugin' ),
+				'selector' => '{{WRAPPER}} .damena-register-form__logged-in-title',
+			]
+		);
+
+		$this->add_control(
+			'logged_in_message_color',
+			[
+				'label'     => esc_html__( 'Message Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495D',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form__logged-in-desc' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'logged_in_message_typography',
+				'label'    => esc_html__( 'Message Typography', 'custom-damena-elementor-plugin' ),
+				'selector' => '{{WRAPPER}} .damena-register-form__logged-in-desc',
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Resolve Elementor URL control to an actionable href/target pair.
+	 *
+	 * @param array  $url_control URL control array.
+	 * @param string $fallback    Fallback path.
+	 * @return array{url: string, target: string}
+	 */
+	private function resolve_link_control( $url_control, $fallback ) {
+		$raw = isset( $url_control['url'] ) ? trim( (string) $url_control['url'] ) : '';
+		if ( '' === $raw ) {
+			$url = home_url( $fallback );
+		} elseif ( 0 === strpos( $raw, '/' ) && 0 !== strpos( $raw, '//' ) ) {
+			$url = home_url( $raw );
+		} else {
+			$url = $raw;
+		}
+
+		return [
+			'url'    => $url,
+			'target' => ! empty( $url_control['is_external'] ) ? '_blank' : '',
+		];
+	}
+
+	/**
+	 * Resolve the Elementor document ID containing this widget instance.
+	 *
+	 * @return int
+	 */
+	private function resolve_document_id() {
+		if ( class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->documents ) {
+			$current = \Elementor\Plugin::$instance->documents->get_current();
+			if ( $current ) {
+				return absint( $current->get_main_id() );
+			}
+		}
+
+		return get_the_ID() ? absint( get_the_ID() ) : 0;
+	}
+
+	/**
+	 * Render logged-in member card.
+	 *
+	 * @param array $settings Widget settings.
+	 */
+	private function render_logged_in_card( array $settings ) {
+		if ( 'yes' !== ( $settings['show_logged_in_message'] ?? 'yes' ) ) {
+			return;
+		}
+
+		$primary   = $this->resolve_link_control( $settings['logged_in_primary_url'] ?? [], '/products/' );
+		$secondary = $this->resolve_link_control( $settings['logged_in_secondary_url'] ?? [], '/my-account/' );
+		$heading   = $settings['logged_in_heading'] ?: esc_html__( 'You are already registered', 'custom-damena-elementor-plugin' );
+		$message   = $settings['logged_in_message'] ?: esc_html__( 'You are logged in, so you can head straight to the catalogue.', 'custom-damena-elementor-plugin' );
+		$pri_label = $settings['logged_in_primary_text'] ?: esc_html__( 'Browse the catalogue', 'custom-damena-elementor-plugin' );
+		$sec_label = $settings['logged_in_secondary_text'] ?: esc_html__( 'Manage your account', 'custom-damena-elementor-plugin' );
+		?>
+		<div class="damena-register-form-wrap">
+			<div class="damena-register-form__logged-in">
+				<h2 class="damena-register-form__logged-in-title"><?php echo esc_html( $heading ); ?></h2>
+				<p class="damena-register-form__logged-in-desc"><?php echo esc_html( $message ); ?></p>
+				<div class="damena-register-form__logged-in-actions">
+					<a class="damena-register-form__cta damena-register-form__cta--primary" href="<?php echo esc_url( $primary['url'] ); ?>"<?php echo $primary['target'] ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo esc_html( $pri_label ); ?></a>
+					<a class="damena-register-form__cta damena-register-form__cta--secondary" href="<?php echo esc_url( $secondary['url'] ); ?>"<?php echo $secondary['target'] ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo esc_html( $sec_label ); ?></a>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render widget output on the frontend (and initial editor SSR).
+	 */
+	protected function render() {
+		$settings    = $this->get_settings_for_display();
+		$is_editor   = class_exists( '\Elementor\Plugin' ) && \Elementor\Plugin::$instance->editor->is_edit_mode();
+		$preview     = $is_editor ? ( $settings['preview_state'] ?? 'guest' ) : 'guest';
+		$handler     = Damena_Register_Handler::instance();
+		$min_length  = max( 8, absint( $settings['min_password_length'] ?? 8 ) );
+		$show_labels = 'yes' === ( $settings['show_labels'] ?? 'yes' );
+		$input_size  = $settings['input_size'] ?: 'lg';
+		$button_size = $settings['button_size'] ?: 'md';
+		$widget_id   = $this->get_id();
+
+		if ( ! $is_editor && is_user_logged_in() ) {
+			$this->render_logged_in_card( $settings );
+			return;
+		}
+
+		if ( $is_editor && 'logged_in' === $preview ) {
+			$this->render_logged_in_card( $settings );
+			return;
+		}
+
+		$banner_type = '';
+		$banner_text = '';
+
+		if ( $is_editor && 'success' === $preview ) {
+			$banner_type = 'success';
+			$banner_text = $handler->get_configured_message( 'success', $settings, $min_length );
+		} elseif ( $is_editor && 'error' === $preview ) {
+			$banner_type = 'error';
+			$banner_text = $handler->get_configured_message( 'email_used', $settings, $min_length );
+		} elseif ( ! $is_editor ) {
+			if ( isset( $_GET['damena_reg_success'] ) && '1' === $_GET['damena_reg_success'] ) {
+				$banner_type = 'success';
+				$banner_text = isset( $_GET['damena_reg_email_warn'] ) && '1' === $_GET['damena_reg_email_warn']
+					? $handler->get_configured_message( 'email_warning', $settings, $min_length )
+					: $handler->get_configured_message( 'success', $settings, $min_length );
+			} elseif ( isset( $_GET['damena_reg_error'] ) ) {
+				$err_key     = sanitize_key( wp_unslash( $_GET['damena_reg_error'] ) );
+				$banner_type = 'error';
+				$banner_text = $handler->get_configured_message( $err_key, $settings, $min_length );
+			}
+		}
+
+		$email_id      = 'damena-reg-email-' . $widget_id;
+		$email_err_id  = 'damena-reg-email-error-' . $widget_id;
+		$pass_id       = 'damena-reg-pass-' . $widget_id;
+		$pass_err_id   = 'damena-reg-pass-error-' . $widget_id;
+		$email_label   = $settings['email_label'] ?: esc_html__( 'Email', 'custom-damena-elementor-plugin' );
+		$email_ph      = ( 'yes' === ( $settings['custom_labels'] ?? '' ) ) ? (string) ( $settings['email_placeholder'] ?? '' ) : '';
+		$pass_label    = $settings['password_label'] ?: esc_html__( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' );
+		$pass_ph       = ( 'yes' === ( $settings['custom_labels'] ?? '' ) ) ? (string) ( $settings['password_placeholder'] ?? '' ) : '';
+		$button_text   = $settings['button_text'] ?: esc_html__( 'Create account', 'custom-damena-elementor-plugin' );
+		$show_pw_btn   = 'yes' === ( $settings['show_password_toggle'] ?? 'yes' );
+		$document_id   = $this->resolve_document_id();
+		$queried_id    = is_singular() ? absint( get_queried_object_id() ) : 0;
+
+		$client_messages = [
+			'invalid_email'  => $handler->get_configured_message( 'invalid_email', $settings, $min_length ),
+			'short_password' => $handler->get_configured_message( 'short_password', $settings, $min_length ),
+			'failed'         => $handler->get_configured_message( 'failed', $settings, $min_length ),
+		];
+
+		$this->add_render_attribute(
+			'form',
+			[
+				'class'              => 'damena-register-form elementor-form',
+				'method'             => 'post',
+				'action'             => esc_url( remove_query_arg( [ 'damena_reg_error', 'damena_reg_success', 'damena_reg_email_warn' ] ) ),
+				'aria-label'         => esc_attr__( 'Registration form', 'custom-damena-elementor-plugin' ),
+				'data-min-length'    => (string) $min_length,
+				'data-messages'      => wp_json_encode( $client_messages ),
+				'data-editor-mode'   => $is_editor ? '1' : '0',
+			]
+		);
+
+		$this->add_render_attribute( 'button', 'type', 'submit' );
+		$this->add_render_attribute( 'button', 'class', [ 'elementor-button', 'elementor-size-' . $button_size ] );
+		if ( ! empty( $settings['button_hover_animation'] ) ) {
+			$this->add_render_attribute( 'button', 'class', 'elementor-animation-' . $settings['button_hover_animation'] );
+		}
+		?>
+		<div class="damena-register-form-wrap">
+			<form <?php $this->print_render_attribute_string( 'form' ); ?>>
+				<?php
+				require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+				echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				wp_nonce_field( Damena_Register_Handler::NONCE_ACTION, Damena_Register_Handler::NONCE_FIELD );
+				?>
+				<input type="hidden" name="<?php echo esc_attr( Damena_Register_Handler::POST_SUBMIT_KEY ); ?>" value="1" />
+				<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
+				<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
+				<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+
+				<div class="damena-register-form__banner-slot" aria-live="polite" aria-atomic="true">
+					<?php if ( '' !== $banner_text ) : ?>
+						<p class="damena-register-form__banner damena-register-form__banner--<?php echo esc_attr( $banner_type ); ?>" role="<?php echo 'error' === $banner_type ? 'alert' : 'status'; ?>">
+							<?php echo esc_html( $banner_text ); ?>
+						</p>
+					<?php endif; ?>
+				</div>
+
+				<div class="elementor-form-fields-wrapper elementor-labels-above">
+					<div class="elementor-field-type-email elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+						<label for="<?php echo esc_attr( $email_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
+							<?php echo esc_html( $email_label ); ?>
+						</label>
+						<input
+							id="<?php echo esc_attr( $email_id ); ?>"
+							name="reg_email"
+							type="email"
+							required
+							autocomplete="email"
+							spellcheck="false"
+							enterkeyhint="next"
+							aria-invalid="false"
+							data-error="<?php echo esc_attr( $email_err_id ); ?>"
+							placeholder="<?php echo esc_attr( $email_ph ); ?>"
+							class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>"
+						/>
+						<div id="<?php echo esc_attr( $email_err_id ); ?>" class="damena-register-field-error" hidden>
+							<span class="damena-register-error-badge" aria-hidden="true">!</span>
+							<span class="damena-register-field-error-text"></span>
+						</div>
+					</div>
+
+					<div class="elementor-field-type-password elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+						<label for="<?php echo esc_attr( $pass_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
+							<?php echo esc_html( $pass_label ); ?>
+						</label>
+						<div class="damena-register-input-wrap<?php echo $show_pw_btn ? ' has-toggle' : ''; ?>">
+							<input
+								id="<?php echo esc_attr( $pass_id ); ?>"
+								name="reg_password"
+								type="password"
+								required
+								minlength="<?php echo esc_attr( (string) $min_length ); ?>"
+								autocomplete="new-password"
+								enterkeyhint="done"
+								aria-invalid="false"
+								data-error="<?php echo esc_attr( $pass_err_id ); ?>"
+								placeholder="<?php echo esc_attr( $pass_ph ); ?>"
+								class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>"
+							/>
+							<?php if ( $show_pw_btn ) : ?>
+								<button
+									type="button"
+									class="damena-register-pw-toggle"
+									aria-pressed="false"
+									aria-label="<?php esc_attr_e( 'Show password', 'custom-damena-elementor-plugin' ); ?>"
+									data-show-label="<?php esc_attr_e( 'Show password', 'custom-damena-elementor-plugin' ); ?>"
+									data-hide-label="<?php esc_attr_e( 'Hide password', 'custom-damena-elementor-plugin' ); ?>"
+								>
+									<svg class="damena-register-pw-icon damena-register-pw-icon--show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+										<circle cx="12" cy="12" r="3"></circle>
+									</svg>
+									<svg class="damena-register-pw-icon damena-register-pw-icon--hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+										<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+										<line x1="1" y1="1" x2="23" y2="23"></line>
+									</svg>
+								</button>
+							<?php endif; ?>
+						</div>
+						<div id="<?php echo esc_attr( $pass_err_id ); ?>" class="damena-register-field-error" hidden>
+							<span class="damena-register-error-badge" aria-hidden="true">!</span>
+							<span class="damena-register-field-error-text"></span>
+						</div>
+					</div>
+
+					<div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100">
+						<button <?php $this->print_render_attribute_string( 'button' ); ?>>
+							<span class="elementor-button-text"><?php echo esc_html( $button_text ); ?></span>
+						</button>
+					</div>
+
+					<?php if ( 'yes' === ( $settings['show_helper_note'] ?? 'yes' ) && ! empty( $settings['helper_note_text'] ) ) : ?>
+						<p class="damena-register-form__note"><?php echo esc_html( $settings['helper_note_text'] ); ?></p>
+					<?php endif; ?>
+
+					<?php if ( 'yes' === ( $settings['show_login_link'] ?? '' ) ) : ?>
+						<?php $login_link = $this->resolve_link_control( $settings['login_url'] ?? [], '/login/' ); ?>
+						<p class="damena-register-form__links">
+							<?php if ( ! empty( $settings['login_link_prefix'] ) ) : ?>
+								<span><?php echo esc_html( $settings['login_link_prefix'] ); ?></span>
+							<?php endif; ?>
+							<a href="<?php echo esc_url( $login_link['url'] ); ?>"<?php echo $login_link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>>
+								<?php echo esc_html( $settings['login_link_text'] ?: __( 'Log in', 'custom-damena-elementor-plugin' ) ); ?>
+							</a>
+						</p>
+					<?php endif; ?>
+				</div>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Live Elementor editor preview template.
+	 */
+	protected function content_template() {
+		$defaults = Damena_Register_Handler::get_default_messages();
+		?>
+		<#
+		var preview = settings.preview_state || 'guest';
+		var showLabels = 'yes' === settings.show_labels;
+		var labelClass = 'elementor-field-label' + ( showLabels ? '' : ' elementor-screen-only' );
+		var inputSize = settings.input_size || 'lg';
+		var buttonSize = settings.button_size || 'md';
+		var customLabels = 'yes' === settings.custom_labels;
+		var emailLabel = settings.email_label || '<?php echo esc_js( __( 'Email', 'custom-damena-elementor-plugin' ) ); ?>';
+		var emailPlaceholder = customLabels ? ( settings.email_placeholder || '' ) : '';
+		var passLabel = settings.password_label || '<?php echo esc_js( __( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' ) ); ?>';
+		var passPlaceholder = customLabels ? ( settings.password_placeholder || '' ) : '';
+		var buttonText = settings.button_text || '<?php echo esc_js( __( 'Create account', 'custom-damena-elementor-plugin' ) ); ?>';
+		var showPwToggle = 'yes' === settings.show_password_toggle;
+		var buttonClass = 'elementor-button elementor-size-' + buttonSize;
+		if ( settings.button_hover_animation ) {
+			buttonClass += ' elementor-animation-' + settings.button_hover_animation;
+		}
+		var successMsg = ( 'yes' === settings.custom_messages && settings.msg_success )
+			? settings.msg_success
+			: '<?php echo esc_js( $defaults['success'] ); ?>';
+		var errorMsg = ( 'yes' === settings.custom_messages && settings.msg_email_used )
+			? settings.msg_email_used
+			: '<?php echo esc_js( $defaults['email_used'] ); ?>';
+		var primaryUrl = ( settings.logged_in_primary_url && settings.logged_in_primary_url.url ) ? settings.logged_in_primary_url.url : '/products/';
+		var secondaryUrl = ( settings.logged_in_secondary_url && settings.logged_in_secondary_url.url ) ? settings.logged_in_secondary_url.url : '/my-account/';
+		var loginUrl = ( settings.login_url && settings.login_url.url ) ? settings.login_url.url : '/login/';
+		#>
+		<div class="damena-register-form-wrap">
+			<# if ( 'logged_in' === preview && 'yes' === settings.show_logged_in_message ) { #>
+				<div class="damena-register-form__logged-in">
+					<h2 class="damena-register-form__logged-in-title">{{ settings.logged_in_heading }}</h2>
+					<p class="damena-register-form__logged-in-desc">{{ settings.logged_in_message }}</p>
+					<div class="damena-register-form__logged-in-actions">
+						<a class="damena-register-form__cta damena-register-form__cta--primary" href="{{ primaryUrl }}">{{ settings.logged_in_primary_text }}</a>
+						<a class="damena-register-form__cta damena-register-form__cta--secondary" href="{{ secondaryUrl }}">{{ settings.logged_in_secondary_text }}</a>
+					</div>
+				</div>
+			<# } else { #>
+				<div class="damena-register-form elementor-form" aria-label="<?php echo esc_attr__( 'Registration form', 'custom-damena-elementor-plugin' ); ?>">
+					<# if ( 'success' === preview ) { #>
+						<div class="damena-register-form__banner-slot">
+							<p class="damena-register-form__banner damena-register-form__banner--success">{{ successMsg }}</p>
+						</div>
+					<# } else if ( 'error' === preview ) { #>
+						<div class="damena-register-form__banner-slot">
+							<p class="damena-register-form__banner damena-register-form__banner--error">{{ errorMsg }}</p>
+						</div>
+					<# } #>
+
+					<div class="elementor-form-fields-wrapper elementor-labels-above">
+						<div class="elementor-field-type-email elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+							<label class="{{ labelClass }}">{{ emailLabel }}</label>
+							<input
+								type="email"
+								placeholder="{{ emailPlaceholder }}"
+								class="elementor-field elementor-field-textual elementor-size-{{ inputSize }}<# if ( 'error' === preview ) { #> damena-is-invalid<# } #>"
+							/>
+							<# if ( 'error' === preview ) { #>
+								<div class="damena-register-field-error is-visible">
+									<span class="damena-register-error-badge" aria-hidden="true">!</span>
+									<span class="damena-register-field-error-text">{{ errorMsg }}</span>
+								</div>
+							<# } #>
+						</div>
+
+						<div class="elementor-field-type-password elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+							<label class="{{ labelClass }}">{{ passLabel }}</label>
+							<div class="damena-register-input-wrap<# if ( showPwToggle ) { #> has-toggle<# } #>">
+								<input
+									type="password"
+									placeholder="{{ passPlaceholder }}"
+									class="elementor-field elementor-field-textual elementor-size-{{ inputSize }}"
+								/>
+								<# if ( showPwToggle ) { #>
+									<button type="button" class="damena-register-pw-toggle" aria-label="<?php echo esc_attr__( 'Show password', 'custom-damena-elementor-plugin' ); ?>">
+										<svg class="damena-register-pw-icon damena-register-pw-icon--show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+											<circle cx="12" cy="12" r="3"></circle>
+										</svg>
+									</button>
+								<# } #>
+							</div>
+						</div>
+
+						<div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100">
+							<button type="button" class="{{ buttonClass }}">
+								<span class="elementor-button-text">{{ buttonText }}</span>
+							</button>
+						</div>
+
+						<# if ( 'yes' === settings.show_helper_note && settings.helper_note_text ) { #>
+							<p class="damena-register-form__note">{{ settings.helper_note_text }}</p>
+						<# } #>
+
+						<# if ( 'yes' === settings.show_login_link ) { #>
+							<p class="damena-register-form__links">
+								<# if ( settings.login_link_prefix ) { #>
+									<span>{{ settings.login_link_prefix }}</span>
+								<# } #>
+								<a href="{{ loginUrl }}">{{ settings.login_link_text }}</a>
+							</p>
+						<# } #>
+					</div>
+				</div>
+			<# } #>
+		</div>
+		<?php
+	}
+}

@@ -25,22 +25,28 @@
    ========================================================================== */
 .elementor-button,
 .damena-hero-section-wrapper .damena-hero-btn,
-.damena-hero-section-wrapper .damena-hero-nav-btn {
+.damena-hero-section-wrapper .damena-hero-nav-btn,
+.damena-register-form-wrap .damena-register-form__cta,
+.damena-account .da-btn {
   transition: transform .2s ease-in, box-shadow .2s ease-in, background-color .2s ease-in, color .2s ease-in, border-color .2s ease-in;
   will-change: transform, box-shadow;
   backface-visibility: hidden;
 }
 
-.elementor-button:hover,
+.elementor-button:not(:disabled):not(.is-submitting):hover,
 .damena-hero-section-wrapper .damena-hero-btn:hover,
-.damena-hero-section-wrapper .damena-hero-nav-btn:hover {
+.damena-hero-section-wrapper .damena-hero-nav-btn:hover,
+.damena-register-form-wrap .damena-register-form__cta:hover,
+.damena-account .da-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
 }
 
-.elementor-button:active,
+.elementor-button:not(:disabled):not(.is-submitting):active,
 .damena-hero-section-wrapper .damena-hero-btn:active,
-.damena-hero-section-wrapper .damena-hero-nav-btn:active {
+.damena-hero-section-wrapper .damena-hero-nav-btn:active,
+.damena-register-form-wrap .damena-register-form__cta:active,
+.damena-account .da-btn:active {
   transform: translateY(0) scale(.97);
   box-shadow: 0 2px 6px rgba(0, 0, 0, .10);
 }
@@ -63,6 +69,8 @@
   .elementor-button,
   .damena-hero-section-wrapper .damena-hero-btn,
   .damena-hero-section-wrapper .damena-hero-nav-btn,
+  .damena-register-form-wrap .damena-register-form__cta,
+  .damena-account .da-btn,
   .elementor-widget-image img,
   .elementor-nav-menu a,
   .e-con-inner,
@@ -75,7 +83,11 @@
   .damena-hero-section-wrapper .damena-hero-btn:hover,
   .damena-hero-section-wrapper .damena-hero-btn:active,
   .damena-hero-section-wrapper .damena-hero-nav-btn:hover,
-  .damena-hero-section-wrapper .damena-hero-nav-btn:active {
+  .damena-hero-section-wrapper .damena-hero-nav-btn:active,
+  .damena-register-form-wrap .damena-register-form__cta:hover,
+  .damena-register-form-wrap .damena-register-form__cta:active,
+  .damena-account .da-btn:hover,
+  .damena-account .da-btn:active {
     transform: none !important;
   }
 }
