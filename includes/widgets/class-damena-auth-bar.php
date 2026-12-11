@@ -374,91 +374,138 @@ class Damena_Auth_Bar extends Widget_Base {
 	 * Register Style Controls.
 	 */
 	protected function register_style_controls() {
+		$this->register_style_guest_layout_controls();
+		$this->register_style_login_button_controls();
+		$this->register_style_register_button_controls();
+		$this->register_style_member_trigger_controls();
+		$this->register_style_member_menu_controls();
+		$this->register_style_member_menu_items_controls();
+	}
+
+	/**
+	 * Style: Logged Out (Guest) Shared Layout & Button Sizing.
+	 */
+	private function register_style_guest_layout_controls() {
 		$this->start_controls_section(
 			'section_style_buttons',
 			[
-				'label' => esc_html__( 'Guest Buttons', 'custom-damena-elementor-plugin' ),
+				'label' => esc_html__( 'Guest: Layout & Shared Button', 'custom-damena-elementor-plugin' ),
 				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_responsive_control(
+			'guest_direction',
+			[
+				'label'     => esc_html__( 'Button Direction', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::CHOOSE,
+				'options'   => [
+					'row'    => [
+						'title' => esc_html__( 'Row', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-arrow-right',
+					],
+					'column' => [
+						'title' => esc_html__( 'Column', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-arrow-down',
+					],
+				],
+				'default'   => 'row',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar--guest' => 'flex-direction: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'guest_wrap',
+			[
+				'label'     => esc_html__( 'Wrap Buttons', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => 'nowrap',
+				'options'   => [
+					'nowrap' => esc_html__( 'No Wrap', 'custom-damena-elementor-plugin' ),
+					'wrap'   => esc_html__( 'Wrap', 'custom-damena-elementor-plugin' ),
+				],
+				'condition' => [
+					'guest_direction!' => 'column',
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar--guest' => 'flex-wrap: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'guest_stretch',
+			[
+				'label'        => esc_html__( 'Button Width', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SELECT,
+				'default'      => '',
+				'options'      => [
+					''        => esc_html__( 'Auto', 'custom-damena-elementor-plugin' ),
+					'stretch' => esc_html__( 'Full Width', 'custom-damena-elementor-plugin' ),
+				],
+				'prefix_class' => 'damena-auth-bar%s-stretch-',
+			]
+		);
+
+		$this->add_responsive_control(
+			'guest_column_align',
+			[
+				'label'     => esc_html__( 'Column Cross Alignment', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::CHOOSE,
+				'options'   => [
+					'flex-start' => [
+						'title' => esc_html__( 'Left', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-left',
+					],
+					'center'     => [
+						'title' => esc_html__( 'Center', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-center',
+					],
+					'flex-end'   => [
+						'title' => esc_html__( 'Right', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-right',
+					],
+					'stretch'    => [
+						'title' => esc_html__( 'Stretch', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-stretch',
+					],
+				],
+				'condition' => [
+					'guest_direction' => 'column',
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar--guest' => 'align-items: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'btn_gap',
+			[
+				'label'     => esc_html__( 'Gap Between Buttons', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'     => [
+					'px' => [ 'min' => 0, 'max' => 60, 'step' => 1 ],
+				],
+				'default'   => [
+					'unit' => 'px',
+					'size' => 12,
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar--guest' => 'gap: {{SIZE}}{{UNIT}};',
+				],
 			]
 		);
 
 		$this->add_group_control(
 			Group_Control_Typography::get_type(),
 			[
-				'name'     => 'btn_typography',
-				'selector' => '{{WRAPPER}} .damena-auth-bar__btn',
-			]
-		);
-
-		$this->add_control(
-			'login_bg',
-			[
-				'label'     => esc_html__( 'Login Background', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#10273C',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__btn--primary' => 'background-color: {{VALUE}};',
-				],
-			]
-		);
-
-		$this->add_control(
-			'login_bg_hover',
-			[
-				'label'     => esc_html__( 'Login Hover Background', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#14415F',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__btn--primary:hover, {{WRAPPER}} .damena-auth-bar__btn--primary:focus' => 'background-color: {{VALUE}};',
-				],
-			]
-		);
-
-		$this->add_control(
-			'login_text',
-			[
-				'label'     => esc_html__( 'Login Text Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#FFFFFF',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__btn--primary' => 'color: {{VALUE}};',
-				],
-			]
-		);
-
-		$this->add_control(
-			'register_text',
-			[
-				'label'     => esc_html__( 'Register Text Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#14415F',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__btn--secondary' => 'color: {{VALUE}};',
-				],
-			]
-		);
-
-		$this->add_control(
-			'register_border',
-			[
-				'label'     => esc_html__( 'Register Border Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#8C826E',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__btn--secondary' => 'border-color: {{VALUE}};',
-				],
-			]
-		);
-
-		$this->add_control(
-			'register_bg_hover',
-			[
-				'label'     => esc_html__( 'Register Hover Background', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#EFE7D6',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__btn--secondary:hover, {{WRAPPER}} .damena-auth-bar__btn--secondary:focus' => 'background-color: {{VALUE}};',
-				],
+				'name'      => 'btn_typography',
+				'selector'  => '{{WRAPPER}} .damena-auth-bar__btn',
+				'separator' => 'before',
 			]
 		);
 
@@ -501,31 +548,324 @@ class Damena_Auth_Bar extends Widget_Base {
 			]
 		);
 
-		$this->add_responsive_control(
-			'btn_gap',
+		$this->add_control(
+			'btn_focus_outline',
 			[
-				'label'      => esc_html__( 'Gap Between Buttons', 'custom-damena-elementor-plugin' ),
-				'type'       => Controls_Manager::SLIDER,
-				'size_units' => [ 'px', 'em', 'rem' ],
-				'range'      => [
-					'px' => [ 'min' => 0, 'max' => 60, 'step' => 1 ],
+				'label'     => esc_html__( 'Focus Outline Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn:focus-visible' => 'outline-color: {{VALUE}};',
 				],
-				'default'    => [
-					'unit' => 'px',
-					'size' => 12,
+			]
+		);
+
+		$this->add_control(
+			'btn_hover_transition',
+			[
+				'label'      => esc_html__( 'Transition Duration', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'ms', 's' ],
+				'range'      => [
+					'ms' => [ 'min' => 0, 'max' => 1000, 'step' => 20 ],
+					's'  => [ 'min' => 0, 'max' => 1, 'step' => 0.05 ],
 				],
 				'selectors'  => [
-					'{{WRAPPER}} .damena-auth-bar--guest' => 'gap: {{SIZE}}{{UNIT}};',
+					'{{WRAPPER}} .damena-auth-bar__btn' => 'transition-duration: {{SIZE}}{{UNIT}};',
 				],
 			]
 		);
 
 		$this->end_controls_section();
+	}
 
+	/**
+	 * Style: Logged Out (Guest) Login Button.
+	 */
+	private function register_style_login_button_controls() {
+		$this->start_controls_section(
+			'section_style_login_button',
+			[
+				'label'     => esc_html__( 'Guest: Login Button', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_login' => 'yes',
+				],
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_login_btn' );
+
+		$this->start_controls_tab(
+			'tab_login_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'login_text',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'login_bg',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'login_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'login_border_width',
+			[
+				'label'       => esc_html__( 'Border Width', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::DIMENSIONS,
+				'size_units'  => [ 'px', 'em', 'rem' ],
+				'placeholder' => '1',
+				'selectors'   => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary' => 'border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'login_shadow',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__btn--primary',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_login_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'login_text_hover',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary:hover, {{WRAPPER}} .damena-auth-bar__btn--primary:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'login_bg_hover',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary:hover, {{WRAPPER}} .damena-auth-bar__btn--primary:focus-visible' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'login_border_hover',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--primary:hover, {{WRAPPER}} .damena-auth-bar__btn--primary:focus-visible' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'login_shadow_hover',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__btn--primary:hover, {{WRAPPER}} .damena-auth-bar__btn--primary:focus-visible',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Logged Out (Guest) Register Button.
+	 */
+	private function register_style_register_button_controls() {
+		$this->start_controls_section(
+			'section_style_register_button',
+			[
+				'label'     => esc_html__( 'Guest: Register Button', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_register' => 'yes',
+				],
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_register_btn' );
+
+		$this->start_controls_tab(
+			'tab_register_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'register_text',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'register_bg',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'register_border',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#8C826E',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'register_border_width',
+			[
+				'label'       => esc_html__( 'Border Width', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::DIMENSIONS,
+				'size_units'  => [ 'px', 'em', 'rem' ],
+				'placeholder' => '1',
+				'selectors'   => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary' => 'border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'register_shadow',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__btn--secondary',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_register_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'register_text_hover',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary:hover, {{WRAPPER}} .damena-auth-bar__btn--secondary:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'register_bg_hover',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#EFE7D6',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary:hover, {{WRAPPER}} .damena-auth-bar__btn--secondary:focus-visible' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'register_border_hover',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__btn--secondary:hover, {{WRAPPER}} .damena-auth-bar__btn--secondary:focus-visible' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'register_shadow_hover',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__btn--secondary:hover, {{WRAPPER}} .damena-auth-bar__btn--secondary:focus-visible',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Logged In (Member) Account Trigger.
+	 */
+	private function register_style_member_trigger_controls() {
 		$this->start_controls_section(
 			'section_style_icon',
 			[
-				'label' => esc_html__( 'Member Icon', 'custom-damena-elementor-plugin' ),
+				'label' => esc_html__( 'Member: Account Trigger', 'custom-damena-elementor-plugin' ),
 				'tab'   => Controls_Manager::TAB_STYLE,
 			]
 		);
@@ -549,6 +889,68 @@ class Damena_Auth_Bar extends Widget_Base {
 			]
 		);
 
+		$this->add_responsive_control(
+			'toggle_padding',
+			[
+				'label'      => esc_html__( 'Trigger Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__toggle' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'toggle_radius',
+			[
+				'label'      => esc_html__( 'Trigger Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%' ],
+				'range'      => [
+					'px' => [ 'min' => 0, 'max' => 60, 'step' => 1 ],
+					'%'  => [ 'min' => 0, 'max' => 50, 'step' => 1 ],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 8,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__toggle' => 'border-radius: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'toggle_border_width',
+			[
+				'label'       => esc_html__( 'Trigger Border Width', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::DIMENSIONS,
+				'size_units'  => [ 'px', 'em', 'rem' ],
+				'placeholder' => '0',
+				'selectors'   => [
+					'{{WRAPPER}} .damena-auth-bar__toggle' => 'border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_toggle_style' );
+
+		$this->start_controls_tab(
+			'tab_toggle_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
 		$this->add_control(
 			'icon_color',
 			[
@@ -562,16 +964,89 @@ class Damena_Auth_Bar extends Widget_Base {
 		);
 
 		$this->add_control(
-			'icon_color_hover',
+			'toggle_bg',
 			[
-				'label'     => esc_html__( 'Icon Hover Color', 'custom-damena-elementor-plugin' ),
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
 				'type'      => Controls_Manager::COLOR,
-				'default'   => '#10273C',
 				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__toggle:hover, {{WRAPPER}} .damena-auth-bar__toggle:focus' => 'color: {{VALUE}};',
+					'{{WRAPPER}} .damena-auth-bar__toggle' => 'background-color: {{VALUE}};',
 				],
 			]
 		);
+
+		$this->add_control(
+			'toggle_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__toggle' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'toggle_shadow',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__toggle',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_toggle_hover',
+			[
+				'label' => esc_html__( 'Hover & Open', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'icon_color_hover',
+			[
+				'label'     => esc_html__( 'Icon Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__toggle:hover, {{WRAPPER}} .damena-auth-bar__toggle:focus-visible, {{WRAPPER}} .damena-auth-bar.is-open .damena-auth-bar__toggle' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'toggle_bg_hover',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__toggle:hover, {{WRAPPER}} .damena-auth-bar__toggle:focus-visible, {{WRAPPER}} .damena-auth-bar.is-open .damena-auth-bar__toggle' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'toggle_border_hover',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__toggle:hover, {{WRAPPER}} .damena-auth-bar__toggle:focus-visible, {{WRAPPER}} .damena-auth-bar.is-open .damena-auth-bar__toggle' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Box_Shadow::get_type(),
+			[
+				'name'     => 'toggle_shadow_hover',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__toggle:hover, {{WRAPPER}} .damena-auth-bar__toggle:focus-visible, {{WRAPPER}} .damena-auth-bar.is-open .damena-auth-bar__toggle',
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
 
 		$this->add_control(
 			'toggle_focus_outline',
@@ -579,19 +1054,130 @@ class Damena_Auth_Bar extends Widget_Base {
 				'label'     => esc_html__( 'Focus Outline Color', 'custom-damena-elementor-plugin' ),
 				'type'      => Controls_Manager::COLOR,
 				'default'   => '#14415F',
+				'separator' => 'before',
 				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__toggle:focus-visible, {{WRAPPER}} .damena-auth-bar__btn:focus-visible' => 'outline-color: {{VALUE}};',
+					'{{WRAPPER}} .damena-auth-bar__toggle:focus-visible' => 'outline-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'toggle_hover_transition',
+			[
+				'label'      => esc_html__( 'Transition Duration', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'ms', 's' ],
+				'range'      => [
+					'ms' => [ 'min' => 0, 'max' => 1000, 'step' => 20 ],
+					's'  => [ 'min' => 0, 'max' => 1, 'step' => 0.05 ],
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__toggle' => 'transition-duration: {{SIZE}}{{UNIT}};',
 				],
 			]
 		);
 
 		$this->end_controls_section();
+	}
 
+	/**
+	 * Style: Logged In (Member) Dropdown Panel.
+	 */
+	private function register_style_member_menu_controls() {
 		$this->start_controls_section(
 			'section_style_menu',
 			[
-				'label' => esc_html__( 'Member Dropdown', 'custom-damena-elementor-plugin' ),
+				'label' => esc_html__( 'Member: Dropdown Panel', 'custom-damena-elementor-plugin' ),
 				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_align',
+			[
+				'label'                => esc_html__( 'Dropdown Alignment', 'custom-damena-elementor-plugin' ),
+				'type'                 => Controls_Manager::CHOOSE,
+				'default'              => 'right',
+				'options'              => [
+					'left'   => [
+						'title' => esc_html__( 'Left', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-left',
+					],
+					'center' => [
+						'title' => esc_html__( 'Center', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-center',
+					],
+					'right'  => [
+						'title' => esc_html__( 'Right', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-h-align-right',
+					],
+				],
+				'selectors_dictionary' => [
+					'left'   => 'left: 0; right: auto; --damena-auth-menu-tx: 0;',
+					'center' => 'left: 50%; right: auto; --damena-auth-menu-tx: -50%;',
+					'right'  => 'right: 0; left: auto; --damena-auth-menu-tx: 0;',
+				],
+				'selectors'            => [
+					'{{WRAPPER}} .damena-auth-bar__menu' => '{{VALUE}}',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_offset',
+			[
+				'label'      => esc_html__( 'Top Offset', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [ 'min' => 0, 'max' => 48, 'step' => 1 ],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 8,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__menu' => 'top: calc(100% + {{SIZE}}{{UNIT}});',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_min_width',
+			[
+				'label'      => esc_html__( 'Minimum Width', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [ 'min' => 120, 'max' => 420, 'step' => 4 ],
+				],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 200,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__menu' => 'min-width: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_padding',
+			[
+				'label'      => esc_html__( 'Panel Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '0',
+					'bottom'   => '8',
+					'left'     => '0',
+					'unit'     => 'px',
+					'isLinked' => false,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__menu' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
 			]
 		);
 
@@ -601,6 +1187,7 @@ class Damena_Auth_Bar extends Widget_Base {
 				'label'     => esc_html__( 'Menu Background', 'custom-damena-elementor-plugin' ),
 				'type'      => Controls_Manager::COLOR,
 				'default'   => '#FFFFFF',
+				'separator' => 'before',
 				'selectors' => [
 					'{{WRAPPER}} .damena-auth-bar__menu' => 'background-color: {{VALUE}};',
 				],
@@ -615,6 +1202,19 @@ class Damena_Auth_Bar extends Widget_Base {
 				'default'   => '#D8CDB6',
 				'selectors' => [
 					'{{WRAPPER}} .damena-auth-bar__menu' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_border_width',
+			[
+				'label'       => esc_html__( 'Menu Border Width', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::DIMENSIONS,
+				'size_units'  => [ 'px', 'em', 'rem' ],
+				'placeholder' => '1',
+				'selectors'   => [
+					'{{WRAPPER}} .damena-auth-bar__menu' => 'border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
 				],
 			]
 		);
@@ -646,38 +1246,51 @@ class Damena_Auth_Bar extends Widget_Base {
 			]
 		);
 
-		$this->add_control(
-			'menu_item_color',
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Logged In (Member) Dropdown Items.
+	 */
+	private function register_style_member_menu_items_controls() {
+		$this->start_controls_section(
+			'section_style_menu_items',
 			[
-				'label'     => esc_html__( 'Item Text Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#34495D',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__menu-link' => 'color: {{VALUE}};',
-				],
+				'label' => esc_html__( 'Member: Dropdown Items', 'custom-damena-elementor-plugin' ),
+				'tab'   => Controls_Manager::TAB_STYLE,
 			]
 		);
 
-		$this->add_control(
-			'menu_item_hover_bg',
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
 			[
-				'label'     => esc_html__( 'Item Hover Background', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#EFE7D6',
-				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__menu-link:hover, {{WRAPPER}} .damena-auth-bar__menu-link:focus' => 'background-color: {{VALUE}};',
-				],
+				'name'     => 'menu_item_typography',
+				'selector' => '{{WRAPPER}} .damena-auth-bar__menu-link',
 			]
 		);
 
-		$this->add_control(
-			'menu_item_hover_color',
+		$this->add_responsive_control(
+			'menu_item_align',
 			[
-				'label'     => esc_html__( 'Item Hover Text Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#10273C',
+				'label'     => esc_html__( 'Text Alignment', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::CHOOSE,
+				'default'   => 'flex-start',
+				'options'   => [
+					'flex-start' => [
+						'title' => esc_html__( 'Left', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-left',
+					],
+					'center'     => [
+						'title' => esc_html__( 'Center', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-center',
+					],
+					'flex-end'   => [
+						'title' => esc_html__( 'Right', 'custom-damena-elementor-plugin' ),
+						'icon'  => 'eicon-text-align-right',
+					],
+				],
 				'selectors' => [
-					'{{WRAPPER}} .damena-auth-bar__menu-link:hover, {{WRAPPER}} .damena-auth-bar__menu-link:focus' => 'color: {{VALUE}};',
+					'{{WRAPPER}} .damena-auth-bar__menu-link' => 'justify-content: {{VALUE}};',
 				],
 			]
 		);
@@ -702,6 +1315,205 @@ class Damena_Auth_Bar extends Widget_Base {
 			]
 		);
 
+		$this->add_responsive_control(
+			'menu_item_gap',
+			[
+				'label'      => esc_html__( 'Gap Between Items', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'range'      => [
+					'px' => [ 'min' => 0, 'max' => 24, 'step' => 1 ],
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__menu' => 'gap: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'menu_item_radius',
+			[
+				'label'      => esc_html__( 'Item Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_menu_item_style' );
+
+		$this->start_controls_tab(
+			'tab_menu_item_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'menu_item_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495D',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'menu_item_bg',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_menu_item_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'menu_item_hover_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link:hover, {{WRAPPER}} .damena-auth-bar__menu-link:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'menu_item_hover_bg',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#EFE7D6',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link:hover, {{WRAPPER}} .damena-auth-bar__menu-link:focus-visible' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->add_control(
+			'menu_item_focus_outline',
+			[
+				'label'     => esc_html__( 'Item Focus Outline Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link:focus-visible' => 'outline-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'menu_divider_width',
+			[
+				'label'     => esc_html__( 'Item Divider Width', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SLIDER,
+				'range'     => [
+					'px' => [ 'min' => 0, 'max' => 4, 'step' => 1 ],
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu li + li' => 'border-top-style: solid; border-top-width: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'menu_divider_color',
+			[
+				'label'      => esc_html__( 'Item Divider Color', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::COLOR,
+				'default'    => '#D8CDB6',
+				'conditions' => [
+					'terms' => [
+						[
+							'name'     => 'menu_divider_width[size]',
+							'operator' => '>',
+							'value'    => 0,
+						],
+					],
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-auth-bar__menu li + li' => 'border-top-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logout_custom_style',
+			[
+				'label'     => esc_html__( 'Custom Logout Item Colors', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => '',
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'logout_item_color',
+			[
+				'label'     => esc_html__( 'Logout Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#9D0D11',
+				'condition' => [
+					'logout_custom_style' => 'yes',
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link--logout' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logout_item_hover_color',
+			[
+				'label'     => esc_html__( 'Logout Hover Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#9D0D11',
+				'condition' => [
+					'logout_custom_style' => 'yes',
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link--logout:hover, {{WRAPPER}} .damena-auth-bar__menu-link--logout:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'logout_item_hover_bg',
+			[
+				'label'     => esc_html__( 'Logout Hover Background', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#F5E7E7',
+				'condition' => [
+					'logout_custom_style' => 'yes',
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-auth-bar__menu-link--logout:hover, {{WRAPPER}} .damena-auth-bar__menu-link--logout:focus-visible' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -717,17 +1529,19 @@ class Damena_Auth_Bar extends Widget_Base {
 		if ( is_user_logged_in() ) {
 			if ( 'yes' === ( $settings['show_account'] ?? 'yes' ) ) {
 				$links[] = array(
-					'label'  => $settings['account_label'] ?: esc_html__( 'My Account', 'custom-damena-elementor-plugin' ),
-					'url'    => ( $settings['account_url']['url'] ?? '' ) ?: home_url( '/my-account/' ),
-					'target' => ( $settings['account_url']['is_external'] ?? '' ) ? '_blank' : '',
+					'label'    => $settings['account_label'] ?: esc_html__( 'My Account', 'custom-damena-elementor-plugin' ),
+					'url'      => ( $settings['account_url']['url'] ?? '' ) ?: home_url( '/my-account/' ),
+					'target'   => ( $settings['account_url']['is_external'] ?? '' ) ? '_blank' : '',
+					'role_key' => 'account',
 				);
 			}
 			if ( 'yes' === ( $settings['show_logout'] ?? 'yes' ) ) {
 				$logout_redirect = ( $settings['logout_redirect']['url'] ?? '' ) ?: home_url( '/' );
 				$links[]         = array(
-					'label'  => $settings['logout_label'] ?: esc_html__( 'Logout', 'custom-damena-elementor-plugin' ),
-					'url'    => wp_logout_url( $logout_redirect ),
-					'target' => '',
+					'label'    => $settings['logout_label'] ?: esc_html__( 'Logout', 'custom-damena-elementor-plugin' ),
+					'url'      => wp_logout_url( $logout_redirect ),
+					'target'   => '',
+					'role_key' => 'logout',
 				);
 			}
 		} else {
@@ -785,7 +1599,7 @@ class Damena_Auth_Bar extends Widget_Base {
 				<ul class="damena-auth-bar__menu" id="<?php echo esc_attr( $menu_id ); ?>">
 					<?php foreach ( $links as $link ) : ?>
 						<li>
-							<a class="damena-auth-bar__menu-link" href="<?php echo esc_url( $link['url'] ); ?>"<?php echo $link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo esc_html( $link['label'] ); ?></a>
+							<a class="damena-auth-bar__menu-link damena-auth-bar__menu-link--<?php echo esc_attr( $link['role_key'] ); ?>" href="<?php echo esc_url( $link['url'] ); ?>"<?php echo $link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo esc_html( $link['label'] ); ?></a>
 						</li>
 					<?php endforeach; ?>
 				</ul>
@@ -822,20 +1636,20 @@ class Damena_Auth_Bar extends Widget_Base {
 				</button>
 				<ul class="damena-auth-bar__menu">
 					<# if ( 'yes' === settings.show_account ) { #>
-						<li><a class="damena-auth-bar__menu-link" href="{{ settings.account_url.url }}">{{{ settings.account_label }}}</a></li>
+						<li><a class="damena-auth-bar__menu-link damena-auth-bar__menu-link--account" href="{{ ( settings.account_url && settings.account_url.url ) ? settings.account_url.url : '/my-account/' }}">{{{ settings.account_label }}}</a></li>
 					<# } #>
 					<# if ( 'yes' === settings.show_logout ) { #>
-						<li><a class="damena-auth-bar__menu-link" href="#">{{{ settings.logout_label }}}</a></li>
+						<li><a class="damena-auth-bar__menu-link damena-auth-bar__menu-link--logout" href="#">{{{ settings.logout_label }}}</a></li>
 					<# } #>
 				</ul>
 			</div>
 		<# } else { #>
 			<div class="damena-auth-bar damena-auth-bar--guest">
 				<# if ( 'yes' === settings.show_login ) { #>
-					<a class="damena-auth-bar__btn damena-auth-bar__btn--primary" href="{{ settings.login_url.url }}">{{{ settings.login_label }}}</a>
+					<a class="damena-auth-bar__btn damena-auth-bar__btn--primary" href="{{ ( settings.login_url && settings.login_url.url ) ? settings.login_url.url : '/login/' }}">{{{ settings.login_label }}}</a>
 				<# } #>
 				<# if ( 'yes' === settings.show_register ) { #>
-					<a class="damena-auth-bar__btn damena-auth-bar__btn--secondary" href="{{ settings.register_url.url }}">{{{ settings.register_label }}}</a>
+					<a class="damena-auth-bar__btn damena-auth-bar__btn--secondary" href="{{ ( settings.register_url && settings.register_url.url ) ? settings.register_url.url : '/register/' }}">{{{ settings.register_label }}}</a>
 				<# } #>
 			</div>
 		<# } #>

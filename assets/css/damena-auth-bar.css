@@ -30,6 +30,38 @@
 	gap: 12px;
 }
 
+/* Full-width button stretch support (row & column, responsive) */
+.damena-auth-bar-stretch-stretch .damena-auth-bar.damena-auth-bar--guest {
+	width: 100%;
+	align-items: stretch;
+}
+
+.damena-auth-bar-stretch-stretch .damena-auth-bar.damena-auth-bar--guest .damena-auth-bar__btn {
+	flex-grow: 1;
+}
+
+@media (max-width: 1024px) {
+	.damena-auth-bar-tablet-stretch-stretch .damena-auth-bar.damena-auth-bar--guest {
+		width: 100%;
+		align-items: stretch;
+	}
+
+	.damena-auth-bar-tablet-stretch-stretch .damena-auth-bar.damena-auth-bar--guest .damena-auth-bar__btn {
+		flex-grow: 1;
+	}
+}
+
+@media (max-width: 767px) {
+	.damena-auth-bar-mobile-stretch-stretch .damena-auth-bar.damena-auth-bar--guest {
+		width: 100%;
+		align-items: stretch;
+	}
+
+	.damena-auth-bar-mobile-stretch-stretch .damena-auth-bar.damena-auth-bar--guest .damena-auth-bar__btn {
+		flex-grow: 1;
+	}
+}
+
 /* Guest buttons */
 .damena-auth-bar .damena-auth-bar__btn {
 	display: inline-flex;
@@ -44,8 +76,11 @@
 	font-weight: 600;
 	line-height: 1.2;
 	text-decoration: none;
+	box-sizing: border-box;
 	cursor: pointer;
-	transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+	transition: transform 0.2s ease-in, box-shadow 0.2s ease-in, background-color 0.2s ease-in, color 0.2s ease-in, border-color 0.2s ease-in;
+	will-change: transform, box-shadow;
+	backface-visibility: hidden;
 }
 
 .damena-auth-bar .damena-auth-bar__btn--primary {
@@ -54,7 +89,7 @@
 }
 
 .damena-auth-bar .damena-auth-bar__btn--primary:hover,
-.damena-auth-bar .damena-auth-bar__btn--primary:focus {
+.damena-auth-bar .damena-auth-bar__btn--primary:focus-visible {
 	background-color: #14415F;
 	color: #FFFFFF;
 }
@@ -66,7 +101,7 @@
 }
 
 .damena-auth-bar .damena-auth-bar__btn--secondary:hover,
-.damena-auth-bar .damena-auth-bar__btn--secondary:focus {
+.damena-auth-bar .damena-auth-bar__btn--secondary:focus-visible {
 	background-color: #EFE7D6;
 	color: #14415F;
 	border-color: #8C826E;
@@ -91,16 +126,22 @@
 	min-width: 44px;
 	min-height: 44px;
 	padding: 8px;
-	background: transparent;
-	border: none;
+	background-color: transparent;
+	border: 0 solid transparent;
 	border-radius: 8px;
 	color: #14415F;
+	box-sizing: border-box;
 	cursor: pointer;
-	transition: color 0.2s ease, background-color 0.2s ease;
+	transition: transform 0.2s ease-in, box-shadow 0.2s ease-in, color 0.2s ease-in, background-color 0.2s ease-in, border-color 0.2s ease-in;
+}
+
+.damena-auth-bar .damena-auth-bar__toggle:focus:not(:focus-visible) {
+	background-color: transparent;
 }
 
 .damena-auth-bar .damena-auth-bar__toggle:hover,
-.damena-auth-bar .damena-auth-bar__toggle:focus {
+.damena-auth-bar .damena-auth-bar__toggle:focus-visible,
+.damena-auth-bar.is-open .damena-auth-bar__toggle {
 	/* Explicitly neutral background: themes commonly paint raw
 	 * buttons red on hover (hello-biz uses #c36). The Style-tab
 	 * controls still win because Elementor's generated per-instance
@@ -141,6 +182,10 @@
 	position: absolute;
 	top: calc(100% + 8px);
 	right: 0;
+	left: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 0;
 	min-width: 200px;
 	margin: 0;
 	padding: 8px 0;
@@ -149,9 +194,10 @@
 	border: 1px solid #D8CDB6;
 	border-radius: 12px;
 	box-shadow: 0 12px 32px rgba(13, 45, 69, 0.12);
+	box-sizing: border-box;
 	opacity: 0;
 	visibility: hidden;
-	transform: translateY(6px);
+	transform: translate(var(--damena-auth-menu-tx, 0), 6px);
 	transition: opacity 0.18s ease, visibility 0.18s ease, transform 0.18s ease;
 	z-index: 9999;
 }
@@ -159,17 +205,20 @@
 .damena-auth-bar.is-open .damena-auth-bar__menu {
 	opacity: 1;
 	visibility: visible;
-	transform: translateY(0);
+	transform: translate(var(--damena-auth-menu-tx, 0), 0);
 }
 
 .damena-auth-bar .damena-auth-bar__menu li {
 	margin: 0;
+	border-top: 0 solid #D8CDB6;
 }
 
 .damena-auth-bar .damena-auth-bar__menu-link {
 	display: flex;
 	align-items: center;
+	justify-content: flex-start;
 	gap: 10px;
+	min-height: 44px;
 	padding: 12px 16px;
 	background: transparent;
 	color: #34495D;
@@ -178,11 +227,21 @@
 	line-height: 1.3;
 	text-decoration: none;
 	white-space: nowrap;
+	box-sizing: border-box;
 	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .damena-auth-bar .damena-auth-bar__menu-link:hover,
-.damena-auth-bar .damena-auth-bar__menu-link:focus {
+.damena-auth-bar .damena-auth-bar__menu-link:focus-visible {
 	background-color: #EFE7D6;
 	color: #10273C;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.damena-auth-bar .damena-auth-bar__btn,
+	.damena-auth-bar .damena-auth-bar__toggle,
+	.damena-auth-bar .damena-auth-bar__menu,
+	.damena-auth-bar .damena-auth-bar__menu-link {
+		transition: none;
+	}
 }
