@@ -234,7 +234,7 @@ class Damena_Process_Timeline extends Widget_Base {
 				'return_value' => 'yes',
 				'default'      => 'yes',
 				'condition'    => [ 'enable_tabs' => 'yes' ],
-				'description'  => esc_html__( 'Shown beside the step number on the primary tab only for steps that also have a secondary variant.', 'custom-damena-elementor-plugin' ),
+				'description'  => esc_html__( 'Shown beside the step number on the primary tab only for steps with Custom Secondary Variant enabled (not image-only overrides).', 'custom-damena-elementor-plugin' ),
 			]
 		);
 
@@ -250,7 +250,7 @@ class Damena_Process_Timeline extends Widget_Base {
 					'enable_primary_badge' => 'yes',
 				],
 				'dynamic'     => [ 'active' => true ],
-				'description' => esc_html__( 'Shown beside the step number when the primary tab is selected on steps with a secondary variant, unless overridden per step.', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Shown beside the step number when the primary tab is selected on steps with Custom Secondary Variant enabled, unless overridden per step.', 'custom-damena-elementor-plugin' ),
 			]
 		);
 
@@ -300,7 +300,7 @@ class Damena_Process_Timeline extends Widget_Base {
 				'type'      => Controls_Manager::SELECT,
 				'default'   => 'custom_steps',
 				'options'   => [
-					'custom_steps'  => esc_html__( 'Steps with Secondary Text or Images', 'custom-damena-elementor-plugin' ),
+					'custom_steps'  => esc_html__( 'Steps with Custom Secondary Variant', 'custom-damena-elementor-plugin' ),
 					'all_steps'     => esc_html__( 'All Steps', 'custom-damena-elementor-plugin' ),
 					'per_step_only' => esc_html__( 'Only Steps with Explicit Pill Override', 'custom-damena-elementor-plugin' ),
 				],
@@ -489,7 +489,7 @@ class Damena_Process_Timeline extends Widget_Base {
 				'default'     => '',
 				'label_block' => true,
 				'placeholder' => esc_html__( 'Inherits Default Primary Pill Label if blank', 'custom-damena-elementor-plugin' ),
-				'description' => esc_html__( 'Only shown when this step has custom secondary text or images.', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Only shown when this step has Custom Secondary Variant enabled.', 'custom-damena-elementor-plugin' ),
 				'dynamic'     => [ 'active' => true ],
 			]
 		);
@@ -1762,14 +1762,14 @@ class Damena_Process_Timeline extends Widget_Base {
 	/**
 	 * Determine whether a timeline step defines a secondary process variant.
 	 *
+	 * Image-only overrides (`has_secondary_images`) swap step media without
+	 * classifying a shared step as a separate variant for automatic pills.
+	 *
 	 * @param array $step Step repeater item.
 	 * @return bool
 	 */
 	protected function step_has_secondary_variant( $step ) {
-		$has_sec_text = 'yes' === ( $step['has_secondary'] ?? 'no' );
-		$has_sec_imgs = 'yes' === ( $step['has_secondary_images'] ?? 'no' ) && ( ! empty( $step['secondary_image_1']['url'] ) || ! empty( $step['secondary_image_2']['url'] ) );
-
-		return $has_sec_text || $has_sec_imgs;
+		return 'yes' === ( $step['has_secondary'] ?? 'no' );
 	}
 
 	/**
@@ -2121,7 +2121,7 @@ class Damena_Process_Timeline extends Widget_Base {
 							{ cls: 'damena-pt-image-pair', u1: img1Url, p1: img1Pos, u2: img2Url, p2: img2Pos }
 						];
 
-					var hasSecVariant    = hasSec || usesSecImgs;
+					var hasSecVariant    = hasSec;
 					var primStepOverride = ( step.primary_badge_label || '' ).trim();
 					var primBadgeLabel   = ( primBadgeEnabled && hasSecVariant ) ? ( primStepOverride || primBadgeDefault ) : '';
 
