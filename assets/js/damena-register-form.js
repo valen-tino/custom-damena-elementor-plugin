@@ -324,12 +324,79 @@
 		} );
 	}
 
+	function getSafeQueryRedirect() {
+		try {
+			var params = new URLSearchParams( window.location.search || '' );
+			var raw = ( params.get( 'redirect_to' ) || '' ).trim();
+			if ( ! raw ) {
+				return '';
+			}
+			var parsed = new URL( raw, window.location.origin );
+			if ( parsed.origin !== window.location.origin ) {
+				return '';
+			}
+			var slug = parsed.pathname.replace( /^\/+|\/+$/g, '' ).toLowerCase();
+			if (
+				slug === 'login' ||
+				slug === 'register' ||
+				slug === 'reset-password' ||
+				slug === 'wp-admin' ||
+				slug.indexOf( 'wp-admin/' ) === 0 ||
+				slug.indexOf( 'wp-login.php' ) !== -1
+			) {
+				return '';
+			}
+			return parsed.href;
+		} catch ( e ) {
+			return '';
+		}
+	}
+
+	function propagateRedirectContext( root ) {
+		var safeRedirect = getSafeQueryRedirect();
+		if ( ! safeRedirect ) {
+			return;
+		}
+
+		var forms = root.querySelectorAll( 'form.damena-register-form' );
+		for ( var i = 0; i < forms.length; i++ ) {
+			var existing = forms[ i ].querySelector( 'input[name="redirect_to"]' );
+			if ( ! existing ) {
+				existing = document.createElement( 'input' );
+				existing.type = 'hidden';
+				existing.name = 'redirect_to';
+				forms[ i ].appendChild( existing );
+			}
+			if ( ! existing.value ) {
+				existing.value = safeRedirect;
+			}
+		}
+
+		var loginLinks = document.querySelectorAll( 'a[href*="/login"]' );
+		for ( var j = 0; j < loginLinks.length; j++ ) {
+			try {
+				var href = loginLinks[ j ].getAttribute( 'href' );
+				if ( ! href ) {
+					continue;
+				}
+				var parsed = new URL( href, window.location.origin );
+				if ( parsed.origin === window.location.origin && ! parsed.searchParams.has( 'redirect_to' ) ) {
+					parsed.searchParams.set( 'redirect_to', safeRedirect );
+					loginLinks[ j ].setAttribute( 'href', parsed.toString() );
+				}
+			} catch ( e ) {
+				// Ignore malformed links.
+			}
+		}
+	}
+
 	function initAll( $scope ) {
 		var root = ( $scope && $scope[0] ) ? $scope[0] : document;
 		var forms = root.querySelectorAll( 'form.damena-register-form' );
 		for ( var i = 0; i < forms.length; i++ ) {
 			bindForm( forms[ i ] );
 		}
+		propagateRedirectContext( root );
 	}
 
 	$( function () {

@@ -161,7 +161,7 @@ class Damena_Register_Handler {
                 Hello <strong>{email}</strong>,
               </p>
               <p style="margin:0 0 20px 0;">
-                Thank you for registering with <strong>{site_name}</strong>. Your buyer account is active immediately, so you can explore product specifications, stock availability, and wholesale pricing right away.
+                Thank you for registering with <strong>{site_name}</strong>. Your buyer account is active immediately, so you can explore full product specifications, cut options, and culinary notes right away.
               </p>
 
               <!-- Account Details Card -->
@@ -294,6 +294,12 @@ HTML;
 
 		$back = wp_get_referer() ? wp_get_referer() : home_url( '/register/' );
 		$back = remove_query_arg( [ 'damena_reg_error', 'damena_reg_success', 'damena_reg_email_warn' ], $back );
+		if ( ! empty( $_POST['redirect_to'] ) && class_exists( '\\Damena_Elementor_Widgets\\Accounts\\Damena_Buyer_Accounts' ) ) {
+			$safe_back_redirect = Damena_Buyer_Accounts::sanitize_safe_frontend_redirect( sanitize_text_field( wp_unslash( $_POST['redirect_to'] ) ) );
+			if ( '' !== $safe_back_redirect ) {
+				$back = add_query_arg( 'redirect_to', $safe_back_redirect, $back );
+			}
+		}
 
 		$settings = $this->resolve_widget_settings( $post_id, $widget_id, $queried_id );
 		if ( null === $settings ) {
@@ -538,6 +544,19 @@ HTML;
 	private function resolve_redirect_url( array $settings ) {
 		if ( 'yes' !== ( $settings['redirect_after_register'] ?? 'yes' ) ) {
 			return '';
+		}
+
+		$raw_redirect = '';
+		if ( isset( $_POST['redirect_to'] ) ) {
+			$raw_redirect = sanitize_text_field( wp_unslash( $_POST['redirect_to'] ) );
+		} elseif ( isset( $_GET['redirect_to'] ) ) {
+			$raw_redirect = sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) );
+		}
+		if ( '' !== $raw_redirect && class_exists( '\\Damena_Elementor_Widgets\\Accounts\\Damena_Buyer_Accounts' ) ) {
+			$safe_req = Damena_Buyer_Accounts::sanitize_safe_frontend_redirect( $raw_redirect );
+			if ( '' !== $safe_req ) {
+				return $safe_req;
+			}
 		}
 
 		$default_target = home_url( '/products/' );

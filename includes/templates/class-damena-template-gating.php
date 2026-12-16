@@ -80,6 +80,7 @@ class Damena_Template_Gating {
 	 */
 	private function __construct() {
 		add_filter( 'option_' . self::THEME_BUILDER_OPTION, [ $this, 'filter_conditions_option' ] );
+		add_filter( 'elementor/frontend/the_content', [ $this, 'rewrite_product_cta_links' ], 20 );
 	}
 
 	/**
@@ -328,5 +329,115 @@ class Damena_Template_Gating {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Append return redirect and species context to CTAs inside single product templates.
+	 *
+	 * Preserves header/footer links by only rewriting content rendered inside
+	 * the active gated or full single fish-product template container.
+	 *
+	 * @param string $content Rendered Elementor builder content.
+	 * @return string
+	 */
+	public function rewrite_product_cta_links( $content ) {
+		if ( ! is_string( $content ) || '' === $content || ! $this->is_gated_request() ) {
+			return $content;
+		}
+
+		$post_id = (int) get_queried_object_id();
+		if ( $post_id < 1 ) {
+			return $content;
+		}
+
+		$ids       = self::get_template_ids();
+		$active_id = is_user_logged_in() ? (int) $ids['full'] : (int) $ids['limited'];
+		if ( $active_id < 1 || ! preg_match( '~data-elementor-id=(["\'])' . $active_id . '\1~', $content ) ) {
+			return $content;
+		}
+
+		$product_url   = get_permalink( $post_id );
+		$product_title = trim( wp_strip_all_tags( (string) get_the_title( $post_id ) ) );
+		if ( ! is_string( $product_url ) || '' === $product_url ) {
+			return $content;
+		}
+
+		$site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+
+		if ( class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			$processor = new \WP_HTML_Tag_Processor( $content );
+			while ( $processor->next_tag( 'a' ) ) {
+				$href = $processor->get_attribute( 'href' );
+				if ( is_string( $href ) && '' !== $href ) {
+					$updated = $this->build_contextual_cta_url( $href, $site_host, $product_url, $product_title );
+					if ( $updated !== $href ) {
+						$processor->set_attribute( 'href', $updated );
+					}
+				}
+			}
+			return $processor->get_updated_html();
+		}
+
+		return preg_replace_callback(
+			'~(<a\b[^>]*\bhref=(["\']))([^"\']+)(\2[^>]*>)~i',
+			function ( $matches ) use ( $site_host, $product_url, $product_title ) {
+				$raw_href = html_entity_decode( $matches[3], ENT_QUOTES, 'UTF-8' );
+				$updated  = $this->build_contextual_cta_url( $raw_href, $site_host, $product_url, $product_title );
+				if ( $updated === $raw_href ) {
+					return $matches[0];
+				}
+				return $matches[1] . esc_url( $updated ) . $matches[4];
+			},
+			$content
+		);
+	}
+
+	/**
+	 * Add redirect_to or species query parameters to eligible internal CTAs.
+	 *
+	 * @param string $href          Original anchor href.
+	 * @param string $site_host     Normalized site hostname.
+	 * @param string $product_url   Canonical single product permalink.
+	 * @param string $product_title Product species title.
+	 * @return string
+	 */
+	private function build_contextual_cta_url( $href, $site_host, $product_url, $product_title ) {
+		$trimmed = trim( $href );
+		if ( '' === $trimmed || 0 === strpos( $trimmed, '#' ) || preg_match( '~^(mailto|tel|javascript):~i', $trimmed ) ) {
+			return $href;
+		}
+
+		$parsed = wp_parse_url( $trimmed );
+		if ( ! is_array( $parsed ) ) {
+			return $href;
+		}
+
+		if ( ! empty( $parsed['host'] ) ) {
+			$link_host = strtolower( (string) $parsed['host'] );
+			if ( $link_host !== $site_host && 'www.' . $site_host !== $link_host && $site_host !== 'www.' . $link_host ) {
+				return $href;
+			}
+		}
+
+		$slug = trim( strtolower( (string) ( $parsed['path'] ?? '' ) ), '/' );
+		$args = [];
+		if ( ! empty( $parsed['query'] ) ) {
+			wp_parse_str( $parsed['query'], $args );
+		}
+
+		if ( in_array( $slug, [ 'login', 'register' ], true ) ) {
+			if ( empty( $args['redirect_to'] ) ) {
+				return add_query_arg( 'redirect_to', $product_url, $trimmed );
+			}
+			return $href;
+		}
+
+		if ( '' !== $product_title && in_array( $slug, [ 'contact-us', 'request-a-quote' ], true ) ) {
+			if ( empty( $args['species'] ) ) {
+				return add_query_arg( 'species', $product_title, $trimmed );
+			}
+		}
+
+		return $href;
 	}
 }

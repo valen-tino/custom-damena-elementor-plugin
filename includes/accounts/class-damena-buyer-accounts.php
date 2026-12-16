@@ -80,9 +80,15 @@ class Damena_Buyer_Accounts {
 		// Login page banners (failed login / password reset feedback).
 		add_filter( 'the_content', [ $this, 'print_login_page_banner' ], 99 );
 
-		// Logged-in visitors never need the login page: send them to
-		// their account page instead.
+		// Disable full-page caching on dynamic auth & account pages so nonces and guards stay fresh.
+		add_action( 'template_redirect', [ $this, 'prevent_auth_page_caching' ], 1 );
+
+		// Logged-in visitors never need /login/ or /reset-password/: send them to
+		// their requested destination or /my-account/ instead.
 		add_action( 'template_redirect', [ $this, 'redirect_logged_in_from_login' ] );
+
+		// Enhance the /login/ form UX (client validation, Show/Hide password, redirect_to tracking).
+		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_login_assets' ] );
 
 		// Login outcomes: failed attempts land on the branded login
 		// page, buyers skip the dashboard after a successful login.
@@ -167,20 +173,20 @@ class Damena_Buyer_Accounts {
 			return;
 		}
 
+		$back = $this->resolve_account_back_url();
+
 		// Honeypot guard: bots filling the hidden field are banned and
 		// rejected before any form logic or nonce validation runs.
 		if ( ! \Damena_Elementor_Widgets\Security\Damena_Form_Guard::check( 'account' ) ) {
-			wp_safe_redirect( add_query_arg( 'damena_error', 'nonce', wp_get_referer() ? wp_get_referer() : home_url( '/' ) ) );
+			wp_safe_redirect( add_query_arg( 'damena_error', 'nonce', remove_query_arg( 'damena_saved', $back ) ) );
 			exit;
 		}
 
 		$nonce = isset( $_POST['_damena_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_damena_nonce'] ) ) : '';
 		if ( ! wp_verify_nonce( $nonce, $map[ $action ] ) ) {
-			wp_safe_redirect( add_query_arg( 'damena_error', 'nonce', wp_get_referer() ? wp_get_referer() : home_url( '/' ) ) );
+			wp_safe_redirect( add_query_arg( 'damena_error', 'nonce', remove_query_arg( 'damena_saved', $back ) ) );
 			exit;
 		}
-
-		$back = wp_get_referer() ? wp_get_referer() : home_url( '/' );
 
 		if ( 'save_details' === $action ) {
 			$first   = isset( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( $_POST['first_name'] ) ) : '';
@@ -189,12 +195,12 @@ class Damena_Buyer_Accounts {
 			$email   = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
 
 			if ( ! $display || ! $email || ! is_email( $email ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'details', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'details', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 			$existing = email_exists( $email );
 			if ( $existing && (int) $existing !== (int) $user->ID ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'email_used', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'email_used', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 
@@ -208,7 +214,7 @@ class Damena_Buyer_Accounts {
 				)
 			);
 			if ( is_wp_error( $result ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'save_failed', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'save_failed', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 			wp_safe_redirect( add_query_arg( 'damena_saved', '1', remove_query_arg( 'damena_error', $back ) ) );
@@ -221,21 +227,21 @@ class Damena_Buyer_Accounts {
 			$confirm = isset( $_POST['confirm_password'] ) ? (string) wp_unslash( $_POST['confirm_password'] ) : '';
 
 			if ( ! wp_check_password( $current, $user->user_pass, $user->ID ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'wrong_password', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'wrong_password', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 			if ( strlen( $new ) < 8 ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'short_password', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'short_password', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 			if ( $new !== $confirm ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'mismatch', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'mismatch', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 
 			wp_set_password( $new, $user->ID );
 			wp_clear_auth_cookie();
-			wp_safe_redirect( home_url( '/login/' ) );
+			wp_safe_redirect( add_query_arg( 'damena_pw_changed', '1', home_url( '/login/' ) ) );
 			exit;
 		}
 
@@ -244,15 +250,15 @@ class Damena_Buyer_Accounts {
 			$confirm = isset( $_POST['confirm_delete'] ) ? sanitize_text_field( wp_unslash( $_POST['confirm_delete'] ) ) : '';
 
 			if ( ! wp_check_password( $current, $user->user_pass, $user->ID ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'wrong_password', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'wrong_password', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 			if ( 'DELETE' !== $confirm ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'confirm_word', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'confirm_word', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 			if ( current_user_can( 'manage_options' ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_error', 'admin_delete', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_error', 'admin_delete', remove_query_arg( 'damena_saved', $back ) ) );
 				exit;
 			}
 
@@ -260,7 +266,7 @@ class Damena_Buyer_Accounts {
 			require_once ABSPATH . 'wp-admin/includes/user.php';
 			wp_clear_auth_cookie();
 			wp_delete_user( $user_id );
-			wp_safe_redirect( home_url( '/login/' ) );
+			wp_safe_redirect( add_query_arg( 'damena_deleted', '1', home_url( '/login/' ) ) );
 			exit;
 		}
 	}
@@ -427,7 +433,7 @@ class Damena_Buyer_Accounts {
 		$out .= '<label for="da_reg_password">' . esc_html__( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label><input id="da_reg_password" name="reg_password" type="password" required minlength="8" autocomplete="new-password" />';
 		$out .= '<button class="da-btn" type="submit">' . esc_html__( 'Create account', 'custom-damena-elementor-plugin' ) . '</button>';
 		$out .= '</form>';
-		$out .= '<p class="da-note" style="margin-top:1rem;margin-bottom:0">' . esc_html__( 'Your account works right away: you are logged in and can see pricing and stock immediately.', 'custom-damena-elementor-plugin' ) . '</p>';
+		$out .= '<p class="da-note" style="margin-top:1rem;margin-bottom:0">' . esc_html__( 'Your account works right away: you are logged in and can explore full product spec sheets, cut guides, and culinary notes immediately.', 'custom-damena-elementor-plugin' ) . '</p>';
 		$out .= '</div></div>';
 		return $out;
 	}
@@ -446,15 +452,17 @@ class Damena_Buyer_Accounts {
 
 		$out = '<div class="damena-account">';
 
-		$user = wp_get_current_user();
+		$account_url = $this->get_current_account_url();
+		$user        = wp_get_current_user();
 		if ( ! $user || ! $user->exists() ) {
-			$out .= '<div class="da-card">';
-			$out .= '<h2 class="da-title">' . esc_html__( 'Manage your account', 'custom-damena-elementor-plugin' ) . '</h2>';
-			$out .= '<p class="da-note">' . esc_html__( 'You need to log in to manage your account.', 'custom-damena-elementor-plugin' ) . '</p>';
-			$out .= '<div class="da-actions"><a class="da-btn" href="' . esc_url( home_url( '/login/' ) ) . '">' . esc_html__( 'Log in', 'custom-damena-elementor-plugin' ) . '</a>';
-			$out .= '<a class="da-btn da-btn-outline" href="' . esc_url( home_url( '/register/' ) ) . '">' . esc_html__( 'Create a buyer account', 'custom-damena-elementor-plugin' ) . '</a></div>';
-			$out .= '</div>';
-			$out .= '</div>';
+			$login_url = add_query_arg( 'redirect_to', $account_url, home_url( '/login/' ) );
+			$out      .= '<div class="da-card">';
+			$out      .= '<h2 class="da-title">' . esc_html__( 'Manage your account', 'custom-damena-elementor-plugin' ) . '</h2>';
+			$out      .= '<p class="da-note">' . esc_html__( 'You need to log in to manage your account.', 'custom-damena-elementor-plugin' ) . '</p>';
+			$out      .= '<div class="da-actions"><a class="da-btn" href="' . esc_url( $login_url ) . '">' . esc_html__( 'Log in', 'custom-damena-elementor-plugin' ) . '</a>';
+			$out      .= '<a class="da-btn da-btn-outline" href="' . esc_url( home_url( '/register/' ) ) . '">' . esc_html__( 'Create a buyer account', 'custom-damena-elementor-plugin' ) . '</a></div>';
+			$out      .= '</div>';
+			$out      .= '</div>';
 			return $out;
 		}
 
@@ -477,6 +485,7 @@ class Damena_Buyer_Accounts {
 		$out .= \Damena_Elementor_Widgets\Security\Damena_Form_Guard::render_fields();
 		$out .= wp_nonce_field( 'damena_account_save', '_damena_nonce', true, false );
 		$out .= '<input type="hidden" name="damena_action" value="save_details" />';
+		$out .= '<input type="hidden" name="_damena_redirect" value="' . esc_attr( $account_url ) . '" />';
 		$out .= '<label for="da_first">' . esc_html__( 'First name', 'custom-damena-elementor-plugin' ) . '</label><input id="da_first" name="first_name" type="text" value="' . esc_attr( $first ) . '" />';
 		$out .= '<label for="da_last">' . esc_html__( 'Last name', 'custom-damena-elementor-plugin' ) . '</label><input id="da_last" name="last_name" type="text" value="' . esc_attr( $last ) . '" />';
 		$out .= '<label for="da_display">' . esc_html__( 'Display name', 'custom-damena-elementor-plugin' ) . '</label><input id="da_display" name="display_name" type="text" required value="' . esc_attr( $display ) . '" />';
@@ -491,6 +500,7 @@ class Damena_Buyer_Accounts {
 		$out .= \Damena_Elementor_Widgets\Security\Damena_Form_Guard::render_fields();
 		$out .= wp_nonce_field( 'damena_account_password', '_damena_nonce', true, false );
 		$out .= '<input type="hidden" name="damena_action" value="change_password" />';
+		$out .= '<input type="hidden" name="_damena_redirect" value="' . esc_attr( $account_url ) . '" />';
 		$out .= '<label for="da_current">' . esc_html__( 'Current password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_current" name="current_password" type="password" required autocomplete="current-password" />';
 		$out .= '<label for="da_new">' . esc_html__( 'New password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label><input id="da_new" name="new_password" type="password" required minlength="8" autocomplete="new-password" />';
 		$out .= '<label for="da_confirm">' . esc_html__( 'Repeat new password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_confirm" name="confirm_password" type="password" required autocomplete="new-password" />';
@@ -504,6 +514,7 @@ class Damena_Buyer_Accounts {
 		$out .= \Damena_Elementor_Widgets\Security\Damena_Form_Guard::render_fields();
 		$out .= wp_nonce_field( 'damena_account_delete', '_damena_nonce', true, false );
 		$out .= '<input type="hidden" name="damena_action" value="delete_account" />';
+		$out .= '<input type="hidden" name="_damena_redirect" value="' . esc_attr( $account_url ) . '" />';
 		$out .= '<label for="da_pw2">' . esc_html__( 'Current password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_pw2" name="current_password" type="password" required autocomplete="current-password" />';
 		$out .= '<label for="da_confirm2">' . esc_html__( 'Type DELETE to confirm', 'custom-damena-elementor-plugin' ) . '</label><input id="da_confirm2" name="confirm_delete" type="text" required placeholder="DELETE" />';
 		$out .= '<button class="da-btn da-btn-danger" type="submit">' . esc_html__( 'Delete my account', 'custom-damena-elementor-plugin' ) . '</button>';
@@ -538,19 +549,193 @@ class Damena_Buyer_Accounts {
 	}
 
 	/**
+	 * Disable full-page caching on authentication, account, and reset endpoints.
+	 */
+	public function prevent_auth_page_caching() {
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		if ( ! is_page( [ 'login', 'register', 'reset-password', 'my-account' ] ) ) {
+			return;
+		}
+		self::send_no_cache_headers();
+	}
+
+	/**
+	 * Emit standard no-cache constants and HTTP headers for dynamic flows.
+	 */
+	public static function send_no_cache_headers() {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		if ( ! headers_sent() ) {
+			nocache_headers();
+			header( 'X-LiteSpeed-Cache-Control: no-cache' );
+		}
+	}
+
+	/**
+	 * Validate a same-origin frontend redirect URL, excluding auth/admin loops.
+	 *
+	 * @param string $raw_url Candidate URL or path.
+	 * @return string Validated URL or empty string.
+	 */
+	public static function sanitize_safe_frontend_redirect( $raw_url ) {
+		$raw_url = trim( (string) $raw_url );
+		if ( '' === $raw_url ) {
+			return '';
+		}
+		if ( 0 === strpos( $raw_url, '/' ) && 0 !== strpos( $raw_url, '//' ) ) {
+			$raw_url = home_url( $raw_url );
+		}
+		$validated = wp_validate_redirect( $raw_url, '' );
+		if ( '' === $validated ) {
+			return '';
+		}
+		$path = (string) wp_parse_url( $validated, PHP_URL_PATH );
+		$slug = trim( strtolower( $path ), '/' );
+		if (
+			'' !== $slug && (
+				in_array( $slug, [ 'login', 'register', 'reset-password', 'wp-login.php', 'wp-admin' ], true ) ||
+				0 === strpos( $slug, 'wp-admin/' ) ||
+				false !== strpos( $slug, 'wp-login.php' )
+			)
+		) {
+			return '';
+		}
+		return $validated;
+	}
+
+	/**
+	 * Extract and validate a requested redirect_to parameter.
+	 *
+	 * @return string Validated URL or empty string.
+	 */
+	private static function extract_safe_requested_redirect() {
+		$raw = '';
+		if ( isset( $_POST['redirect_to'] ) ) {
+			$raw = sanitize_text_field( wp_unslash( $_POST['redirect_to'] ) );
+		} elseif ( isset( $_GET['redirect_to'] ) ) {
+			$raw = sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) );
+		}
+		return '' !== $raw ? self::sanitize_safe_frontend_redirect( $raw ) : '';
+	}
+
+	/**
+	 * Resolve the current page URL for safe POST roundtrips on My Account.
+	 *
+	 * @return string
+	 */
+	private function get_current_account_url() {
+		$url = get_permalink();
+		if ( ! is_string( $url ) || '' === $url ) {
+			$url = home_url( '/my-account/' );
+		}
+		return remove_query_arg( [ 'damena_error', 'damena_saved', 'damena_reset_error', 'damena_reset_sent' ], $url );
+	}
+
+	/**
+	 * Resolve the return URL for My Account form POSTs without falling back to home.
+	 *
+	 * @return string
+	 */
+	private function resolve_account_back_url() {
+		$posted = isset( $_POST['_damena_redirect'] ) ? sanitize_text_field( wp_unslash( $_POST['_damena_redirect'] ) ) : '';
+		$safe   = '' !== $posted ? self::sanitize_safe_frontend_redirect( $posted ) : '';
+		if ( '' !== $safe ) {
+			return $safe;
+		}
+		$referer = wp_get_referer();
+		if ( is_string( $referer ) && '' !== $referer ) {
+			$safe_ref = self::sanitize_safe_frontend_redirect( $referer );
+			if ( '' !== $safe_ref ) {
+				return $safe_ref;
+			}
+		}
+		return home_url( '/my-account/' );
+	}
+
+	/**
+	 * Determine whether the current request is inside Elementor or WP preview.
+	 *
+	 * @return bool
+	 */
+	private function is_editor_or_preview() {
+		if ( is_preview() || is_customize_preview() ) {
+			return true;
+		}
+		if ( did_action( 'elementor/loaded' ) && class_exists( '\\Elementor\\Plugin' ) ) {
+			$el = \Elementor\Plugin::$instance;
+			if ( isset( $el->editor ) && method_exists( $el->editor, 'is_edit_mode' ) && $el->editor->is_edit_mode() ) {
+				return true;
+			}
+			if ( isset( $el->preview ) && method_exists( $el->preview, 'is_preview_mode' ) && $el->preview->is_preview_mode() ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Enqueue frontend /login/ form enhancements (validation, password toggle, redirect tracking).
+	 */
+	public function enqueue_login_assets() {
+		if ( is_admin() || ! is_page( 'login' ) || is_user_logged_in() ) {
+			return;
+		}
+		wp_enqueue_style(
+			'damena-login-enhance',
+			DAMENA_EW_URL . 'assets/css/damena-login-enhance.css',
+			[],
+			DAMENA_EW_VERSION
+		);
+		wp_enqueue_script(
+			'damena-login-enhance',
+			DAMENA_EW_URL . 'assets/js/damena-login-enhance.js',
+			[],
+			DAMENA_EW_VERSION,
+			true
+		);
+		wp_localize_script(
+			'damena-login-enhance',
+			'damenaLoginConfig',
+			[
+				'messages' => [
+					'emptyBoth'     => __( 'Please enter your email address and password.', 'custom-damena-elementor-plugin' ),
+					'emptyUser'     => __( 'Please enter your email address or username.', 'custom-damena-elementor-plugin' ),
+					'emptyPassword' => __( 'Please enter your password.', 'custom-damena-elementor-plugin' ),
+					'showPassword'  => __( 'Show password', 'custom-damena-elementor-plugin' ),
+					'hidePassword'  => __( 'Hide password', 'custom-damena-elementor-plugin' ),
+				],
+			]
+		);
+	}
+
+	/**
 	 * wp-login.php default screen: no one ever sees the core login form.
 	 *
-	 * GET visits go to /login/ (or /my-account/ when already signed
-	 * in). POST logins are never hijacked: login_form_login fires
-	 * before WordPress authenticates, so redirecting here would reject
-	 * every attempt, correct password included. The POST passes through
-	 * to core authentication; failures are routed by wp_login_failed
-	 * and buyer destinations by login_redirect.
+	 * GET visits go to /login/ (or /my-account/ when already signed in).
+	 * Empty POST logins (which wp_signon rejects before wp_login_failed)
+	 * are intercepted back to /login/?login_error=empty; non-empty POSTs
+	 * pass through to core authentication.
 	 */
 	public function redirect_core_login() {
-		$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+		$is_post       = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+		$safe_redirect = self::extract_safe_requested_redirect();
 
 		if ( $is_post ) {
+			if ( isset( $_POST['log'] ) || isset( $_POST['pwd'] ) || isset( $_POST['wp-submit'] ) ) {
+				$log = isset( $_POST['log'] ) ? trim( (string) wp_unslash( $_POST['log'] ) ) : '';
+				$pwd = isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : '';
+				if ( '' === $log || '' === $pwd ) {
+					$target = add_query_arg( 'login_error', 'empty', home_url( '/login/' ) );
+					if ( '' !== $safe_redirect ) {
+						$target = add_query_arg( 'redirect_to', $safe_redirect, $target );
+					}
+					wp_safe_redirect( $target );
+					exit;
+				}
+			}
 			return;
 		}
 
@@ -562,11 +747,15 @@ class Damena_Buyer_Accounts {
 		}
 
 		if ( is_user_logged_in() ) {
-			wp_safe_redirect( home_url( '/my-account/' ) );
+			wp_safe_redirect( '' !== $safe_redirect ? $safe_redirect : home_url( '/my-account/' ) );
 			exit;
 		}
 
-		wp_safe_redirect( home_url( '/login/' ) );
+		$login_target = home_url( '/login/' );
+		if ( '' !== $safe_redirect ) {
+			$login_target = add_query_arg( 'redirect_to', $safe_redirect, $login_target );
+		}
+		wp_safe_redirect( $login_target );
 		exit;
 	}
 
@@ -588,14 +777,18 @@ class Damena_Buyer_Accounts {
 			return;
 		}
 
-		wp_safe_redirect( add_query_arg( 'login_error', 'invalid', home_url( '/login/' ) ) );
+		$target        = add_query_arg( 'login_error', 'invalid', home_url( '/login/' ) );
+		$safe_redirect = self::extract_safe_requested_redirect();
+		if ( '' !== $safe_redirect ) {
+			$target = add_query_arg( 'redirect_to', $safe_redirect, $target );
+		}
+		wp_safe_redirect( $target );
 		exit;
 	}
 
 	/**
-	 * After a successful login buyers head straight to the catalogue,
-	 * never the dashboard. Admins keep whatever destination WordPress
-	 * chose for them.
+	 * After a successful login buyers head to their safe requested destination
+	 * (such as a gated product spec sheet) or the product catalogue.
 	 *
 	 * @param string                   $redirect_to           Default destination.
 	 * @param string                   $requested_redirect_to Requested destination.
@@ -604,7 +797,8 @@ class Damena_Buyer_Accounts {
 	 */
 	public function filter_login_redirect( $redirect_to, $requested_redirect_to, $user ) {
 		if ( $user instanceof \WP_User && $user->exists() && ! $user->has_cap( 'manage_options' ) ) {
-			return home_url( '/products/' );
+			$safe_req = '' !== (string) $requested_redirect_to ? self::sanitize_safe_frontend_redirect( (string) $requested_redirect_to ) : '';
+			return '' !== $safe_req ? $safe_req : home_url( '/products/' );
 		}
 		return $redirect_to;
 	}
@@ -646,21 +840,29 @@ class Damena_Buyer_Accounts {
 	}
 
 	/**
-	 * Logged-in visitors opening /login/ are redirected to /my-account/.
-	 * Elementor editor previews of the login page are excluded so the
-	 * page stays editable while logged in.
+	 * Logged-in visitors opening /login/ or /reset-password/ are redirected
+	 * to their safe requested destination or /my-account/. Elementor editor
+	 * previews are excluded so pages stay editable while signed in.
 	 */
 	public function redirect_logged_in_from_login() {
-		if ( isset( $_GET['preview'] ) || isset( $_GET['elementor-preview'] ) ) {
+		if ( isset( $_GET['preview'] ) || isset( $_GET['elementor-preview'] ) || $this->is_editor_or_preview() ) {
 			return;
 		}
 
-		if ( ! is_page( 'login' ) || ! is_user_logged_in() ) {
+		if ( ! is_user_logged_in() ) {
 			return;
 		}
 
-		wp_safe_redirect( home_url( '/my-account/' ) );
-		exit;
+		if ( is_page( 'login' ) ) {
+			$safe_redirect = self::extract_safe_requested_redirect();
+			wp_safe_redirect( '' !== $safe_redirect ? $safe_redirect : home_url( '/my-account/' ) );
+			exit;
+		}
+
+		if ( is_page( 'reset-password' ) ) {
+			wp_safe_redirect( home_url( '/my-account/' ) );
+			exit;
+		}
 	}
 
 	/**
@@ -751,23 +953,25 @@ class Damena_Buyer_Accounts {
 
 			$email = isset( $_POST['reset_email'] ) ? sanitize_email( wp_unslash( $_POST['reset_email'] ) ) : '';
 			if ( ! $email || ! is_email( $email ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'invalid_email', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'invalid_email', remove_query_arg( 'damena_reset_sent', $back ) ) );
 				exit;
 			}
 
+			// Anti-enumeration: non-existent or ineligible accounts redirect with the same
+			// neutral confirmation banner as valid email addresses.
 			$user = get_user_by( 'email', $email );
 			if ( ! $user ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'noaccount', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', remove_query_arg( 'damena_reset_error', $back ) ) );
 				exit;
 			}
 			if ( is_multisite() && ! is_user_member_of_blog( $user->ID ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'noaccount_cap', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', remove_query_arg( 'damena_reset_error', $back ) ) );
 				exit;
 			}
 
 			$key = get_password_reset_key( $user );
 			if ( is_wp_error( $key ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'failed', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'failed', remove_query_arg( 'damena_reset_sent', $back ) ) );
 				exit;
 			}
 
@@ -788,11 +992,11 @@ class Damena_Buyer_Accounts {
 			$sent   = wp_mail( $user->user_email, "Password reset request for {$site}", $body );
 
 			if ( ! $sent ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'mailfailed', $back ) );
+				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'mailfailed', remove_query_arg( 'damena_reset_sent', $back ) ) );
 				exit;
 			}
 
-			wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', $back ) );
+			wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', remove_query_arg( 'damena_reset_error', $back ) ) );
 			exit;
 		}
 	}
@@ -881,12 +1085,24 @@ class Damena_Buyer_Accounts {
 		$banner = '';
 
 		if ( isset( $_GET['login_error'] ) && 'invalid' === $_GET['login_error'] ) {
-			$banner = '<div class="damena-auth-note damena-auth-note--error">'
+			$banner = '<div class="damena-auth-note damena-auth-note--error" role="alert">'
 				. esc_html__( 'The email or password you entered did not match an account. Please check your details and try again.', 'custom-damena-elementor-plugin' )
 				. '</div>';
+		} elseif ( isset( $_GET['login_error'] ) && 'empty' === $_GET['login_error'] ) {
+			$banner = '<div class="damena-auth-note damena-auth-note--error" role="alert">'
+				. esc_html__( 'Please enter both your email address and password.', 'custom-damena-elementor-plugin' )
+				. '</div>';
 		} elseif ( isset( $_GET['damena_pw_reset'] ) && '1' === $_GET['damena_pw_reset'] ) {
-			$banner = '<div class="damena-auth-note damena-auth-note--ok">'
+			$banner = '<div class="damena-auth-note damena-auth-note--ok" role="status">'
 				. esc_html__( 'Your password has been reset. Log in with your new password.', 'custom-damena-elementor-plugin' )
+				. '</div>';
+		} elseif ( isset( $_GET['damena_pw_changed'] ) && '1' === $_GET['damena_pw_changed'] ) {
+			$banner = '<div class="damena-auth-note damena-auth-note--ok" role="status">'
+				. esc_html__( 'Your password has been updated. Log in with your new password.', 'custom-damena-elementor-plugin' )
+				. '</div>';
+		} elseif ( isset( $_GET['damena_deleted'] ) && '1' === $_GET['damena_deleted'] ) {
+			$banner = '<div class="damena-auth-note damena-auth-note--ok" role="status">'
+				. esc_html__( 'Your account has been permanently deleted.', 'custom-damena-elementor-plugin' )
 				. '</div>';
 		}
 

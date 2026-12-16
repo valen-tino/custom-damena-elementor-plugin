@@ -263,6 +263,29 @@
 		return hasCompleteSocialProfilePath( parsed.hostname, parsed.pathname, parsed.search );
 	}
 
+	function stripRepeatedDialPrefix( nationalDigits, codeDigits, meta, hadTrunkZero ) {
+		if ( hadTrunkZero || ! codeDigits || nationalDigits.indexOf( codeDigits ) !== 0 ) {
+			return nationalDigits;
+		}
+		var afterDial = nationalDigits.slice( codeDigits.length );
+		var hasTrunkAfterDial = Boolean( meta && meta.trunkZero && afterDial.charAt( 0 ) === '0' );
+		if ( hasTrunkAfterDial ) {
+			afterDial = afterDial.replace( /^0+/, '' );
+		}
+		var minNat = ( meta && meta.min ) ? meta.min : 6;
+		var maxNat = ( meta && meta.max ) ? meta.max : 14;
+		var isIdMobileWith62 = ( codeDigits === '62' && /^620?8/.test( nationalDigits ) );
+
+		if (
+			afterDial.length >= minNat &&
+			afterDial.length <= maxNat &&
+			( nationalDigits.length > maxNat || hasTrunkAfterDial || isIdMobileWith62 )
+		) {
+			return afterDial;
+		}
+		return nationalDigits;
+	}
+
 	function computePhoneResult( rawInput, selectedDialCode ) {
 		var trimmed = ( rawInput || '' ).trim();
 		if ( ! trimmed ) {
@@ -303,7 +326,12 @@
 		}
 
 		var meta = dialCodes[ dialCode ] || { trunkZero: true, min: 6, max: 14 };
-		if ( meta.trunkZero && national.charAt( 0 ) === '0' ) {
+		var codeDigits = dialCode.slice( 1 );
+		var hadTrunkZero = Boolean( meta.trunkZero && national.charAt( 0 ) === '0' );
+
+		national = stripRepeatedDialPrefix( national, codeDigits, meta, hadTrunkZero );
+
+		if ( hadTrunkZero ) {
 			national = national.slice( 1 );
 		}
 
@@ -315,7 +343,7 @@
 			};
 		}
 
-		var totalLen = dialCode.slice( 1 ).length + national.length;
+		var totalLen = codeDigits.length + national.length;
 		if ( national.length < meta.min || national.length > meta.max || totalLen < 7 || totalLen > 15 ) {
 			return {
 				valid: false,
@@ -364,6 +392,9 @@
 					var prefix = sortedDialPrefixes[ i ];
 					if ( compact.indexOf( prefix ) === 0 ) {
 						selectEl.value = prefix;
+						if ( typeof selectEl._damenaCollapseLabel === 'function' ) {
+							selectEl._damenaCollapseLabel();
+						}
 						var stripped = compact.slice( prefix.length );
 						if ( stripped ) {
 							localInput.value = stripped;
@@ -382,6 +413,12 @@
 
 		var res = computePhoneResult( activeRaw, selectEl.value );
 		if ( res.valid ) {
+			if ( isFinalizing && activeRaw.charAt( 0 ) !== '+' ) {
+				var compactNational = activeRaw.replace( /[\s\-().]+/g, '' );
+				if ( compactNational !== res.national ) {
+					localInput.value = res.national;
+				}
+			}
 			hiddenEl.value = res.e164;
 		} else {
 			var fallbackDigits = activeRaw.replace( /[\s\-().]+/g, '' );
@@ -391,11 +428,45 @@
 
 	function validateElement( form, el ) {
 		var validator = el.getAttribute( 'data-damena-validator' );
-		if ( ! validator || validator === 'honeypot' || validator === 'upload' ) {
+		if ( ! validator || validator === 'honeypot' ) {
 			return '';
 		}
 
 		var isRequired = el.getAttribute( 'data-damena-required' ) === '1';
+
+		if ( validator === 'upload' ) {
+			var files = el.files;
+			if ( ! files || files.length === 0 ) {
+				return isRequired ? msg( 'required', 'This field is required.' ) : '';
+			}
+			var maxMb = parseFloat( el.getAttribute( 'data-damena-max-mb' ) || '5' );
+			var rawTypes = el.getAttribute( 'data-damena-file-types' ) || 'pdf,xlsx,csv,jpg,jpeg';
+			var allowedExts = rawTypes
+				.split( ',' )
+				.map( function ( ext ) {
+					return ext.trim().toLowerCase();
+				} )
+				.filter( Boolean );
+			for ( var f = 0; f < files.length; f++ ) {
+				var file = files[ f ];
+				var parts = ( file.name || '' ).split( '.' );
+				var ext = parts.length > 1 ? parts.pop().toLowerCase() : '';
+				if ( allowedExts.length && allowedExts.indexOf( ext ) === -1 ) {
+					return msg( 'upload_type', 'Unsupported file format. Accepted formats: %s.' ).replace(
+						'%s',
+						allowedExts.join( ', ' ).toUpperCase()
+					);
+				}
+				if ( maxMb > 0 && file.size > maxMb * 1024 * 1024 ) {
+					return msg( 'upload_size', 'File exceeds the %d MB maximum size limit.' ).replace(
+						'%d',
+						String( maxMb )
+					);
+				}
+			}
+			return '';
+		}
+
 		var value = ( el.value || '' ).trim();
 
 		if ( ! isRequired && ! value ) {
@@ -432,7 +503,7 @@
 
 			case 'website_or_social':
 				if ( ! isValidWebsiteOrSocial( value ) ) {
-					return msg( 'website_or_social', 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).' );
+					return msg( 'website_or_social', 'Enter a valid website (such as yourcompany.com) or complete social media link (such as instagram.com/username).' );
 				}
 				return '';
 
@@ -512,6 +583,59 @@
 		}
 	}
 
+	function getQuoteSpeciesFromUrl() {
+		try {
+			var params = new URLSearchParams( window.location.search || '' );
+			var raw = params.get( 'species' ) || params.get( 'product' ) || '';
+			return raw.replace( /[\r\n]+/g, ' ' ).trim().slice( 0, 120 );
+		} catch ( e ) {
+			return '';
+		}
+	}
+
+	function setupPhoneCodeLabels( selectInput ) {
+		if ( ! selectInput || selectInput.dataset.damenaLabelBound === '1' ) {
+			return;
+		}
+		selectInput.dataset.damenaLabelBound = '1';
+
+		function collapse() {
+			var opts = selectInput.options;
+			for ( var i = 0; i < opts.length; i++ ) {
+				var opt = opts[ i ];
+				if ( opt.selected && opt.dataset.shortLabel ) {
+					opt.textContent = opt.dataset.shortLabel;
+				} else if ( opt.dataset.fullLabel ) {
+					opt.textContent = opt.dataset.fullLabel;
+				}
+			}
+		}
+
+		function expand() {
+			var opts = selectInput.options;
+			for ( var i = 0; i < opts.length; i++ ) {
+				var opt = opts[ i ];
+				if ( opt.dataset.fullLabel ) {
+					opt.textContent = opt.dataset.fullLabel;
+				}
+			}
+		}
+
+		selectInput._damenaCollapseLabel = collapse;
+		collapse();
+
+		selectInput.addEventListener( 'pointerdown', expand );
+		selectInput.addEventListener( 'mousedown', expand );
+		selectInput.addEventListener( 'focus', expand );
+		selectInput.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+				expand();
+			}
+		} );
+		selectInput.addEventListener( 'blur', collapse );
+		selectInput.addEventListener( 'change', collapse );
+	}
+
 	function enhanceFieldMarkup( form, formId, el ) {
 		var fieldId = el.getAttribute( 'data-damena-field' );
 		if ( ! fieldId ) {
@@ -523,11 +647,37 @@
 			return;
 		}
 
+		// Defense-in-depth: scope unprefixed #form-field-* IDs if duplicates exist on the page.
+		if ( el.id && el.id.indexOf( 'form-field-' ) === 0 ) {
+			var sameIdCount = document.querySelectorAll( '[id="' + CSS.escape( el.id ) + '"]' ).length;
+			if ( sameIdCount > 1 ) {
+				var oldId = el.id;
+				var scopedId = formId + '--' + oldId;
+				el.id = scopedId;
+				var groupLabel = group.querySelector( 'label[for="' + CSS.escape( oldId ) + '"]' );
+				if ( groupLabel ) {
+					groupLabel.setAttribute( 'for', scopedId );
+				}
+			}
+		}
+
+		if ( fieldId === 'message' && ! ( el.value || '' ).trim() ) {
+			var species = getQuoteSpeciesFromUrl();
+			if ( species ) {
+				el.value = 'Enquiry regarding ' + species + ':\n';
+			}
+		}
+
 		// Ensure select placeholder options with empty value stay non-reselectable after a valid pick.
 		if ( el.tagName === 'SELECT' ) {
 			var firstOption = el.options && el.options[ 0 ];
 			if ( firstOption && firstOption.value === '' ) {
+				firstOption.defaultSelected = true;
+				firstOption.hidden = true;
 				firstOption.disabled = true;
+				if ( el.selectedIndex < 0 ) {
+					el.selectedIndex = 0;
+				}
 			}
 		}
 
@@ -581,19 +731,22 @@
 				}
 			}
 
-			if ( selectInput && ! selectInput.dataset.damenaBound ) {
-				selectInput.dataset.damenaBound = '1';
-				selectInput.addEventListener( 'change', function () {
-					syncPhoneControl( form, el, false );
-					var st = getFieldState( el );
-					if ( st.blurred || flaggedFields.has( el ) ) {
-						var err = validateElement( form, el );
-						setFieldFeedback( form, el, err, { announce: true } );
-					}
-				} );
+			if ( selectInput ) {
+				setupPhoneCodeLabels( selectInput );
+				if ( ! selectInput.dataset.damenaBound ) {
+					selectInput.dataset.damenaBound = '1';
+					selectInput.addEventListener( 'change', function () {
+						syncPhoneControl( form, el, false, true );
+						var st = getFieldState( el );
+						if ( st.blurred || flaggedFields.has( el ) ) {
+							var err = validateElement( form, el );
+							setFieldFeedback( form, el, err, { announce: true } );
+						}
+					} );
+				}
 			}
 
-			syncPhoneControl( form, el, false );
+			syncPhoneControl( form, el, false, false );
 		}
 	}
 
@@ -613,13 +766,36 @@
 
 		ensureAnnouncer();
 
-		var trackedControls = Array.prototype.slice.call(
-			form.querySelectorAll( '[data-damena-field]' )
-		);
+		var suppressNextBlurValidation = false;
+		var suppressBlurTimer = null;
+
+		function getTrackedControls() {
+			return Array.prototype.slice.call( form.querySelectorAll( '[data-damena-field]' ) );
+		}
+
+		var trackedControls = getTrackedControls();
 
 		trackedControls.forEach( function ( el ) {
 			enhanceFieldMarkup( form, formId, el );
 		} );
+
+		// Prevent blur error insertion from shifting the submit button out from under a click.
+		function handleSubmitPointerDown( event ) {
+			var trigger = event.target && event.target.closest
+				? event.target.closest( 'button[type="submit"], input[type="submit"], .elementor-button' )
+				: null;
+			if ( ! trigger ) {
+				return;
+			}
+			suppressNextBlurValidation = true;
+			window.clearTimeout( suppressBlurTimer );
+			suppressBlurTimer = window.setTimeout( function () {
+				suppressNextBlurValidation = false;
+			}, 400 );
+		}
+
+		form.addEventListener( 'pointerdown', handleSubmitPointerDown, true );
+		form.addEventListener( 'mousedown', handleSubmitPointerDown, true );
 
 		// Capture-phase blur: validate only after the user has interacted or field was previously flagged.
 		form.addEventListener( 'blur', function ( event ) {
@@ -631,6 +807,9 @@
 			state.blurred = true;
 			if ( target.getAttribute( 'data-damena-phone-local' ) === '1' ) {
 				syncPhoneControl( form, target, true, true );
+			}
+			if ( suppressNextBlurValidation ) {
+				return;
 			}
 			if ( state.interacted || flaggedFields.has( target ) ) {
 				var err = validateElement( form, target );
@@ -659,7 +838,7 @@
 			}
 		} );
 
-		// Change: selects commit immediately on change.
+		// Change: selects and file inputs commit immediately on change.
 		form.addEventListener( 'change', function ( event ) {
 			var target = event.target;
 			if ( ! target || ! target.hasAttribute || ! target.hasAttribute( 'data-damena-field' ) ) {
@@ -674,9 +853,13 @@
 
 		// Capture-phase submit: gate Elementor's jQuery form-sender.js before AJAX runs.
 		form.addEventListener( 'submit', function ( event ) {
+			suppressNextBlurValidation = false;
+			window.clearTimeout( suppressBlurTimer );
+
+			var currentControls = getTrackedControls();
 			var firstInvalid = null;
 
-			trackedControls.forEach( function ( el ) {
+			currentControls.forEach( function ( el ) {
 				if ( el.getAttribute( 'data-damena-phone-local' ) === '1' ) {
 					syncPhoneControl( form, el, true, true );
 				}
@@ -699,14 +882,17 @@
 			if ( firstInvalid ) {
 				event.preventDefault();
 				event.stopImmediatePropagation();
-				firstInvalid.focus();
+				if ( typeof firstInvalid.scrollIntoView === 'function' ) {
+					firstInvalid.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+				}
+				firstInvalid.focus( { preventScroll: true } );
 			}
 		}, true );
 
 		// Reset: Elementor triggers form.reset() on AJAX submit_success.
 		form.addEventListener( 'reset', function () {
 			window.setTimeout( function () {
-				trackedControls.forEach( function ( el ) {
+				getTrackedControls().forEach( function ( el ) {
 					interactionState.delete( el );
 					flaggedFields.delete( el );
 					announcedFields.delete( el );
@@ -716,6 +902,12 @@
 					}
 					if ( el.getAttribute( 'data-damena-validator' ) !== 'upload' ) {
 						el.setAttribute( 'aria-invalid', 'false' );
+					}
+					if ( el.tagName === 'SELECT' ) {
+						var placeholderOpt = el.options && el.options[ 0 ];
+						if ( placeholderOpt && placeholderOpt.value === '' ) {
+							el.selectedIndex = 0;
+						}
 					}
 					var errId = el.getAttribute( 'data-damena-error-id' );
 					var errNode = errId ? form.querySelector( '#' + CSS.escape( errId ) ) : null;
@@ -733,8 +925,11 @@
 						var selectEl = phoneControl ? phoneControl.querySelector( 'select.damena-phone-code' ) : null;
 						if ( selectEl ) {
 							selectEl.value = '+62';
+							if ( typeof selectEl._damenaCollapseLabel === 'function' ) {
+								selectEl._damenaCollapseLabel();
+							}
 						}
-						syncPhoneControl( form, el, false );
+						syncPhoneControl( form, el, false, false );
 					}
 				} );
 			}, 0 );

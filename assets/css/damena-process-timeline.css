@@ -372,7 +372,8 @@
 	transition: opacity 250ms ease;
 }
 
-.damena-pt-variant-primary {
+.damena-pt-variant-primary,
+.damena-pt-variant-shared {
 	gap: var(--damena-pt-variant-primary-gap, var(--damena-pt-variant-gap, 16px));
 }
 

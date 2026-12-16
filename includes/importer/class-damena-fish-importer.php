@@ -234,7 +234,7 @@ class Damena_Fish_Importer {
 				],
 				'sea-bass'         => [
 					'name'        => 'Sea Bass / Barramundi',
-					'description' => 'Lates Calcarifer (Asian Sea Bass / Barramundi).',
+					'description' => 'Lates calcarifer (Asian Sea Bass / Barramundi).',
 				],
 				'parrotfish'       => [
 					'name'        => 'Parrotfish',
@@ -681,7 +681,7 @@ class Damena_Fish_Importer {
 				'title'                  => $title,
 				'latin_name'             => $latin_name,
 				'post_status'            => $post_status,
-				'origin'                 => ! empty( $origin ) ? $origin : 'Indonesian Water ( WIO )',
+				'origin'                 => ! empty( $origin ) ? $origin : 'Indonesian Waters (WIO)',
 				'harvesting_method'      => $harvesting,
 				'sustainability'         => $sustain,
 				'fish_description'       => $description,

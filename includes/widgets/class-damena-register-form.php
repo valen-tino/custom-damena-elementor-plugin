@@ -593,7 +593,7 @@ class Damena_Register_Form extends Widget_Base {
 				'label'     => esc_html__( 'Note Text', 'custom-damena-elementor-plugin' ),
 				'type'      => Controls_Manager::TEXTAREA,
 				'rows'      => 2,
-				'default'   => esc_html__( 'Your account works right away: you are logged in and can see pricing and stock immediately.', 'custom-damena-elementor-plugin' ),
+				'default'   => esc_html__( 'Your account works right away: you are logged in and can explore full product spec sheets, cut guides, and culinary notes immediately.', 'custom-damena-elementor-plugin' ),
 				'dynamic'   => [ 'active' => true ],
 				'condition' => [
 					'show_helper_note' => 'yes',
@@ -1757,6 +1757,17 @@ class Damena_Register_Form extends Widget_Base {
 		if ( ! empty( $settings['button_hover_animation'] ) ) {
 			$this->add_render_attribute( 'button', 'class', 'elementor-animation-' . $settings['button_hover_animation'] );
 		}
+		$redirect_to = '';
+		if ( ! is_admin() && class_exists( '\\Damena_Elementor_Widgets\\Accounts\\Damena_Buyer_Accounts' ) ) {
+			if ( ! \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
+				\Damena_Elementor_Widgets\Accounts\Damena_Buyer_Accounts::send_no_cache_headers();
+			}
+			if ( isset( $_GET['redirect_to'] ) ) {
+				$redirect_to = \Damena_Elementor_Widgets\Accounts\Damena_Buyer_Accounts::sanitize_safe_frontend_redirect(
+					sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) )
+				);
+			}
+		}
 		?>
 		<div class="damena-register-form-wrap">
 			<form <?php $this->print_render_attribute_string( 'form' ); ?>>
@@ -1769,6 +1780,9 @@ class Damena_Register_Form extends Widget_Base {
 				<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
 				<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
 				<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+				<?php if ( '' !== $redirect_to ) : ?>
+					<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $redirect_to ); ?>" />
+				<?php endif; ?>
 
 				<div class="damena-register-form__banner-slot" aria-live="polite" aria-atomic="true">
 					<?php if ( '' !== $banner_text ) : ?>

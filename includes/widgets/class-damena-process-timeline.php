@@ -1932,9 +1932,13 @@ class Damena_Process_Timeline extends Widget_Base {
 					$step_num  = ! empty( $step['step_number'] ) ? $step['step_number'] : sprintf( '%02d', $index + 1 );
 					$prim_tit  = ! empty( $step['primary_title'] ) ? $step['primary_title'] : '';
 					$prim_desc = ! empty( $step['primary_desc'] ) ? $step['primary_desc'] : '';
-					$has_sec   = 'yes' === ( $step['has_secondary'] ?? 'no' );
-					$sec_tit   = ( $has_sec && ! empty( $step['secondary_title'] ) ) ? $step['secondary_title'] : $prim_tit;
-					$sec_desc  = ( $has_sec && ! empty( $step['secondary_desc'] ) ) ? $step['secondary_desc'] : $prim_desc;
+					$has_sec      = 'yes' === ( $step['has_secondary'] ?? 'no' );
+					$prim_tit     = trim( (string) $prim_tit );
+					$prim_desc    = trim( (string) $prim_desc );
+					$raw_sec_tit  = trim( (string) ( $step['secondary_title'] ?? '' ) );
+					$raw_sec_desc = trim( (string) ( $step['secondary_desc'] ?? '' ) );
+					$sec_tit      = ( $has_sec && '' !== $raw_sec_tit ) ? $raw_sec_tit : $prim_tit;
+					$sec_desc     = ( $has_sec && '' !== $raw_sec_desc ) ? $raw_sec_desc : $prim_desc;
 
 					$img_1_url = ! empty( $step['image_1']['url'] ) ? $step['image_1']['url'] : '';
 					$img_1_pos = ! empty( $step['image_1_position'] ) ? $step['image_1_position'] : 'center center';
@@ -1967,17 +1971,37 @@ class Damena_Process_Timeline extends Widget_Base {
 										?>
 									</div>
 									<div class="damena-pt-step-copy-inner">
+									<?php if ( $has_sec ) : ?>
 										<!-- Primary Variant (Tab 1) -->
 										<div class="damena-pt-variant damena-pt-variant-primary">
-											<h3 class="damena-pt-step-title"><?php echo esc_html( $prim_tit ); ?></h3>
-											<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $prim_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+											<?php if ( '' !== $prim_tit ) : ?>
+												<h3 class="damena-pt-step-title"><?php echo esc_html( $prim_tit ); ?></h3>
+											<?php endif; ?>
+											<?php if ( '' !== $prim_desc ) : ?>
+												<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $prim_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+											<?php endif; ?>
 										</div>
 
 										<!-- Secondary Variant (Tab 2) -->
 										<div class="damena-pt-variant damena-pt-variant-secondary">
-											<h3 class="damena-pt-step-title"><?php echo esc_html( $sec_tit ); ?></h3>
-											<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $sec_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+											<?php if ( '' !== $sec_tit ) : ?>
+												<h3 class="damena-pt-step-title"><?php echo esc_html( $sec_tit ); ?></h3>
+											<?php endif; ?>
+											<?php if ( '' !== $sec_desc ) : ?>
+												<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $sec_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+											<?php endif; ?>
 										</div>
+									<?php else : ?>
+										<!-- Shared Variant (Identical for Both Tabs; avoids duplicate hidden headings) -->
+										<div class="damena-pt-variant damena-pt-variant-shared">
+											<?php if ( '' !== $prim_tit ) : ?>
+												<h3 class="damena-pt-step-title"><?php echo esc_html( $prim_tit ); ?></h3>
+											<?php endif; ?>
+											<?php if ( '' !== $prim_desc ) : ?>
+												<p class="damena-pt-step-desc"><?php echo $this->format_multiline_text( $prim_desc ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></p>
+											<?php endif; ?>
+										</div>
+									<?php endif; ?>
 									</div>
 								</div>
 							</div>
@@ -2092,11 +2116,13 @@ class Damena_Process_Timeline extends Widget_Base {
 			<section class="damena-pt-list">
 				<# _.each( steps, function( step, index ) {
 					var stepNum  = step.step_number || ( ( index + 1 < 10 ? '0' : '' ) + ( index + 1 ) );
-					var primTit  = step.primary_title || '';
-					var primDesc = step.primary_desc || '';
-					var hasSec   = step.has_secondary === 'yes';
-					var secTit   = ( hasSec && step.secondary_title ) ? step.secondary_title : primTit;
-					var secDesc  = ( hasSec && step.secondary_desc ) ? step.secondary_desc : primDesc;
+					var primTitStr = String( primTit || '' ).trim();
+					var primDscStr = String( primDesc || '' ).trim();
+					var hasSec     = step.has_secondary === 'yes';
+					var rawSecTit  = String( step.secondary_title || '' ).trim();
+					var rawSecDesc = String( step.secondary_desc || '' ).trim();
+					var secTit     = ( hasSec && rawSecTit !== '' ) ? rawSecTit : primTitStr;
+					var secDesc    = ( hasSec && rawSecDesc !== '' ) ? rawSecDesc : primDscStr;
 
 					var img1Url  = step.image_1 && step.image_1.url ? step.image_1.url : '';
 					var img1Pos  = step.image_1_position || 'center center';
@@ -2162,15 +2188,34 @@ class Damena_Process_Timeline extends Widget_Base {
 										}); #>
 									</div>
 									<div class="damena-pt-step-copy-inner">
-										<div class="damena-pt-variant damena-pt-variant-primary">
-											<h3 class="damena-pt-step-title">{{{ primTit }}}</h3>
-											<p class="damena-pt-step-desc">{{{ formatMultiline( primDesc ) }}}</p>
-										</div>
+										<# if ( hasSec ) { #>
+											<div class="damena-pt-variant damena-pt-variant-primary">
+												<# if ( primTitStr !== '' ) { #>
+													<h3 class="damena-pt-step-title">{{{ primTitStr }}}</h3>
+												<# } #>
+												<# if ( primDscStr !== '' ) { #>
+													<p class="damena-pt-step-desc">{{{ formatMultiline( primDscStr ) }}}</p>
+												<# } #>
+											</div>
 
-										<div class="damena-pt-variant damena-pt-variant-secondary">
-											<h3 class="damena-pt-step-title">{{{ secTit }}}</h3>
-											<p class="damena-pt-step-desc">{{{ formatMultiline( secDesc ) }}}</p>
-										</div>
+											<div class="damena-pt-variant damena-pt-variant-secondary">
+												<# if ( secTit !== '' ) { #>
+													<h3 class="damena-pt-step-title">{{{ secTit }}}</h3>
+												<# } #>
+												<# if ( secDesc !== '' ) { #>
+													<p class="damena-pt-step-desc">{{{ formatMultiline( secDesc ) }}}</p>
+												<# } #>
+											</div>
+										<# } else { #>
+											<div class="damena-pt-variant damena-pt-variant-shared">
+												<# if ( primTitStr !== '' ) { #>
+													<h3 class="damena-pt-step-title">{{{ primTitStr }}}</h3>
+												<# } #>
+												<# if ( primDscStr !== '' ) { #>
+													<p class="damena-pt-step-desc">{{{ formatMultiline( primDscStr ) }}}</p>
+												<# } #>
+											</div>
+										<# } #>
 									</div>
 								</div>
 							</div>

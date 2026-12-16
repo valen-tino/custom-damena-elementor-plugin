@@ -61,6 +61,12 @@ class Damena_Contact_Forms {
 	 * Constructor.
 	 */
 	private function __construct() {
+		// Prevent full-page caches from serving stale nonces or form guard tokens.
+		add_action( 'template_redirect', [ $this, 'prevent_contact_page_caching' ], 1 );
+
+		// Scope duplicate Elementor #form-field-* IDs by form_id when multiple forms share a page.
+		add_filter( 'elementor/widget/render_content', [ $this, 'scope_form_field_ids' ], 10, 2 );
+
 		// Prevent Elementor Element Cache from serving stale HTML for hijacked forms.
 		add_filter( 'elementor/element/is_dynamic_content', [ $this, 'mark_forms_dynamic' ], 10, 3 );
 
@@ -87,6 +93,78 @@ class Damena_Contact_Forms {
 	 */
 	public static function is_target_form( $form_id ) {
 		return is_string( $form_id ) && in_array( $form_id, self::TARGET_FORM_IDS, true );
+	}
+
+	/**
+	 * Disable full-page caching on pages containing Damena contact/quote forms.
+	 */
+	public function prevent_contact_page_caching() {
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+
+		$should_nocache = is_page( 'contact-us' );
+		if ( ! $should_nocache && is_singular() ) {
+			$post_id = (int) get_queried_object_id();
+			if ( $post_id > 0 ) {
+				$raw_data = get_post_meta( $post_id, '_elementor_data', true );
+				if ( is_string( $raw_data ) && '' !== $raw_data ) {
+					foreach ( self::TARGET_FORM_IDS as $target_id ) {
+						if ( false !== strpos( $raw_data, $target_id ) ) {
+							$should_nocache = true;
+							break;
+						}
+					}
+				}
+			}
+		}
+
+		if ( ! $should_nocache ) {
+			return;
+		}
+
+		if ( class_exists( '\\Damena_Elementor_Widgets\\Accounts\\Damena_Buyer_Accounts' ) ) {
+			\Damena_Elementor_Widgets\Accounts\Damena_Buyer_Accounts::send_no_cache_headers();
+		} else {
+			if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+				define( 'DONOTCACHEPAGE', true );
+			}
+			if ( ! headers_sent() ) {
+				nocache_headers();
+				header( 'X-LiteSpeed-Cache-Control: no-cache' );
+			}
+		}
+	}
+
+	/**
+	 * Prefix Elementor's generic #form-field-* IDs and label `for` attributes by form_id
+	 * so multiple target forms on /contact-us/ never emit duplicate HTML element IDs.
+	 *
+	 * @param string                 $widget_content Rendered widget HTML.
+	 * @param \Elementor\Widget_Base $widget         Widget instance.
+	 * @return string
+	 */
+	public function scope_form_field_ids( $widget_content, $widget ) {
+		if ( ! is_string( $widget_content ) || '' === $widget_content || ! is_object( $widget ) || ! method_exists( $widget, 'get_name' ) ) {
+			return $widget_content;
+		}
+		if ( 'form' !== $widget->get_name() || ! method_exists( $widget, 'get_settings_for_display' ) ) {
+			return $widget_content;
+		}
+
+		$form_id = (string) $widget->get_settings_for_display( 'form_id' );
+		if ( ! self::is_target_form( $form_id ) ) {
+			return $widget_content;
+		}
+
+		$prefix = sanitize_html_class( $form_id ) . '--';
+		return preg_replace_callback(
+			'~\b(id|for)=(["\'])(form-field-[^"\']+)\2~i',
+			function ( $matches ) use ( $prefix ) {
+				return $matches[1] . '=' . $matches[2] . esc_attr( $prefix . $matches[3] ) . $matches[2];
+			},
+			$widget_content
+		);
 	}
 
 	/**
@@ -150,7 +228,7 @@ class Damena_Contact_Forms {
 					'validator'    => 'website_or_social',
 					'max_length'   => 255,
 					'autocomplete' => 'url',
-					'hint'         => 'Enter a website (damenabali.com) or social media link (instagram.com/username).',
+					'hint'         => 'Enter a website (yourcompany.com) or social media link (instagram.com/username).',
 				],
 				'field_992046b' => [
 					'label'      => 'Your message',
@@ -311,7 +389,7 @@ class Damena_Contact_Forms {
 			[ 'GY', 'Guyana', '+592', false ],
 			[ 'HT', 'Haiti', '+509', false ],
 			[ 'HN', 'Honduras', '+504', false ],
-			[ 'HK', 'Hong Kong', '+852', false ],
+			[ 'HK', 'Hong Kong', '+852', false, 8, 8 ],
 			[ 'HU', 'Hungary', '+36', true ],
 			[ 'IS', 'Iceland', '+354', false ],
 			[ 'IR', 'Iran', '+98', true ],
@@ -337,7 +415,7 @@ class Damena_Contact_Forms {
 			[ 'MO', 'Macau', '+853', false ],
 			[ 'MG', 'Madagascar', '+261', true ],
 			[ 'MW', 'Malawi', '+265', false ],
-			[ 'MY', 'Malaysia', '+60', true ],
+			[ 'MY', 'Malaysia', '+60', true, 9, 10 ],
 			[ 'MV', 'Maldives', '+960', false ],
 			[ 'ML', 'Mali', '+223', false ],
 			[ 'MT', 'Malta', '+356', false ],
@@ -379,7 +457,7 @@ class Damena_Contact_Forms {
 			[ 'RS', 'Serbia', '+381', true ],
 			[ 'SC', 'Seychelles', '+248', false ],
 			[ 'SL', 'Sierra Leone', '+232', true ],
-			[ 'SG', 'Singapore', '+65', false ],
+			[ 'SG', 'Singapore', '+65', false, 8, 8 ],
 			[ 'SK', 'Slovakia', '+421', true ],
 			[ 'SI', 'Slovenia', '+386', true ],
 			[ 'SB', 'Solomon Islands', '+677', false ],
@@ -405,7 +483,7 @@ class Damena_Contact_Forms {
 			[ 'TM', 'Turkmenistan', '+993', true ],
 			[ 'UG', 'Uganda', '+256', true ],
 			[ 'UA', 'Ukraine', '+380', true ],
-			[ 'GB', 'United Kingdom', '+44', true ],
+			[ 'GB', 'United Kingdom', '+44', true, 10, 10 ],
 			[ 'UY', 'Uruguay', '+598', true ],
 			[ 'UZ', 'Uzbekistan', '+998', true ],
 			[ 'VU', 'Vanuatu', '+678', false ],
@@ -423,8 +501,8 @@ class Damena_Contact_Forms {
 				'name'       => $row[1],
 				'dial_code'  => $row[2],
 				'trunk_zero' => $row[3],
-				'min'        => 6,
-				'max'        => 14,
+				'min'        => isset( $row[4] ) ? (int) $row[4] : 6,
+				'max'        => isset( $row[5] ) ? (int) $row[5] : 14,
 			];
 		}
 
@@ -653,7 +731,9 @@ class Damena_Contact_Forms {
 			'phone_chars'       => __( 'Enter digits only for the phone number after the country code.', 'custom-damena-elementor-plugin' ),
 			'phone_length'      => __( 'Enter a valid phone number for the selected country code.', 'custom-damena-elementor-plugin' ),
 			'phone_invalid'     => __( 'Enter a valid phone number.', 'custom-damena-elementor-plugin' ),
-			'website_or_social' => __( 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' ),
+			'website_or_social' => __( 'Enter a valid website (such as yourcompany.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' ),
+			'upload_type'       => __( 'Unsupported file format. Accepted formats: %s.', 'custom-damena-elementor-plugin' ),
+			'upload_size'       => __( 'File exceeds the %d MB maximum size limit.', 'custom-damena-elementor-plugin' ),
 		];
 	}
 
@@ -737,6 +817,65 @@ class Damena_Contact_Forms {
 			$form->set_render_attribute( $attr_key, 'maxlength', (string) (int) $rule['max_length'] );
 		}
 
+		if ( 'field_c29bf9f' === $custom_id ) {
+			$item['placeholder'] = 'https://yourcompany.com';
+		}
+
+		if ( 'upload' === $field_type ) {
+			$max_mb    = ! empty( $item['file_sizes'] ) ? absint( $item['file_sizes'] ) : 5;
+			$raw_types = ! empty( $item['file_types'] ) ? (string) $item['file_types'] : 'pdf,xlsx,csv,jpg,jpeg';
+			$ext_parts = array_filter( array_map( 'trim', explode( ',', strtolower( $raw_types ) ) ) );
+			$ext_csv   = implode( ',', $ext_parts );
+			$ext_label = strtoupper( implode( ', ', $ext_parts ) );
+			if ( '' !== $ext_csv ) {
+				$form->set_render_attribute( $attr_key, 'data-damena-file-types', $ext_csv );
+			}
+			$form->set_render_attribute( $attr_key, 'data-damena-max-mb', (string) $max_mb );
+			if ( empty( $rule['hint'] ) && '' !== $ext_label ) {
+				$rule['hint'] = sprintf(
+					/* translators: 1: comma-separated uppercase file formats, 2: max size in MB */
+					__( 'Accepted formats: %1$s (max %2$d MB per file).', 'custom-damena-elementor-plugin' ),
+					$ext_label,
+					$max_mb
+				);
+			}
+		}
+
+		if ( '' === trim( (string) ( $item['field_value'] ?? '' ) ) && ! is_admin() ) {
+			if ( is_user_logged_in() && in_array( $custom_id, [ 'full_name', 'email' ], true ) ) {
+				$current_user = wp_get_current_user();
+				if ( $current_user && $current_user->exists() ) {
+					if ( 'full_name' === $custom_id ) {
+						$prefill_name = trim( $current_user->first_name . ' ' . $current_user->last_name );
+						if ( '' === $prefill_name ) {
+							$prefill_name = trim( (string) $current_user->display_name );
+						}
+						if ( '' !== $prefill_name && ! is_email( $prefill_name ) ) {
+							$item['field_value'] = $prefill_name;
+						}
+					} elseif ( 'email' === $custom_id && is_email( $current_user->user_email ) ) {
+						$item['field_value'] = $current_user->user_email;
+					}
+				}
+			} elseif ( 'message' === $custom_id ) {
+				$species = '';
+				if ( isset( $_GET['species'] ) ) {
+					$species = sanitize_text_field( wp_unslash( $_GET['species'] ) );
+				} elseif ( isset( $_GET['product'] ) ) {
+					$species = sanitize_text_field( wp_unslash( $_GET['product'] ) );
+				}
+				if ( '' !== $species ) {
+					$item['field_value'] = esc_textarea(
+						sprintf(
+							/* translators: %s: product or species name */
+							__( "Enquiry regarding %s:\n", 'custom-damena-elementor-plugin' ),
+							$species
+						)
+					);
+				}
+			}
+		}
+
 		if ( ! empty( $rule['hint'] ) ) {
 			$form->set_render_attribute( $attr_key, 'data-damena-hint', $rule['hint'] );
 		}
@@ -797,9 +936,8 @@ class Damena_Contact_Forms {
 		$form->set_render_attribute( 'input' . $item_index, 'data-damena-phone-local', '1' );
 		$form->set_render_attribute( 'input' . $item_index, 'data-damena-phone-select', $select_id );
 
-		if ( empty( $item['placeholder'] ) ) {
-			$form->set_render_attribute( 'input' . $item_index, 'placeholder', '812 3456 7890' );
-		}
+		// Always enforce an example local number placeholder (never repeated country code like 6281XXXXXX).
+		$form->set_render_attribute( 'input' . $item_index, 'placeholder', '812 3456 7890' );
 		?>
 		<div class="damena-phone-control" data-damena-phone-control="<?php echo esc_attr( $custom_id ); ?>">
 			<div class="damena-phone-code-wrap">
@@ -812,25 +950,38 @@ class Damena_Contact_Forms {
 				>
 					<optgroup label="<?php echo esc_attr__( 'Indonesia &amp; Key Markets', 'custom-damena-elementor-plugin' ); ?>">
 						<?php foreach ( $catalog['featured'] as $country ) : ?>
+							<?php
+							$short_label = $country['iso'] . ' ' . $country['dial_code'];
+							$full_label  = $short_label . ' (' . $country['name'] . ')';
+							$is_default  = ! empty( $country['default'] );
+							?>
 							<option
 								value="<?php echo esc_attr( $country['dial_code'] ); ?>"
 								data-iso="<?php echo esc_attr( $country['iso'] ); ?>"
 								data-trunk-zero="<?php echo ! empty( $country['trunk_zero'] ) ? '1' : '0'; ?>"
 								data-min="<?php echo esc_attr( (string) $country['min'] ); ?>"
 								data-max="<?php echo esc_attr( (string) $country['max'] ); ?>"
-								<?php selected( ! empty( $country['default'] ) ); ?>
-							><?php echo esc_html( $country['iso'] . ' ' . $country['dial_code'] . ' (' . $country['name'] . ')' ); ?></option>
+								data-short-label="<?php echo esc_attr( $short_label ); ?>"
+								data-full-label="<?php echo esc_attr( $full_label ); ?>"
+								<?php selected( $is_default ); ?>
+							><?php echo esc_html( $is_default ? $short_label : $full_label ); ?></option>
 						<?php endforeach; ?>
 					</optgroup>
 					<optgroup label="<?php echo esc_attr__( 'All Countries &amp; Regions', 'custom-damena-elementor-plugin' ); ?>">
 						<?php foreach ( $catalog['all'] as $country ) : ?>
+							<?php
+							$short_label = $country['iso'] . ' ' . $country['dial_code'];
+							$full_label  = $short_label . ' (' . $country['name'] . ')';
+							?>
 							<option
 								value="<?php echo esc_attr( $country['dial_code'] ); ?>"
 								data-iso="<?php echo esc_attr( $country['iso'] ); ?>"
 								data-trunk-zero="<?php echo ! empty( $country['trunk_zero'] ) ? '1' : '0'; ?>"
 								data-min="<?php echo esc_attr( (string) $country['min'] ); ?>"
 								data-max="<?php echo esc_attr( (string) $country['max'] ); ?>"
-							><?php echo esc_html( $country['iso'] . ' ' . $country['dial_code'] . ' (' . $country['name'] . ')' ); ?></option>
+								data-short-label="<?php echo esc_attr( $short_label ); ?>"
+								data-full-label="<?php echo esc_attr( $full_label ); ?>"
+							><?php echo esc_html( $full_label ); ?></option>
 						<?php endforeach; ?>
 					</optgroup>
 				</select>
@@ -1194,8 +1345,27 @@ class Damena_Contact_Forms {
 			$national = ltrim( $compact, '+' );
 		}
 
-		$meta = $index[ $dial_code ];
-		if ( ! empty( $meta['trunk_zero'] ) && 0 === strpos( $national, '0' ) ) {
+		$meta            = $index[ $dial_code ];
+		$min_nat         = (int) ( $meta['min'] ?? 6 );
+		$max_nat         = (int) ( $meta['max'] ?? 14 );
+		$code_digits     = substr( $dial_code, 1 );
+		$had_trunk_zero  = ! empty( $meta['trunk_zero'] ) && 0 === strpos( $national, '0' );
+
+		// Automatically strip an accidentally repeated country dial code (e.g. 6285119334719 when +62 is selected).
+		if ( ! $had_trunk_zero && '' !== $code_digits && 0 === strpos( $national, $code_digits ) ) {
+			$remainder = substr( $national, strlen( $code_digits ) );
+			$has_trunk_after_dial = ! empty( $meta['trunk_zero'] ) && 0 === strpos( $remainder, '0' );
+			if ( $has_trunk_after_dial ) {
+				$remainder = ltrim( $remainder, '0' );
+			}
+			$rem_len              = strlen( $remainder );
+			$is_id_mobile_with_62 = ( '62' === $code_digits && 1 === preg_match( '/^620?8/', $national ) );
+			if ( $rem_len >= $min_nat && $rem_len <= $max_nat && ( strlen( $national ) > $max_nat || $has_trunk_after_dial || $is_id_mobile_with_62 ) ) {
+				$national = $remainder;
+			}
+		}
+
+		if ( $had_trunk_zero ) {
 			$national = substr( $national, 1 );
 		}
 
@@ -1207,10 +1377,7 @@ class Damena_Contact_Forms {
 		}
 
 		$nat_len   = strlen( $national );
-		$code_digits = substr( $dial_code, 1 );
 		$total_len = strlen( $code_digits ) + $nat_len;
-		$min_nat   = (int) ( $meta['min'] ?? 6 );
-		$max_nat   = (int) ( $meta['max'] ?? 14 );
 
 		if ( $nat_len < $min_nat || $nat_len > $max_nat || $total_len < 7 || $total_len > 15 ) {
 			return new \WP_Error(
@@ -1240,7 +1407,7 @@ class Damena_Contact_Forms {
 		if ( '' === $value || preg_match( '/\s/', $value ) || 0 === strpos( $value, '@' ) ) {
 			return new \WP_Error(
 				'website_invalid',
-				__( 'Enter a valid website URL without spaces, such as damenabali.com.', 'custom-damena-elementor-plugin' )
+				__( 'Enter a valid website URL without spaces, such as yourcompany.com.', 'custom-damena-elementor-plugin' )
 			);
 		}
 
@@ -1261,7 +1428,7 @@ class Damena_Contact_Forms {
 		if ( preg_match( '/^https?:\/\/[^\/?#]*@/i', $candidate ) || false === filter_var( $candidate, FILTER_VALIDATE_URL ) ) {
 			return new \WP_Error(
 				'website_format',
-				__( 'Enter a valid website URL, such as https://damenabali.com.', 'custom-damena-elementor-plugin' )
+				__( 'Enter a valid website URL, such as https://yourcompany.com.', 'custom-damena-elementor-plugin' )
 			);
 		}
 
@@ -1271,7 +1438,7 @@ class Damena_Contact_Forms {
 		if ( '' === $host || 'localhost' === $host || false === strpos( $host, '.' ) ) {
 			return new \WP_Error(
 				'website_host',
-				__( 'Enter a valid website domain, such as damenabali.com.', 'custom-damena-elementor-plugin' )
+				__( 'Enter a valid website domain, such as yourcompany.com.', 'custom-damena-elementor-plugin' )
 			);
 		}
 
@@ -1401,7 +1568,7 @@ class Damena_Contact_Forms {
 		if ( is_wp_error( $website ) ) {
 			return new \WP_Error(
 				'website_or_social_invalid',
-				__( 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' )
+				__( 'Enter a valid website (such as yourcompany.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' )
 			);
 		}
 
@@ -1413,7 +1580,7 @@ class Damena_Contact_Forms {
 		if ( ! self::has_complete_social_profile_path( $host, $path, $query ) ) {
 			return new \WP_Error(
 				'website_or_social_invalid',
-				__( 'Enter a valid website (such as damenabali.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' )
+				__( 'Enter a valid website (such as yourcompany.com) or complete social media link (such as instagram.com/username).', 'custom-damena-elementor-plugin' )
 			);
 		}
 
