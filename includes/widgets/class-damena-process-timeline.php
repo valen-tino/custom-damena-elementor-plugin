@@ -2209,9 +2209,9 @@ class Damena_Process_Timeline extends Widget_Base {
 
 			<section class="damena-pt-list">
 				<# _.each( steps, function( step, index ) {
-					var stepNum  = step.step_number || ( ( index + 1 < 10 ? '0' : '' ) + ( index + 1 ) );
-					var primTitStr = String( primTit || '' ).trim();
-					var primDscStr = String( primDesc || '' ).trim();
+					var stepNum    = step.step_number || ( ( index + 1 < 10 ? '0' : '' ) + ( index + 1 ) );
+					var primTitStr = String( step.primary_title || '' ).trim();
+					var primDscStr = String( step.primary_desc || '' ).trim();
 					var hasSec     = step.has_secondary === 'yes';
 					var rawSecTit  = String( step.secondary_title || '' ).trim();
 					var rawSecDesc = String( step.secondary_desc || '' ).trim();
@@ -2323,7 +2323,7 @@ class Damena_Process_Timeline extends Widget_Base {
 									<div class="{{ pair.cls }}">
 										<figure class="damena-pt-image-card">
 											<# if ( pair.u1 ) { #>
-												<img src="{{ pair.u1 }}" alt="" decoding="async" style="object-position: {{ pair.p1 }};">
+												<img src="{{ pair.u1 }}" alt="" loading="lazy" decoding="async" style="object-position: {{ pair.p1 }};">
 											<# } else { #>
 												<div class="damena-pt-image-placeholder" aria-hidden="true">
 													<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
@@ -2333,7 +2333,7 @@ class Damena_Process_Timeline extends Widget_Base {
 
 										<figure class="damena-pt-image-card">
 											<# if ( pair.u2 ) { #>
-												<img src="{{ pair.u2 }}" alt="" decoding="async" style="object-position: {{ pair.p2 }};">
+												<img src="{{ pair.u2 }}" alt="" loading="lazy" decoding="async" style="object-position: {{ pair.p2 }};">
 											<# } else { #>
 												<div class="damena-pt-image-placeholder" aria-hidden="true">
 													<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
