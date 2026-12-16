@@ -32,14 +32,14 @@
 	box-sizing: border-box;
 }
 
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>label.elementor-field-label,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>.damena-field-hint,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>input,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>textarea,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>.elementor-select-wrapper,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>.damena-phone-control,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>.elementor-field-subgroup,
-.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group>.damena-field-error {
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > label.elementor-field-label,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > .damena-field-hint,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > input,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > textarea,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > .elementor-select-wrapper,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > .damena-phone-control,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > .elementor-field-subgroup,
+.damena-hijacked-form .elementor-form-fields-wrapper:not(.elementor-labels-inline) .damena-field-group > .damena-field-error {
 	flex: 0 0 100%;
 	width: 100%;
 	max-width: 100%;
@@ -330,7 +330,6 @@
 }
 
 @media (pointer: coarse) {
-
 	.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper),
 	.damena-hijacked-form .elementor-select-wrapper select,
 	.damena-hijacked-form select.damena-phone-code,
@@ -340,7 +339,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
 	.damena-hijacked-form select.damena-phone-code,
 	.damena-hijacked-form .elementor-field-textual,
 	.damena-hijacked-form .elementor-select-wrapper select {
