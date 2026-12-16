@@ -375,6 +375,18 @@ class Damena_Buyer_Accounts {
 		.damena-account label{display:block;font-size:.9375rem;font-weight:600;color:#10273C;margin:.875rem 0 .375rem 0}
 		.damena-account input{display:block;width:100%;box-sizing:border-box;min-height:44px;font-size:1rem;color:#34495D;background:#FFFFFF;border:1px solid #8C826E;border-radius:8px;padding:.5rem .875rem}
 		.damena-account input:focus{border-color:#14415F;outline:2px solid #14415F;outline-offset:0}
+		.damena-account .da-pw-wrap{position:relative;display:block;width:100%}
+		.damena-account .da-pw-wrap input{padding-inline-end:50px}
+		.damena-account .da-pw-wrap .da-pw-toggle{position:absolute;top:50%;inset-inline-end:4px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;background:transparent;border:0;border-radius:6px;box-shadow:none;color:#53606E;cursor:pointer;transition:color .2s ease-in,background-color .2s ease-in}
+		.damena-account .da-pw-wrap .da-pw-toggle:hover,.damena-account .da-pw-wrap .da-pw-toggle:focus-visible{background-color:#EFE7D6;color:#10273C;box-shadow:none}
+		.damena-account .da-pw-wrap .da-pw-toggle:active{background-color:#E5DCC7;color:#10273C}
+		.damena-account .da-pw-wrap .da-pw-toggle:focus-visible{outline:2px solid #14415F;outline-offset:2px}
+		.damena-account .da-pw-wrap .da-pw-icon{width:18px;height:18px;pointer-events:none}
+		.damena-account .da-pw-wrap .da-pw-icon--hide{display:none}
+		.damena-account .da-pw-wrap .da-pw-toggle[aria-pressed="true"] .da-pw-icon--show{display:none}
+		.damena-account .da-pw-wrap .da-pw-toggle[aria-pressed="true"] .da-pw-icon--hide{display:block}
+		@media (pointer:coarse){.damena-account .da-pw-wrap .da-pw-toggle{width:48px;height:48px;min-width:48px;min-height:48px}}
+		@media (prefers-reduced-motion:reduce){.damena-account .da-pw-wrap .da-pw-toggle{transition:none}}
 		.damena-account .da-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background-color:#10273C;color:#FFFFFF;font-weight:600;font-size:1rem;border-radius:8px;border:1px solid #10273C;padding:.75rem 1.75rem;margin-top:1rem;cursor:pointer;text-decoration:none;transition:transform .2s ease-in,box-shadow .2s ease-in,background-color .2s ease-in,color .2s ease-in,border-color .2s ease-in}
 		.damena-account .da-btn:hover{background-color:#14415F;border-color:#14415F;color:#FFFFFF}
 		.damena-account .da-btn:focus-visible{outline:3px solid #14415F;outline-offset:2px}
@@ -392,7 +404,54 @@ class Damena_Buyer_Accounts {
 		.damena-account .da-actions .da-btn-outline{margin-top:0}
 		@media (max-width:600px){.damena-account .da-card{padding:1.25rem}}
 		</style>
+		<script>
+		(function(){
+			if(window.__damenaAccountPwInit){return;}
+			window.__damenaAccountPwInit=true;
+			document.addEventListener('click',function(e){
+				var btn=e.target&&e.target.closest?e.target.closest('.damena-account .da-pw-toggle'):null;
+				if(!btn){return;}
+				var wrap=btn.closest('.da-pw-wrap');
+				var input=wrap?wrap.querySelector('input'):null;
+				if(!input){return;}
+				var reveal=input.getAttribute('type')==='password';
+				input.setAttribute('type',reveal?'text':'password');
+				btn.setAttribute('aria-pressed',reveal?'true':'false');
+				btn.setAttribute('aria-label',reveal?(btn.getAttribute('data-hide-label')||'Hide password'):(btn.getAttribute('data-show-label')||'Show password'));
+			});
+		})();
+		</script>
 		<?php
+	}
+
+	/**
+	 * Render a password input with a right-aligned Show/Hide icon button.
+	 *
+	 * @param string $id           Input element ID.
+	 * @param string $name         Input name attribute.
+	 * @param string $autocomplete Autocomplete attribute token.
+	 * @param int    $minlength    Optional minimum character requirement.
+	 * @return string HTML markup.
+	 */
+	private function render_password_field( $id, $name, $autocomplete, $minlength = 0 ) {
+		$min_attr   = $minlength > 0 ? ' minlength="' . esc_attr( (string) (int) $minlength ) . '"' : '';
+		$show_label = esc_attr__( 'Show password', 'custom-damena-elementor-plugin' );
+		$hide_label = esc_attr__( 'Hide password', 'custom-damena-elementor-plugin' );
+
+		return '<div class="da-pw-wrap">'
+			. '<input id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" type="password" required' . $min_attr . ' autocomplete="' . esc_attr( $autocomplete ) . '" data-damena-pw-toggle="1" />'
+			. '<button type="button" class="da-pw-toggle" aria-pressed="false" aria-label="' . $show_label . '" data-show-label="' . $show_label . '" data-hide-label="' . $hide_label . '">'
+			. '<svg class="da-pw-icon da-pw-icon--show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+			. '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>'
+			. '<circle cx="12" cy="12" r="3"></circle>'
+			. '</svg>'
+			. '<svg class="da-pw-icon da-pw-icon--hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+			. '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>'
+			. '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>'
+			. '<line x1="1" y1="1" x2="23" y2="23"></line>'
+			. '</svg>'
+			. '</button>'
+			. '</div>';
 	}
 
 	/**
@@ -430,7 +489,7 @@ class Damena_Buyer_Accounts {
 		$out .= wp_nonce_field( 'damena_register', '_damena_reg_nonce', true, false );
 		$out .= '<input type="hidden" name="damena_register" value="1" />';
 		$out .= '<label for="da_reg_email">' . esc_html__( 'Email', 'custom-damena-elementor-plugin' ) . '</label><input id="da_reg_email" name="reg_email" type="email" required autocomplete="email" />';
-		$out .= '<label for="da_reg_password">' . esc_html__( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label><input id="da_reg_password" name="reg_password" type="password" required minlength="8" autocomplete="new-password" />';
+		$out .= '<label for="da_reg_password">' . esc_html__( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_reg_password', 'reg_password', 'new-password', 8 );
 		$out .= '<button class="da-btn" type="submit">' . esc_html__( 'Create account', 'custom-damena-elementor-plugin' ) . '</button>';
 		$out .= '</form>';
 		$out .= '<p class="da-note" style="margin-top:1rem;margin-bottom:0">' . esc_html__( 'Your account works right away: you are logged in and can explore full product spec sheets, cut guides, and culinary notes immediately.', 'custom-damena-elementor-plugin' ) . '</p>';
@@ -501,9 +560,9 @@ class Damena_Buyer_Accounts {
 		$out .= wp_nonce_field( 'damena_account_password', '_damena_nonce', true, false );
 		$out .= '<input type="hidden" name="damena_action" value="change_password" />';
 		$out .= '<input type="hidden" name="_damena_redirect" value="' . esc_attr( $account_url ) . '" />';
-		$out .= '<label for="da_current">' . esc_html__( 'Current password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_current" name="current_password" type="password" required autocomplete="current-password" />';
-		$out .= '<label for="da_new">' . esc_html__( 'New password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label><input id="da_new" name="new_password" type="password" required minlength="8" autocomplete="new-password" />';
-		$out .= '<label for="da_confirm">' . esc_html__( 'Repeat new password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_confirm" name="confirm_password" type="password" required autocomplete="new-password" />';
+		$out .= '<label for="da_current">' . esc_html__( 'Current password', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_current', 'current_password', 'current-password' );
+		$out .= '<label for="da_new">' . esc_html__( 'New password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_new', 'new_password', 'new-password', 8 );
+		$out .= '<label for="da_confirm">' . esc_html__( 'Repeat new password', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_confirm', 'confirm_password', 'new-password' );
 		$out .= '<button class="da-btn" type="submit">' . esc_html__( 'Change password', 'custom-damena-elementor-plugin' ) . '</button>';
 		$out .= '</form></div>';
 
@@ -515,7 +574,7 @@ class Damena_Buyer_Accounts {
 		$out .= wp_nonce_field( 'damena_account_delete', '_damena_nonce', true, false );
 		$out .= '<input type="hidden" name="damena_action" value="delete_account" />';
 		$out .= '<input type="hidden" name="_damena_redirect" value="' . esc_attr( $account_url ) . '" />';
-		$out .= '<label for="da_pw2">' . esc_html__( 'Current password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_pw2" name="current_password" type="password" required autocomplete="current-password" />';
+		$out .= '<label for="da_pw2">' . esc_html__( 'Current password', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_pw2', 'current_password', 'current-password' );
 		$out .= '<label for="da_confirm2">' . esc_html__( 'Type DELETE to confirm', 'custom-damena-elementor-plugin' ) . '</label><input id="da_confirm2" name="confirm_delete" type="text" required placeholder="DELETE" />';
 		$out .= '<button class="da-btn da-btn-danger" type="submit">' . esc_html__( 'Delete my account', 'custom-damena-elementor-plugin' ) . '</button>';
 		$out .= '</form></div>';
@@ -677,30 +736,31 @@ class Damena_Buyer_Accounts {
 	}
 
 	/**
-	 * Enqueue frontend /login/ form enhancements (validation, password toggle, redirect tracking).
+	 * Enqueue frontend login enhancements and universal Show/Hide password toggles.
 	 */
 	public function enqueue_login_assets() {
-		if ( is_admin() || ! is_page( 'login' ) || is_user_logged_in() ) {
+		if ( is_admin() || $this->is_editor_or_preview() ) {
 			return;
 		}
 		wp_enqueue_style(
 			'damena-login-enhance',
-			DAMENA_EW_URL . 'assets/css/damena-login-enhance.css',
+			DAMENA_EWE_URL . 'assets/css/damena-login-enhance.css',
 			[],
-			DAMENA_EW_VERSION
+			DAMENA_EWE_VERSION
 		);
 		wp_enqueue_script(
 			'damena-login-enhance',
-			DAMENA_EW_URL . 'assets/js/damena-login-enhance.js',
+			DAMENA_EWE_URL . 'assets/js/damena-login-enhance.js',
 			[],
-			DAMENA_EW_VERSION,
+			DAMENA_EWE_VERSION,
 			true
 		);
 		wp_localize_script(
 			'damena-login-enhance',
 			'damenaLoginConfig',
 			[
-				'messages' => [
+				'isLoginPage' => is_page( 'login' ),
+				'messages'    => [
 					'emptyBoth'     => __( 'Please enter your email address and password.', 'custom-damena-elementor-plugin' ),
 					'emptyUser'     => __( 'Please enter your email address or username.', 'custom-damena-elementor-plugin' ),
 					'emptyPassword' => __( 'Please enter your password.', 'custom-damena-elementor-plugin' ),
@@ -1035,8 +1095,8 @@ class Damena_Buyer_Accounts {
 				$out .= '<input type="hidden" name="damena_reset_confirm" value="1" />';
 				$out .= '<input type="hidden" name="rp_key" value="' . esc_attr( $key ) . '" />';
 				$out .= '<input type="hidden" name="rp_login" value="' . esc_attr( $login ) . '" />';
-				$out .= '<label for="da_rp_new">' . esc_html__( 'New password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label><input id="da_rp_new" name="new_password" type="password" required minlength="8" autocomplete="new-password" />';
-				$out .= '<label for="da_rp_confirm">' . esc_html__( 'Repeat new password', 'custom-damena-elementor-plugin' ) . '</label><input id="da_rp_confirm" name="confirm_password" type="password" required autocomplete="new-password" />';
+				$out .= '<label for="da_rp_new">' . esc_html__( 'New password (at least 8 characters)', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_rp_new', 'new_password', 'new-password', 8 );
+				$out .= '<label for="da_rp_confirm">' . esc_html__( 'Repeat new password', 'custom-damena-elementor-plugin' ) . '</label>' . $this->render_password_field( 'da_rp_confirm', 'confirm_password', 'new-password' );
 				$out .= '<button class="da-btn" type="submit">' . esc_html__( 'Save new password', 'custom-damena-elementor-plugin' ) . '</button>';
 				$out .= '</form></div>';
 				$out .= '</div>';

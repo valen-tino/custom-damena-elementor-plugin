@@ -96,6 +96,7 @@ class Damena_Register_Handler {
 			'email_used'        => __( 'An account with that email already exists. Try logging in instead.', 'custom-damena-elementor-plugin' ),
 			/* translators: %d: Minimum required password character count. */
 			'short_password'    => __( 'The password must be at least %d characters.', 'custom-damena-elementor-plugin' ),
+			'terms_required'    => __( 'Please accept the Terms and Conditions and Privacy Policy to create an account.', 'custom-damena-elementor-plugin' ),
 			'failed'            => __( 'We could not create the account. Please try again.', 'custom-damena-elementor-plugin' ),
 			'success'           => __( 'Your buyer account is ready. You are now logged in and a confirmation email has been sent.', 'custom-damena-elementor-plugin' ),
 			'email_warning'     => __( 'Your buyer account was created and logged in, though the confirmation email could not be delivered right now.', 'custom-damena-elementor-plugin' ),
@@ -465,6 +466,21 @@ HTML;
 			];
 		}
 
+		$terms_enabled = 'yes' === ( $settings['show_terms_checkbox'] ?? 'yes' );
+		if ( $terms_enabled ) {
+			$raw_terms = isset( $raw_input['reg_accept_terms'] ) ? sanitize_text_field( wp_unslash( (string) $raw_input['reg_accept_terms'] ) ) : '';
+			if ( ! in_array( strtolower( trim( $raw_terms ) ), [ '1', 'on', 'yes', 'true' ], true ) ) {
+				$msg = $this->get_configured_message( 'terms_required', $settings );
+				return [
+					'success'      => false,
+					'code'         => 'terms_required',
+					'message'      => $msg,
+					'field_errors' => [ 'reg_accept_terms' => $msg ],
+					'redirect_url' => '',
+				];
+			}
+		}
+
 		$username = sanitize_user( strtolower( (string) strtok( $email, '@' ) ) );
 		if ( '' === $username ) {
 			$username = 'buyer';
@@ -489,6 +505,10 @@ HTML;
 
 		$user = new \WP_User( $user_id );
 		$user->set_role( 'subscriber' );
+
+		if ( $terms_enabled ) {
+			update_user_meta( $user_id, 'damena_terms_accepted_at', gmdate( 'c' ) );
+		}
 
 		if ( 'yes' === ( $settings['auto_login'] ?? 'yes' ) ) {
 			wp_set_current_user( $user_id );

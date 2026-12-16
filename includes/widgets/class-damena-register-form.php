@@ -101,6 +101,7 @@ class Damena_Register_Form extends Widget_Base {
 		$this->register_style_form_controls();
 		$this->register_style_labels_controls();
 		$this->register_style_fields_controls();
+		$this->register_style_consent_controls();
 		$this->register_style_button_controls();
 		$this->register_style_messages_controls();
 		$this->register_style_logged_in_controls();
@@ -166,6 +167,128 @@ class Damena_Register_Form extends Widget_Base {
 				'step'        => 1,
 				'default'     => 8,
 				'description' => esc_html__( 'WordPress buyer accounts enforce a minimum floor of 8 characters.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'terms_heading',
+			[
+				'label'     => esc_html__( 'Terms & Privacy Consent', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'show_terms_checkbox',
+			[
+				'label'       => esc_html__( 'Require Consent Checkbox', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SWITCHER,
+				'default'     => 'yes',
+				'label_on'    => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+				'label_off'   => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Requires buyers to accept the Terms and Conditions and Privacy Policy before registering.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'terms_prefix_text',
+			[
+				'label'     => esc_html__( 'Consent Prefix Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'I agree to the', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'terms_link_text',
+			[
+				'label'     => esc_html__( 'Terms Link Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Terms and Conditions', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'terms_url',
+			[
+				'label'       => esc_html__( 'Terms and Conditions URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [
+					'url'         => '/terms-and-conditions/',
+					'is_external' => true,
+				],
+				'placeholder' => 'https://company-staging.damenabali.com/terms-and-conditions/',
+				'dynamic'     => [ 'active' => true ],
+				'description' => esc_html__( 'Relative paths such as /terms-and-conditions/ resolve to the current site domain automatically.', 'custom-damena-elementor-plugin' ),
+				'condition'   => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'terms_connector_text',
+			[
+				'label'     => esc_html__( 'Connector Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'and', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'privacy_link_text',
+			[
+				'label'     => esc_html__( 'Privacy Link Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Privacy Policy', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'privacy_url',
+			[
+				'label'       => esc_html__( 'Privacy Policy URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [
+					'url'         => '/privacy-policy/',
+					'is_external' => true,
+				],
+				'placeholder' => 'https://company-staging.damenabali.com/privacy-policy/',
+				'dynamic'     => [ 'active' => true ],
+				'description' => esc_html__( 'Relative paths such as /privacy-policy/ resolve to the current site domain automatically.', 'custom-damena-elementor-plugin' ),
+				'condition'   => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'terms_suffix_text',
+			[
+				'label'     => esc_html__( 'Consent Suffix Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => '.',
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [
+					'show_terms_checkbox' => 'yes',
+				],
 			]
 		);
 
@@ -897,6 +1020,20 @@ class Damena_Register_Form extends Widget_Base {
 		);
 
 		$this->add_control(
+			'msg_terms_required',
+			[
+				'label'       => esc_html__( 'Terms Consent Required Error', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => $defaults['terms_required'],
+				'label_block' => true,
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'custom_messages' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
 			'msg_failed',
 			[
 				'label'       => esc_html__( 'Registration Failed Error', 'custom-damena-elementor-plugin' ),
@@ -1076,7 +1213,7 @@ class Damena_Register_Form extends Widget_Base {
 				'type'      => Controls_Manager::COLOR,
 				'default'   => '#10273C',
 				'selectors' => [
-					'{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper label' => 'color: {{VALUE}};',
+					'{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper label.elementor-field-label' => 'color: {{VALUE}};',
 				],
 			]
 		);
@@ -1085,7 +1222,7 @@ class Damena_Register_Form extends Widget_Base {
 			Group_Control_Typography::get_type(),
 			[
 				'name'     => 'label_typography',
-				'selector' => '{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper label',
+				'selector' => '{{WRAPPER}} .damena-register-form .elementor-form-fields-wrapper label.elementor-field-label',
 			]
 		);
 
@@ -1211,6 +1348,94 @@ class Damena_Register_Form extends Widget_Base {
 				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
 				'selectors'  => [
 					'{{WRAPPER}} .damena-register-form .elementor-field-group .elementor-field' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Terms & Privacy Consent Checkbox.
+	 */
+	private function register_style_consent_controls() {
+		$this->start_controls_section(
+			'section_style_consent',
+			[
+				'label'     => esc_html__( 'Consent Checkbox', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_terms_checkbox' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'consent_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495D',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-consent__text, {{WRAPPER}} .damena-register-form .damena-register-consent__label' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'consent_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form .damena-register-consent__text',
+			]
+		);
+
+		$this->add_control(
+			'consent_link_color',
+			[
+				'label'     => esc_html__( 'Link Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-consent__text a' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'consent_link_hover_color',
+			[
+				'label'     => esc_html__( 'Link Hover Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-consent__text a:hover, {{WRAPPER}} .damena-register-form .damena-register-consent__text a:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'consent_checkbox_border_color',
+			[
+				'label'     => esc_html__( 'Checkbox Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#8C826E',
+				'separator' => 'before',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-consent__input' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'consent_checkbox_checked_color',
+			[
+				'label'     => esc_html__( 'Checked Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-consent__input:checked' => 'background-color: {{VALUE}}; border-color: {{VALUE}};',
 				],
 			]
 		);
@@ -1736,8 +1961,21 @@ class Damena_Register_Form extends Widget_Base {
 		$client_messages = [
 			'invalid_email'  => $handler->get_configured_message( 'invalid_email', $settings, $min_length ),
 			'short_password' => $handler->get_configured_message( 'short_password', $settings, $min_length ),
+			'terms_required' => $handler->get_configured_message( 'terms_required', $settings, $min_length ),
 			'failed'         => $handler->get_configured_message( 'failed', $settings, $min_length ),
 		];
+
+		$show_terms      = 'yes' === ( $settings['show_terms_checkbox'] ?? 'yes' );
+		$terms_id        = 'damena-reg-terms-' . $widget_id;
+		$terms_text_id   = 'damena-reg-terms-text-' . $widget_id;
+		$terms_err_id    = 'damena-reg-terms-error-' . $widget_id;
+		$terms_prefix    = isset( $settings['terms_prefix_text'] ) ? (string) $settings['terms_prefix_text'] : __( 'I agree to the', 'custom-damena-elementor-plugin' );
+		$terms_label     = isset( $settings['terms_link_text'] ) ? (string) $settings['terms_link_text'] : __( 'Terms and Conditions', 'custom-damena-elementor-plugin' );
+		$terms_connector = isset( $settings['terms_connector_text'] ) ? (string) $settings['terms_connector_text'] : __( 'and', 'custom-damena-elementor-plugin' );
+		$privacy_label   = isset( $settings['privacy_link_text'] ) ? (string) $settings['privacy_link_text'] : __( 'Privacy Policy', 'custom-damena-elementor-plugin' );
+		$terms_suffix    = isset( $settings['terms_suffix_text'] ) ? (string) $settings['terms_suffix_text'] : '.';
+		$terms_link      = $this->resolve_link_control( $settings['terms_url'] ?? [ 'url' => '/terms-and-conditions/', 'is_external' => true ], '/terms-and-conditions/' );
+		$privacy_link    = $this->resolve_link_control( $settings['privacy_url'] ?? [ 'url' => '/privacy-policy/', 'is_external' => true ], '/privacy-policy/' );
 
 		$this->add_render_attribute(
 			'form',
@@ -1861,6 +2099,40 @@ class Damena_Register_Form extends Widget_Base {
 						</div>
 					</div>
 
+					<?php if ( $show_terms ) : ?>
+						<div class="elementor-field-type-acceptance elementor-field-group elementor-column elementor-col-100 elementor-field-required damena-register-consent-group">
+							<div class="damena-register-consent">
+								<label for="<?php echo esc_attr( $terms_id ); ?>" class="damena-register-consent__control">
+									<input
+										id="<?php echo esc_attr( $terms_id ); ?>"
+										name="reg_accept_terms"
+										type="checkbox"
+										value="1"
+										required
+										aria-invalid="false"
+										aria-labelledby="<?php echo esc_attr( $terms_text_id ); ?>"
+										data-error="<?php echo esc_attr( $terms_err_id ); ?>"
+										class="damena-register-consent__input"
+									/>
+								</label>
+								<span id="<?php echo esc_attr( $terms_text_id ); ?>" class="damena-register-consent__text">
+									<?php if ( '' !== trim( $terms_prefix ) ) : ?>
+										<label for="<?php echo esc_attr( $terms_id ); ?>" class="damena-register-consent__label"><?php echo esc_html( trim( $terms_prefix ) ); ?></label>
+									<?php endif; ?>
+									<?php if ( '' !== trim( $terms_label ) ) : ?>
+										<a href="<?php echo esc_url( $terms_link['url'] ); ?>"<?php echo $terms_link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo esc_html( trim( $terms_label ) ); ?></a><?php endif; ?><?php if ( '' !== trim( $terms_connector ) && '' !== trim( $privacy_label ) ) : ?>
+										<label for="<?php echo esc_attr( $terms_id ); ?>" class="damena-register-consent__label"><?php echo esc_html( trim( $terms_connector ) ); ?></label>
+									<?php endif; ?><?php if ( '' !== trim( $privacy_label ) ) : ?>
+										<a href="<?php echo esc_url( $privacy_link['url'] ); ?>"<?php echo $privacy_link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>><?php echo esc_html( trim( $privacy_label ) ); ?></a><?php endif; ?><?php if ( '' !== trim( $terms_suffix ) ) : ?><label for="<?php echo esc_attr( $terms_id ); ?>" class="damena-register-consent__label"><?php echo esc_html( $terms_suffix ); ?></label><?php endif; ?>
+								</span>
+							</div>
+							<div id="<?php echo esc_attr( $terms_err_id ); ?>" class="damena-register-field-error" hidden>
+								<span class="damena-register-error-badge" aria-hidden="true">!</span>
+								<span class="damena-register-field-error-text"></span>
+							</div>
+						</div>
+					<?php endif; ?>
+
 					<div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100">
 						<button <?php $this->print_render_attribute_string( 'button' ); ?>>
 							<span class="elementor-button-text"><?php echo esc_html( $button_text ); ?></span>
@@ -1920,6 +2192,14 @@ class Damena_Register_Form extends Widget_Base {
 		var primaryUrl = ( settings.logged_in_primary_url && settings.logged_in_primary_url.url ) ? settings.logged_in_primary_url.url : '/products/';
 		var secondaryUrl = ( settings.logged_in_secondary_url && settings.logged_in_secondary_url.url ) ? settings.logged_in_secondary_url.url : '/my-account/';
 		var loginUrl = ( settings.login_url && settings.login_url.url ) ? settings.login_url.url : '/login/';
+		var showTerms = 'yes' === settings.show_terms_checkbox;
+		var termsPrefix = settings.terms_prefix_text || '';
+		var termsLabel = settings.terms_link_text || '';
+		var termsConnector = settings.terms_connector_text || '';
+		var privacyLabel = settings.privacy_link_text || '';
+		var termsSuffix = settings.terms_suffix_text || '';
+		var termsUrl = ( settings.terms_url && settings.terms_url.url ) ? settings.terms_url.url : '/terms-and-conditions/';
+		var privacyUrl = ( settings.privacy_url && settings.privacy_url.url ) ? settings.privacy_url.url : '/privacy-policy/';
 		#>
 		<div class="damena-register-form-wrap">
 			<# if ( 'logged_in' === preview && 'yes' === settings.show_logged_in_message ) { #>
@@ -1977,6 +2257,19 @@ class Damena_Register_Form extends Widget_Base {
 								<# } #>
 							</div>
 						</div>
+
+						<# if ( showTerms ) { #>
+							<div class="elementor-field-type-acceptance elementor-field-group elementor-column elementor-col-100 elementor-field-required damena-register-consent-group">
+								<div class="damena-register-consent">
+									<span class="damena-register-consent__control">
+										<input type="checkbox" class="damena-register-consent__input" />
+									</span>
+									<span class="damena-register-consent__text">
+										<# if ( termsPrefix ) { #><span class="damena-register-consent__label">{{ termsPrefix }}</span> <# } #><# if ( termsLabel ) { #><a href="{{ termsUrl }}">{{ termsLabel }}</a><# } #><# if ( termsConnector && privacyLabel ) { #> <span class="damena-register-consent__label">{{ termsConnector }}</span> <# } #><# if ( privacyLabel ) { #><a href="{{ privacyUrl }}">{{ privacyLabel }}</a><# } #><# if ( termsSuffix ) { #><span class="damena-register-consent__label">{{ termsSuffix }}</span><# } #>
+									</span>
+								</div>
+							</div>
+						<# } #>
 
 						<div class="elementor-field-group elementor-column elementor-field-type-submit elementor-col-100">
 							<button type="button" class="{{ buttonClass }}">

@@ -86,7 +86,16 @@
 				errorEl.classList.add( 'is-visible' );
 			}
 			if ( shouldAnnounce ) {
-				var labelText = input.labels && input.labels[0] ? input.labels[0].textContent.trim() + ': ' : '';
+				var labelText = '';
+				var labelledBy = input.getAttribute( 'aria-labelledby' );
+				if ( labelledBy ) {
+					var labelNode = document.getElementById( labelledBy.split( /\s+/ )[0] );
+					if ( labelNode ) {
+						labelText = labelNode.textContent.replace( /\s+/g, ' ' ).trim() + ': ';
+					}
+				} else if ( input.labels && input.labels[0] ) {
+					labelText = input.labels[0].textContent.trim() + ': ';
+				}
 				announcePolite( labelText + message );
 			}
 		} else {
@@ -155,6 +164,16 @@
 			return true;
 		}
 
+		if ( 'reg_accept_terms' === name ) {
+			if ( ! input.checked ) {
+				var termsMsg = messages.terms_required || 'Please accept the Terms and Conditions and Privacy Policy to create an account.';
+				setFieldError( input, termsMsg, shouldAnnounce );
+				return false;
+			}
+			setFieldError( input, '', false );
+			return true;
+		}
+
 		return true;
 	}
 
@@ -168,6 +187,7 @@
 		var messages = parseMessages( form );
 		var emailInput = form.querySelector( 'input[name="reg_email"]' );
 		var passInput = form.querySelector( 'input[name="reg_password"]' );
+		var termsInput = form.querySelector( 'input[name="reg_accept_terms"]' );
 		var submitBtn = form.querySelector( 'button[type="submit"]' );
 		var pwToggle = form.querySelector( '.damena-register-pw-toggle' );
 		var touched = new WeakSet();
@@ -206,6 +226,15 @@
 			} );
 		} );
 
+		if ( termsInput ) {
+			termsInput.addEventListener( 'change', function () {
+				touched.add( termsInput );
+				if ( termsInput.checked || termsInput.classList.contains( 'damena-is-invalid' ) ) {
+					validateField( form, termsInput, messages, ! termsInput.checked );
+				}
+			} );
+		}
+
 		form.addEventListener( 'submit', function ( e ) {
 			if ( isEditor || document.body.classList.contains( 'elementor-editor-active' ) ) {
 				e.preventDefault();
@@ -221,6 +250,7 @@
 
 			var validEmail = emailInput ? validateField( form, emailInput, messages, false ) : true;
 			var validPass = passInput ? validateField( form, passInput, messages, false ) : true;
+			var validTerms = termsInput ? validateField( form, termsInput, messages, false ) : true;
 
 			if ( emailInput ) {
 				touched.add( emailInput );
@@ -228,10 +258,13 @@
 			if ( passInput ) {
 				touched.add( passInput );
 			}
+			if ( termsInput ) {
+				touched.add( termsInput );
+			}
 
-			if ( ! validEmail || ! validPass ) {
+			if ( ! validEmail || ! validPass || ! validTerms ) {
 				e.preventDefault();
-				var firstInvalid = ! validEmail ? emailInput : passInput;
+				var firstInvalid = ! validEmail ? emailInput : ( ! validPass ? passInput : termsInput );
 				if ( firstInvalid ) {
 					firstInvalid.focus();
 				}
@@ -284,6 +317,9 @@
 						if ( passInput ) {
 							setFieldError( passInput, '', false );
 						}
+						if ( termsInput ) {
+							setFieldError( termsInput, '', false );
+						}
 						form.reset();
 						return;
 					}
@@ -300,6 +336,9 @@
 					} else if ( passInput && fieldErrors.reg_password ) {
 						setFieldError( passInput, fieldErrors.reg_password, false );
 						passInput.focus();
+					} else if ( termsInput && fieldErrors.reg_accept_terms ) {
+						setFieldError( termsInput, fieldErrors.reg_accept_terms, false );
+						termsInput.focus();
 					}
 
 					if ( data.message ) {

@@ -43,6 +43,7 @@
 .damena-register-form-wrap .elementor-field-group > label.elementor-field-label,
 .damena-register-form-wrap .elementor-field-group > input,
 .damena-register-form-wrap .elementor-field-group > .damena-register-input-wrap,
+.damena-register-form-wrap .elementor-field-group > .damena-register-consent,
 .damena-register-form-wrap .elementor-field-group > .damena-register-field-error {
 	flex: 0 0 100%;
 	width: 100%;
@@ -127,7 +128,7 @@
 }
 
 .damena-register-form-wrap .damena-register-input-wrap.has-toggle .elementor-field {
-	padding-inline-end: 50px;
+	padding-inline-end: 50px !important;
 }
 
 .damena-register-form-wrap .damena-register-pw-toggle {
@@ -138,6 +139,8 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	width: 44px;
+	height: 44px;
 	min-width: 44px;
 	min-height: 44px;
 	padding: 0;
@@ -145,6 +148,7 @@
 	background-color: transparent;
 	border: 0;
 	border-radius: 6px;
+	box-shadow: none;
 	color: #53606E;
 	cursor: pointer;
 	transition: transform 0.2s ease-in, color 0.2s ease-in, background-color 0.2s ease-in;
@@ -158,6 +162,7 @@
 .damena-register-form-wrap .damena-register-pw-toggle:focus-visible {
 	background-color: #EFE7D6;
 	color: #10273C;
+	box-shadow: none;
 	transform: translateY(-50%) scale(1.04);
 }
 
@@ -188,6 +193,121 @@
 .damena-register-form-wrap :is(.damena-is-invalid, input:user-invalid).elementor-field {
 	border-color: #9D0D11 !important;
 	background-color: #F5E7E7 !important;
+}
+
+/* Terms & Privacy Consent Checkbox */
+.damena-register-form-wrap .damena-register-consent {
+	display: flex;
+	align-items: flex-start;
+	gap: 0;
+}
+
+.damena-register-form-wrap .damena-register-consent__control {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: flex-start;
+	flex: 0 0 auto;
+	min-width: 44px;
+	min-height: 44px;
+	margin: -11px -14px -10px 0;
+	padding: 0;
+	cursor: pointer;
+	box-sizing: border-box;
+}
+
+.damena-register-form-wrap .damena-register-consent__input {
+	--damena-reg-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+	appearance: none;
+	-webkit-appearance: none;
+	display: inline-grid;
+	place-content: center;
+	width: 20px;
+	height: 20px;
+	min-width: 20px;
+	min-height: 20px;
+	margin: 0;
+	padding: 0;
+	background-color: #FFFFFF;
+	border: 1.5px solid #8C826E;
+	border-radius: 4px;
+	cursor: pointer;
+	box-sizing: border-box;
+	transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.damena-register-form-wrap .damena-register-consent__input::before {
+	content: "";
+	width: 12px;
+	height: 12px;
+	background-color: #FFFFFF;
+	-webkit-mask: var(--damena-reg-check-icon) no-repeat center / contain;
+	mask: var(--damena-reg-check-icon) no-repeat center / contain;
+	transform: scale(0);
+	transition: transform 0.15s ease;
+}
+
+.damena-register-form-wrap .damena-register-consent__input:checked {
+	background-color: #10273C;
+	border-color: #10273C;
+}
+
+.damena-register-form-wrap .damena-register-consent__input:checked::before {
+	transform: scale(1);
+}
+
+.damena-register-form-wrap .damena-register-consent__input:focus-visible {
+	border-color: #14415F;
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
+}
+
+.damena-register-form-wrap .damena-register-consent__input:is(.damena-is-invalid, :user-invalid):not(:checked) {
+	border-color: #9D0D11 !important;
+	background-color: #F5E7E7 !important;
+}
+
+@media (forced-colors: active) {
+	.damena-register-form-wrap .damena-register-consent__input::before {
+		background-color: CanvasText;
+	}
+}
+
+.damena-register-form-wrap .damena-register-consent__text {
+	position: relative;
+	z-index: 1;
+	flex: 1 1 auto;
+	min-width: 0;
+	font-size: 14px;
+	line-height: 1.55;
+	color: #34495D;
+}
+
+.damena-register-form-wrap .damena-register-consent__label {
+	display: inline;
+	margin: 0;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.damena-register-form-wrap .damena-register-consent__text a {
+	color: #14415F;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	border-radius: 2px;
+}
+
+.damena-register-form-wrap .damena-register-consent__text a:hover,
+.damena-register-form-wrap .damena-register-consent__text a:focus-visible {
+	color: #10273C;
+}
+
+.damena-register-form-wrap .damena-register-consent__text a:focus-visible {
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
 }
 
 .damena-register-form-wrap .damena-register-field-error {
@@ -506,12 +626,26 @@
 	.damena-register-form-wrap .damena-register-form__cta {
 		min-height: 48px;
 	}
+
+	.damena-register-form-wrap .damena-register-pw-toggle {
+		width: 48px;
+		height: 48px;
+		min-width: 48px;
+	}
+
+	.damena-register-form-wrap .damena-register-consent__control {
+		min-width: 48px;
+		min-height: 48px;
+		margin: -14px -18px -14px 0;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.damena-register-form-wrap .elementor-field-group .elementor-field,
 	.damena-register-form-wrap .elementor-button,
 	.damena-register-form-wrap .damena-register-pw-toggle,
+	.damena-register-form-wrap .damena-register-consent__input,
+	.damena-register-form-wrap .damena-register-consent__input::before,
 	.damena-register-form-wrap .damena-register-form__cta {
 		transition: none;
 	}

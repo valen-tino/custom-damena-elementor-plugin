@@ -5,16 +5,15 @@
 	var msgs = cfg.messages || {};
 
 	var EYE_OPEN_SVG =
-		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-		'<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>' +
+		'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+		'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>' +
 		'<circle cx="12" cy="12" r="3"/>' +
 		'</svg>';
 
 	var EYE_CLOSED_SVG =
-		'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-		'<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94"/>' +
-		'<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a21.85 21.85 0 0 1-2.16 3.19"/>' +
-		'<path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>' +
+		'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+		'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>' +
+		'<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>' +
 		'<line x1="1" y1="1" x2="23" y2="23"/>' +
 		'</svg>';
 
@@ -256,19 +255,57 @@
 		});
 	}
 
-	function init() {
-		var safeRedirect = getQueryRedirectTo();
-		propagateRedirectToRegisterLinks(safeRedirect);
-
-		var forms = document.querySelectorAll('form.elementor-login, form[action*="wp-login.php"]');
-		forms.forEach(function (form) {
-			enhanceLoginForm(form, safeRedirect);
+	function installRemainingPasswordToggles(root) {
+		var scope = root && root.querySelectorAll ? root : document;
+		var inputs = scope.querySelectorAll('input[type="password"]');
+		inputs.forEach(function (input) {
+			if (
+				input.dataset.damenaPwToggle === '1' ||
+				input.closest('.damena-register-form, .damena-account, .damena-login-pw-wrap, #wpadminbar')
+			) {
+				return;
+			}
+			installPasswordToggle(input);
 		});
 	}
 
+	function init(root) {
+		if (document.body && document.body.classList.contains('elementor-editor-active')) {
+			return;
+		}
+		var safeRedirect = getQueryRedirectTo();
+		if (cfg.isLoginPage) {
+			propagateRedirectToRegisterLinks(safeRedirect);
+		}
+
+		var scope = root && root.querySelectorAll ? root : document;
+		var forms = scope.querySelectorAll('form.elementor-login, form[action*="wp-login.php"]');
+		forms.forEach(function (form) {
+			enhanceLoginForm(form, safeRedirect);
+		});
+		installRemainingPasswordToggles(scope);
+	}
+
 	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', init);
+		document.addEventListener('DOMContentLoaded', function () {
+			init(document);
+		});
 	} else {
-		init();
+		init(document);
+	}
+
+	if (window.jQuery) {
+		window.jQuery(document).on('elementor/popup/show', function (_event, _id, instance) {
+			var popupRoot = instance && instance.$element && instance.$element[0] ? instance.$element[0] : document;
+			init(popupRoot);
+		});
+		window.jQuery(window).on('elementor/frontend/init', function () {
+			if (window.elementorFrontend && window.elementorFrontend.hooks) {
+				window.elementorFrontend.hooks.addAction('frontend/element_ready/login.default', function ($scope) {
+					var target = $scope && $scope[0] ? $scope[0] : document;
+					init(target);
+				});
+			}
+		});
 	}
 })();
