@@ -103,6 +103,8 @@ class Damena_Register_Form extends Widget_Base {
 		$this->register_style_fields_controls();
 		$this->register_style_consent_controls();
 		$this->register_style_button_controls();
+		$this->register_style_secondary_button_controls();
+		$this->register_style_tertiary_button_controls();
 		$this->register_style_messages_controls();
 		$this->register_style_logged_in_controls();
 	}
@@ -358,6 +360,101 @@ class Damena_Register_Form extends Widget_Base {
 				],
 				'prefix_class' => 'elementor%s-button-align-',
 				'default'      => 'stretch',
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_heading',
+			[
+				'label'     => esc_html__( 'Secondary Button (Log in)', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'show_secondary_button',
+			[
+				'label'       => esc_html__( 'Show "Log in instead" Button', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SWITCHER,
+				'default'     => 'yes',
+				'label_on'    => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+				'label_off'   => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Automatically hidden whenever the visitor is already logged in.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_text',
+			[
+				'label'     => esc_html__( 'Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'dynamic'   => [ 'active' => true ],
+				'default'   => esc_html__( 'Log in instead', 'custom-damena-elementor-plugin' ),
+				'condition' => [
+					'show_secondary_button' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_url',
+			[
+				'label'       => esc_html__( 'Link URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [ 'url' => '/login/' ],
+				'placeholder' => '/login/',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'show_secondary_button' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_heading',
+			[
+				'label'     => esc_html__( 'Tertiary Button (Catalogue)', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'show_tertiary_button',
+			[
+				'label'     => esc_html__( 'Show "Back to the catalogue" Button', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SWITCHER,
+				'default'   => 'yes',
+				'label_on'  => esc_html__( 'Show', 'custom-damena-elementor-plugin' ),
+				'label_off' => esc_html__( 'Hide', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_text',
+			[
+				'label'     => esc_html__( 'Text', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'dynamic'   => [ 'active' => true ],
+				'default'   => esc_html__( 'Back to the catalogue', 'custom-damena-elementor-plugin' ),
+				'condition' => [
+					'show_tertiary_button' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_url',
+			[
+				'label'       => esc_html__( 'Link URL', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'default'     => [ 'url' => '/products/' ],
+				'placeholder' => '/products/',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'show_tertiary_button' => 'yes',
+				],
 			]
 		);
 
@@ -1450,8 +1547,28 @@ class Damena_Register_Form extends Widget_Base {
 		$this->start_controls_section(
 			'section_button_style',
 			[
-				'label' => esc_html__( 'Button', 'custom-damena-elementor-plugin' ),
+				'label' => esc_html__( 'Primary Button', 'custom-damena-elementor-plugin' ),
 				'tab'   => Controls_Manager::TAB_STYLE,
+			]
+		);
+
+		$this->add_responsive_control(
+			'actions_gap',
+			[
+				'label'      => esc_html__( 'Action Buttons Gap', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'unit' => 'px',
+					'size' => 12,
+				],
+				'range'      => [
+					'px' => [ 'min' => 8, 'max' => 40 ],
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .elementor-field-type-submit'       => 'row-gap: {{SIZE}}{{UNIT}};',
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-actions' => 'gap: {{SIZE}}{{UNIT}};',
+				],
 			]
 		);
 
@@ -1615,6 +1732,357 @@ class Damena_Register_Form extends Widget_Base {
 				],
 				'selectors'  => [
 					'{{WRAPPER}} .damena-register-form .elementor-button' => 'transition-duration: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Secondary Button ("Log in instead").
+	 */
+	private function register_style_secondary_button_controls() {
+		$this->start_controls_section(
+			'section_secondary_button_style',
+			[
+				'label'     => esc_html__( 'Secondary Button', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_secondary_button' => 'yes',
+				],
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_secondary_button_style' );
+
+		$this->start_controls_tab(
+			'tab_secondary_button_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'secondary_button_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary',
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_background_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#8C826E',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'secondary_button_border_width',
+			[
+				'label'      => esc_html__( 'Border Width', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '1',
+					'right'    => '1',
+					'bottom'   => '1',
+					'left'     => '1',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'border-style: solid; border-width: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'secondary_button_text_padding',
+			[
+				'label'      => esc_html__( 'Text Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '12',
+					'right'    => '24',
+					'bottom'   => '12',
+					'left'     => '24',
+					'unit'     => 'px',
+					'isLinked' => false,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_secondary_button_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_hover_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary:hover, {{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_hover_background_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#EFE7D6',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary:hover, {{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary:focus-visible' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_hover_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#8C826E',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary:hover, {{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary:focus-visible' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'secondary_button_hover_transition_duration',
+			[
+				'label'      => esc_html__( 'Transition Duration', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::SLIDER,
+				'size_units' => [ 's', 'ms' ],
+				'default'    => [
+					'unit' => 'ms',
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--secondary' => 'transition-duration: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Style: Tertiary Button ("Back to the catalogue").
+	 */
+	private function register_style_tertiary_button_controls() {
+		$this->start_controls_section(
+			'section_tertiary_button_style',
+			[
+				'label'     => esc_html__( 'Tertiary Button', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'show_tertiary_button' => 'yes',
+				],
+			]
+		);
+
+		$this->start_controls_tabs( 'tabs_tertiary_button_style' );
+
+		$this->start_controls_tab(
+			'tab_tertiary_button_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'tertiary_button_typography',
+				'selector' => '{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary',
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_decoration',
+			[
+				'label'     => esc_html__( 'Text Decoration', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => 'underline',
+				'options'   => [
+					'underline' => esc_html__( 'Underline', 'custom-damena-elementor-plugin' ),
+					'none'      => esc_html__( 'None', 'custom-damena-elementor-plugin' ),
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary' => 'text-decoration: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'tertiary_button_text_padding',
+			[
+				'label'      => esc_html__( 'Text Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem' ],
+				'default'    => [
+					'top'      => '10',
+					'right'    => '16',
+					'bottom'   => '10',
+					'left'     => '16',
+					'unit'     => 'px',
+					'isLinked' => false,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'tab_tertiary_button_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_hover_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary:hover, {{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_hover_background_color',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary:hover, {{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary:focus-visible' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'tertiary_button_hover_decoration',
+			[
+				'label'     => esc_html__( 'Text Decoration', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::SELECT,
+				'default'   => 'underline',
+				'options'   => [
+					'underline' => esc_html__( 'Underline', 'custom-damena-elementor-plugin' ),
+					'none'      => esc_html__( 'None', 'custom-damena-elementor-plugin' ),
+				],
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary:hover, {{WRAPPER}} .damena-register-form .damena-register-form__alt-btn--tertiary:focus-visible' => 'text-decoration: {{VALUE}};',
 				],
 			]
 		);
@@ -1977,6 +2445,15 @@ class Damena_Register_Form extends Widget_Base {
 		$terms_link      = $this->resolve_link_control( $settings['terms_url'] ?? [ 'url' => '/terms-and-conditions/', 'is_external' => true ], '/terms-and-conditions/' );
 		$privacy_link    = $this->resolve_link_control( $settings['privacy_url'] ?? [ 'url' => '/privacy-policy/', 'is_external' => true ], '/privacy-policy/' );
 
+		$is_logged_in_live  = ! $is_editor && is_user_logged_in();
+		$show_secondary_btn = ( 'yes' === ( $settings['show_secondary_button'] ?? 'yes' ) ) && ! $is_logged_in_live;
+		$secondary_btn_text = ! empty( $settings['secondary_button_text'] ) ? (string) $settings['secondary_button_text'] : __( 'Log in instead', 'custom-damena-elementor-plugin' );
+		$secondary_btn_link = $this->resolve_link_control( $settings['secondary_button_url'] ?? [ 'url' => '/login/' ], '/login/' );
+
+		$show_tertiary_btn = 'yes' === ( $settings['show_tertiary_button'] ?? 'yes' );
+		$tertiary_btn_text = ! empty( $settings['tertiary_button_text'] ) ? (string) $settings['tertiary_button_text'] : __( 'Back to the catalogue', 'custom-damena-elementor-plugin' );
+		$tertiary_btn_link = $this->resolve_link_control( $settings['tertiary_button_url'] ?? [ 'url' => '/products/' ], '/products/' );
+
 		$this->add_render_attribute(
 			'form',
 			[
@@ -2004,6 +2481,16 @@ class Damena_Register_Form extends Widget_Base {
 				$redirect_to = \Damena_Elementor_Widgets\Accounts\Damena_Buyer_Accounts::sanitize_safe_frontend_redirect(
 					sanitize_text_field( wp_unslash( $_GET['redirect_to'] ) )
 				);
+			}
+		}
+
+		if ( '' !== $redirect_to && $show_secondary_btn && '' !== $secondary_btn_link['url'] ) {
+			$site_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+			$link_host = strtolower( (string) wp_parse_url( $secondary_btn_link['url'], PHP_URL_HOST ) );
+			$link_path = (string) wp_parse_url( $secondary_btn_link['url'], PHP_URL_PATH );
+			$link_qry  = (string) wp_parse_url( $secondary_btn_link['url'], PHP_URL_QUERY );
+			if ( ( '' === $link_host || $link_host === $site_host ) && false !== strpos( $link_path, '/login' ) && false === strpos( $link_qry, 'redirect_to=' ) ) {
+				$secondary_btn_link['url'] = add_query_arg( 'redirect_to', $redirect_to, $secondary_btn_link['url'] );
 			}
 		}
 		?>
@@ -2137,6 +2624,27 @@ class Damena_Register_Form extends Widget_Base {
 						<button <?php $this->print_render_attribute_string( 'button' ); ?>>
 							<span class="elementor-button-text"><?php echo esc_html( $button_text ); ?></span>
 						</button>
+						<?php if ( $show_secondary_btn || $show_tertiary_btn ) : ?>
+							<div class="damena-register-form__alt-actions">
+								<?php if ( $show_secondary_btn ) : ?>
+									<a
+										class="damena-register-form__alt-btn damena-register-form__alt-btn--secondary"
+										data-damena-reg-login-btn="1"
+										href="<?php echo esc_url( $secondary_btn_link['url'] ); ?>"<?php echo $secondary_btn_link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>
+									>
+										<?php echo esc_html( $secondary_btn_text ); ?>
+									</a>
+								<?php endif; ?>
+								<?php if ( $show_tertiary_btn ) : ?>
+									<a
+										class="damena-register-form__alt-btn damena-register-form__alt-btn--tertiary"
+										href="<?php echo esc_url( $tertiary_btn_link['url'] ); ?>"<?php echo $tertiary_btn_link['target'] ? ' target="_blank" rel="noopener"' : ''; ?>
+									>
+										<?php echo esc_html( $tertiary_btn_text ); ?>
+									</a>
+								<?php endif; ?>
+							</div>
+						<?php endif; ?>
 					</div>
 
 					<?php if ( 'yes' === ( $settings['show_helper_note'] ?? 'yes' ) && ! empty( $settings['helper_note_text'] ) ) : ?>
@@ -2200,17 +2708,25 @@ class Damena_Register_Form extends Widget_Base {
 		var termsSuffix = settings.terms_suffix_text || '';
 		var termsUrl = ( settings.terms_url && settings.terms_url.url ) ? settings.terms_url.url : '/terms-and-conditions/';
 		var privacyUrl = ( settings.privacy_url && settings.privacy_url.url ) ? settings.privacy_url.url : '/privacy-policy/';
+		var showSecondaryBtn = 'yes' === settings.show_secondary_button;
+		var secondaryBtnText = settings.secondary_button_text || '<?php echo esc_js( __( 'Log in instead', 'custom-damena-elementor-plugin' ) ); ?>';
+		var secondaryBtnUrl = ( settings.secondary_button_url && settings.secondary_button_url.url ) ? settings.secondary_button_url.url : '/login/';
+		var showTertiaryBtn = 'yes' === settings.show_tertiary_button;
+		var tertiaryBtnText = settings.tertiary_button_text || '<?php echo esc_js( __( 'Back to the catalogue', 'custom-damena-elementor-plugin' ) ); ?>';
+		var tertiaryBtnUrl = ( settings.tertiary_button_url && settings.tertiary_button_url.url ) ? settings.tertiary_button_url.url : '/products/';
 		#>
 		<div class="damena-register-form-wrap">
-			<# if ( 'logged_in' === preview && 'yes' === settings.show_logged_in_message ) { #>
-				<div class="damena-register-form__logged-in">
-					<h2 class="damena-register-form__logged-in-title">{{ settings.logged_in_heading }}</h2>
-					<p class="damena-register-form__logged-in-desc">{{ settings.logged_in_message }}</p>
-					<div class="damena-register-form__logged-in-actions">
-						<a class="damena-register-form__cta damena-register-form__cta--primary" href="{{ primaryUrl }}">{{ settings.logged_in_primary_text }}</a>
-						<a class="damena-register-form__cta damena-register-form__cta--secondary" href="{{ secondaryUrl }}">{{ settings.logged_in_secondary_text }}</a>
+			<# if ( 'logged_in' === preview ) { #>
+				<# if ( 'yes' === settings.show_logged_in_message ) { #>
+					<div class="damena-register-form__logged-in">
+						<h2 class="damena-register-form__logged-in-title">{{ settings.logged_in_heading }}</h2>
+						<p class="damena-register-form__logged-in-desc">{{ settings.logged_in_message }}</p>
+						<div class="damena-register-form__logged-in-actions">
+							<a class="damena-register-form__cta damena-register-form__cta--primary" href="{{ primaryUrl }}">{{ settings.logged_in_primary_text }}</a>
+							<a class="damena-register-form__cta damena-register-form__cta--secondary" href="{{ secondaryUrl }}">{{ settings.logged_in_secondary_text }}</a>
+						</div>
 					</div>
-				</div>
+				<# } #>
 			<# } else { #>
 				<div class="damena-register-form elementor-form" aria-label="<?php echo esc_attr__( 'Registration form', 'custom-damena-elementor-plugin' ); ?>">
 					<# if ( 'success' === preview ) { #>
@@ -2275,6 +2791,16 @@ class Damena_Register_Form extends Widget_Base {
 							<button type="button" class="{{ buttonClass }}">
 								<span class="elementor-button-text">{{ buttonText }}</span>
 							</button>
+							<# if ( showSecondaryBtn || showTertiaryBtn ) { #>
+								<div class="damena-register-form__alt-actions">
+									<# if ( showSecondaryBtn ) { #>
+										<a class="damena-register-form__alt-btn damena-register-form__alt-btn--secondary" data-damena-reg-login-btn="1" href="{{ secondaryBtnUrl }}">{{ secondaryBtnText }}</a>
+									<# } #>
+									<# if ( showTertiaryBtn ) { #>
+										<a class="damena-register-form__alt-btn damena-register-form__alt-btn--tertiary" href="{{ tertiaryBtnUrl }}">{{ tertiaryBtnText }}</a>
+									<# } #>
+								</div>
+							<# } #>
 						</div>
 
 						<# if ( 'yes' === settings.show_helper_note && settings.helper_note_text ) { #>

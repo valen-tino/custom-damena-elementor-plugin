@@ -177,6 +177,24 @@
 		return true;
 	}
 
+	function hideLoginAction( form ) {
+		var loginBtn = form.querySelector( '[data-damena-reg-login-btn="1"]' );
+		if ( loginBtn ) {
+			loginBtn.hidden = true;
+		}
+		var linksNote = form.querySelector( '.damena-register-form__links' );
+		if ( linksNote ) {
+			linksNote.hidden = true;
+		}
+		var altActions = form.querySelector( '.damena-register-form__alt-actions' );
+		if ( altActions ) {
+			var visibleChild = altActions.querySelector( '.damena-register-form__alt-btn:not([hidden])' );
+			if ( ! visibleChild ) {
+				altActions.hidden = true;
+			}
+		}
+	}
+
 	function bindForm( form ) {
 		if ( ! form || form.dataset.damenaRegBound === '1' ) {
 			return;
@@ -184,6 +202,7 @@
 		form.dataset.damenaRegBound = '1';
 
 		var isEditor = form.getAttribute( 'data-editor-mode' ) === '1';
+		var isEditorActive = isEditor || ( document.body && document.body.classList.contains( 'elementor-editor-active' ) );
 		var messages = parseMessages( form );
 		var emailInput = form.querySelector( 'input[name="reg_email"]' );
 		var passInput = form.querySelector( 'input[name="reg_password"]' );
@@ -195,6 +214,10 @@
 
 		if ( ! isEditor ) {
 			form.setAttribute( 'novalidate', 'novalidate' );
+		}
+
+		if ( ! isEditorActive && document.body && document.body.classList.contains( 'logged-in' ) ) {
+			hideLoginAction( form );
 		}
 
 		if ( pwToggle && passInput ) {
@@ -311,6 +334,9 @@
 							return;
 						}
 						setBanner( form, 'success', data.message || '' );
+						if ( data.logged_in ) {
+							hideLoginAction( form );
+						}
 						if ( emailInput ) {
 							setFieldError( emailInput, '', false );
 						}
@@ -324,9 +350,12 @@
 						return;
 					}
 
-					if ( data.code === 'already_logged_in' && data.redirect_url ) {
-						window.location.assign( data.redirect_url );
-						return;
+					if ( data.code === 'already_logged_in' ) {
+						if ( data.redirect_url ) {
+							window.location.assign( data.redirect_url );
+							return;
+						}
+						hideLoginAction( form );
 					}
 
 					var fieldErrors = data.field_errors || {};

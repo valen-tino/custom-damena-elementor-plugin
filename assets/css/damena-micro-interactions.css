@@ -27,6 +27,7 @@
 .damena-hero-section-wrapper .damena-hero-btn,
 .damena-hero-section-wrapper .damena-hero-nav-btn,
 .damena-register-form-wrap .damena-register-form__cta,
+.damena-register-form-wrap .damena-register-form__alt-btn--secondary,
 .damena-auth-bar .damena-auth-bar__btn,
 .damena-account .da-btn {
   transition: transform .2s ease-in, box-shadow .2s ease-in, background-color .2s ease-in, color .2s ease-in, border-color .2s ease-in;
@@ -38,6 +39,7 @@
 .damena-hero-section-wrapper .damena-hero-btn:hover,
 .damena-hero-section-wrapper .damena-hero-nav-btn:hover,
 .damena-register-form-wrap .damena-register-form__cta:hover,
+.damena-register-form-wrap .damena-register-form__alt-btn--secondary:hover,
 .damena-auth-bar .damena-auth-bar__btn:hover,
 .damena-account .da-btn:hover {
   transform: translateY(-2px);
@@ -48,6 +50,7 @@
 .damena-hero-section-wrapper .damena-hero-btn:active,
 .damena-hero-section-wrapper .damena-hero-nav-btn:active,
 .damena-register-form-wrap .damena-register-form__cta:active,
+.damena-register-form-wrap .damena-register-form__alt-btn--secondary:active,
 .damena-auth-bar .damena-auth-bar__btn:active,
 .damena-account .da-btn:active {
   transform: translateY(0) scale(.97);
@@ -73,6 +76,7 @@
   .damena-hero-section-wrapper .damena-hero-btn,
   .damena-hero-section-wrapper .damena-hero-nav-btn,
   .damena-register-form-wrap .damena-register-form__cta,
+  .damena-register-form-wrap .damena-register-form__alt-btn--secondary,
   .damena-auth-bar .damena-auth-bar__btn,
   .damena-account .da-btn,
   .elementor-widget-image img,
@@ -90,6 +94,8 @@
   .damena-hero-section-wrapper .damena-hero-nav-btn:active,
   .damena-register-form-wrap .damena-register-form__cta:hover,
   .damena-register-form-wrap .damena-register-form__cta:active,
+  .damena-register-form-wrap .damena-register-form__alt-btn--secondary:hover,
+  .damena-register-form-wrap .damena-register-form__alt-btn--secondary:active,
   .damena-auth-bar .damena-auth-bar__btn:hover,
   .damena-auth-bar .damena-auth-bar__btn:active,
   .damena-account .da-btn:hover,

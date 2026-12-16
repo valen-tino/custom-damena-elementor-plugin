@@ -384,6 +384,7 @@ HTML;
 				'message'      => $result['message'],
 				'email_sent'   => $result['email_sent'],
 				'redirect_url' => $result['redirect_url'],
+				'logged_in'    => is_user_logged_in(),
 			]
 		);
 	}
