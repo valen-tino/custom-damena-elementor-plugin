@@ -14,7 +14,7 @@
 	 * @param {string} selector Comma-separated sticky header selector.
 	 * @return {number} Bottom Y position in viewport pixels.
 	 */
-	function getStickyHeaderBottom(wrapperEl, selector) {
+	function getStickyHeaderBottom(wrapperEl, selector, viewportHeight) {
 		let maxBottom = 0;
 		const maxHeaderRatio = 0.45;
 		const adminBar = document.getElementById('wpadminbar');
@@ -59,7 +59,7 @@
 			if (
 				rect.height > 0 &&
 				rect.bottom > 0 &&
-				rect.top < window.innerHeight * maxHeaderRatio
+				rect.top < viewportHeight * maxHeaderRatio
 			) {
 				maxBottom = Math.max(maxBottom, rect.bottom);
 			}
@@ -69,15 +69,15 @@
 	}
 
 	/**
-	 * Read numeric CSS custom property value from an element.
+	 * Parse numeric CSS custom property value from a computed style object.
 	 *
-	 * @param {HTMLElement} el Element to inspect.
+	 * @param {CSSStyleDeclaration} computedStyle Cached computed style for wrapper element.
 	 * @param {string} prop CSS custom property name.
 	 * @param {number} fallback Fallback numeric value.
 	 * @return {number}
 	 */
-	function readNumericCssVar(el, prop, fallback) {
-		const raw = window.getComputedStyle(el).getPropertyValue(prop).trim();
+	function parseNumericCssVar(computedStyle, prop, fallback) {
+		const raw = computedStyle.getPropertyValue(prop).trim();
 		const parsed = parseFloat(raw);
 		return Number.isFinite(parsed) ? parsed : fallback;
 	}
@@ -187,6 +187,42 @@
 		let resizeObserver = null;
 		let currentState = 'inline';
 		let currentMode = 'top';
+		let metricsDirty = true;
+		let cachedMode = 'top';
+		let cachedTopGap = 48;
+		let cachedBottomOffset = 40;
+		let cachedBorderBottom = 0;
+		const lastCssVars = Object.create(null);
+
+		function setCssVarIfChanged(el, prop, val) {
+			if (lastCssVars[prop] === val) {
+				return;
+			}
+			lastCssVars[prop] = val;
+			el.style.setProperty(prop, val);
+		}
+
+		function readWrapperMetricsIfNeeded(viewportWidth) {
+			if (!metricsDirty) {
+				return;
+			}
+			metricsDirty = false;
+			const cs = window.getComputedStyle(wrapperEl);
+			const modeRaw = cs.getPropertyValue('--damena-pt-sticky-mode').replace(/['"]/g, '').trim();
+			cachedMode =
+				modeRaw === 'top' || modeRaw === 'bottom'
+					? modeRaw
+					: viewportWidth <= 1024
+						? 'bottom'
+						: 'top';
+			cachedTopGap = parseNumericCssVar(cs, '--damena-pt-sticky-top-gap', 48);
+			cachedBottomOffset = parseNumericCssVar(
+				cs,
+				'--damena-pt-sticky-bottom',
+				cachedMode === 'top' ? 40 : 24
+			);
+			cachedBorderBottom = parseFloat(cs.borderBottomWidth) || 0;
+		}
 
 		function applyStickyClasses(nextState, nextMode) {
 			if (currentState === nextState && currentMode === nextMode) {
@@ -223,71 +259,68 @@
 				return;
 			}
 
+			// Phase 1: Batch all DOM and style reads before any writes to avoid forced reflows.
+			const viewportWidth = window.innerWidth;
+			const viewportHeight = window.innerHeight;
+			readWrapperMetricsIfNeeded(viewportWidth);
+
 			const tabsHeight = tabsContainerEl.offsetHeight;
 			const tabsWidth = tabsContainerEl.offsetWidth;
+			const minFloatSpan = slotEl.offsetTop + slotEl.offsetHeight + tabsHeight + 48;
+			const wrapperHeight = wrapperEl.offsetHeight;
+
+			let nextState = 'inline';
+			let nextDockX = null;
+			let nextFloatingTop = null;
+
+			if (wrapperHeight > minFloatSpan) {
+				const slotRect = slotEl.getBoundingClientRect();
+				const wrapperRect = wrapperEl.getBoundingClientRect();
+				const headerBottom = getStickyHeaderBottom(wrapperEl, headerSelector, viewportHeight);
+
+				if (cachedMode === 'top') {
+					const floatingTop = Math.round(headerBottom + cachedTopGap);
+					const dockTopViewport =
+						wrapperRect.bottom - cachedBorderBottom - cachedBottomOffset - tabsHeight;
+
+					if (slotRect.top >= floatingTop) {
+						nextState = 'inline';
+					} else if (dockTopViewport > floatingTop) {
+						nextState = 'floating';
+						nextDockX = Math.round(wrapperRect.left + wrapperRect.width / 2) + 'px';
+						nextFloatingTop = floatingTop + 'px';
+					} else {
+						nextState = 'docked';
+					}
+				} else {
+					const topTrigger = Math.round(headerBottom);
+
+					if (slotRect.top >= topTrigger) {
+						nextState = 'inline';
+					} else if (wrapperRect.bottom > viewportHeight) {
+						nextState = 'floating';
+						nextDockX = Math.round(wrapperRect.left + wrapperRect.width / 2) + 'px';
+					} else {
+						nextState = 'docked';
+					}
+				}
+			}
+
+			// Phase 2: Commit only changed style variables and classes together.
 			if (tabsHeight > 0) {
-				slotEl.style.setProperty('--damena-pt-tabs-slot-h', tabsHeight + 'px');
+				setCssVarIfChanged(slotEl, '--damena-pt-tabs-slot-h', tabsHeight + 'px');
 			}
 			if (tabsWidth > 0 && currentState === 'inline') {
-				slotEl.style.setProperty('--damena-pt-tabs-slot-w', tabsWidth + 'px');
+				setCssVarIfChanged(slotEl, '--damena-pt-tabs-slot-w', tabsWidth + 'px');
+			}
+			if (nextDockX !== null) {
+				setCssVarIfChanged(tabsContainerEl, '--damena-pt-dock-x', nextDockX);
+			}
+			if (nextFloatingTop !== null) {
+				setCssVarIfChanged(tabsContainerEl, '--damena-pt-floating-top', nextFloatingTop);
 			}
 
-			const minFloatSpan = slotEl.offsetTop + slotEl.offsetHeight + tabsHeight + 48;
-			if (wrapperEl.offsetHeight <= minFloatSpan) {
-				applyStickyClasses('inline', currentMode);
-				return;
-			}
-
-			const modeRaw = window
-				.getComputedStyle(wrapperEl)
-				.getPropertyValue('--damena-pt-sticky-mode')
-				.replace(/['"]/g, '')
-				.trim();
-			const mode =
-				modeRaw === 'top' || modeRaw === 'bottom'
-					? modeRaw
-					: window.innerWidth <= 1024
-						? 'bottom'
-						: 'top';
-
-			const slotRect = slotEl.getBoundingClientRect();
-			const wrapperRect = wrapperEl.getBoundingClientRect();
-			const headerBottom = getStickyHeaderBottom(wrapperEl, headerSelector);
-			const topGap = readNumericCssVar(wrapperEl, '--damena-pt-sticky-top-gap', 48);
-			const bottomOffset = readNumericCssVar(
-				wrapperEl,
-				'--damena-pt-sticky-bottom',
-				mode === 'top' ? 40 : 24
-			);
-
-			const centerX = wrapperRect.left + wrapperRect.width / 2;
-			tabsContainerEl.style.setProperty('--damena-pt-dock-x', Math.round(centerX) + 'px');
-
-			if (mode === 'top') {
-				const floatingTop = Math.round(headerBottom + topGap);
-				const borderBottom = parseFloat(window.getComputedStyle(wrapperEl).borderBottomWidth) || 0;
-				const dockTopViewport = wrapperRect.bottom - borderBottom - bottomOffset - tabsHeight;
-
-				tabsContainerEl.style.setProperty('--damena-pt-floating-top', floatingTop + 'px');
-
-				if (slotRect.top >= floatingTop) {
-					applyStickyClasses('inline', mode);
-				} else if (dockTopViewport > floatingTop) {
-					applyStickyClasses('floating', mode);
-				} else {
-					applyStickyClasses('docked', mode);
-				}
-			} else {
-				const topTrigger = Math.round(headerBottom);
-
-				if (slotRect.top >= topTrigger) {
-					applyStickyClasses('inline', mode);
-				} else if (wrapperRect.bottom > window.innerHeight) {
-					applyStickyClasses('floating', mode);
-				} else {
-					applyStickyClasses('docked', mode);
-				}
-			}
+			applyStickyClasses(nextState, cachedMode);
 		}
 
 		function scheduleStickyUpdate() {
@@ -297,13 +330,18 @@
 			rafId = window.requestAnimationFrame(updateStickyState);
 		}
 
+		function handleMetricsInvalidate() {
+			metricsDirty = true;
+			scheduleStickyUpdate();
+		}
+
 		if (slotEl && tabsContainerEl && stickyEnabled && !isEditMode) {
 			window.addEventListener('scroll', scheduleStickyUpdate, { passive: true });
-			window.addEventListener('resize', scheduleStickyUpdate, { passive: true });
-			$wrapper.on('damena:process_tab_change.damenaPtSticky', scheduleStickyUpdate);
+			window.addEventListener('resize', handleMetricsInvalidate, { passive: true });
+			$wrapper.on('damena:process_tab_change.damenaPtSticky', handleMetricsInvalidate);
 
 			if ('ResizeObserver' in window) {
-				resizeObserver = new ResizeObserver(scheduleStickyUpdate);
+				resizeObserver = new ResizeObserver(handleMetricsInvalidate);
 				resizeObserver.observe(wrapperEl);
 				try {
 					document.querySelectorAll(headerSelector).forEach(function (headerEl) {
@@ -331,7 +369,7 @@
 				rafId = null;
 			}
 			window.removeEventListener('scroll', scheduleStickyUpdate);
-			window.removeEventListener('resize', scheduleStickyUpdate);
+			window.removeEventListener('resize', handleMetricsInvalidate);
 			$wrapper.off('damena:process_tab_change.damenaPtSticky');
 			$tabs.off('click.damenaPt keydown.damenaPt');
 		};

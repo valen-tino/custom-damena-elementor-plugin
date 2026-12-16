@@ -38,7 +38,8 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - **Shared & Fallback Text Semantics**: Trims secondary step titles and descriptions before falling back to primary content (preventing whitespace-only blanks), omits empty heading tags, and renders a single `.damena-pt-variant-shared` block when `has_secondary !== 'yes'` so unchanged steps avoid hidden duplicate `<h3>` headings.
   - **Per-Variant Step Text Spacing**: Independent responsive gap controls for step number spacing and per-variant title-to-description text content containers (`Skin-On` / `Skin-Off`).
   - **Alternating Stepped Layout**: Zig-zag 3-column alternating grid on desktop (>1024px) that reflows into a mobile-first 2-column layout (spine on the left, media cards stacked on the right).
-  - **Dual-Image Media Grid**: Two photography cards per step with subtle hover zoom effect, customizable focal positioning (`object-position`), and optional per-step secondary tab image overrides (`Skin-Off`).
+  - **Dual-Image Media Grid**: Two photography cards per step with locked responsive card geometry (`374px` desktop height, `334px` tablet height, `aspect-ratio` on mobile) to prevent layout shifts, subtle hover zoom effect, customizable focal positioning (`object-position`), and optional per-step secondary tab image overrides (`Skin-Off`).
+  - **Responsive Images & Deferred Loading**: Includes `Step Image Resolution` (defaulting to `medium_large` `768px`, plus `large` and `full`) backed by `wp_get_attachment_image_src()`, `wp_get_attachment_image_srcset()`, card-matched `sizes`, explicit `width`/`height`, and `decoding="async"`. Defaults all steps to `loading="lazy"` (with an optional `Eager Load Step 01 Images` toggle and `fetchpriority="low"` on hidden secondary image pairs) so off-screen photos do not delay `window.load` or the preloader, while batched read/write sticky calculations in `assets/js/damena-process-timeline.js` avoid scroll-time forced reflows.
   - **Live Editor Preview (`content_template`)**: Underscore.js template in the Elementor editor gives instant visual feedback as controls and repeater items are changed without refreshing the page.
   - **Accessibility**: ARIA tab roles (`role="tab"`, `aria-selected`), arrow-key tab switching, and complete `prefers-reduced-motion` compliance.
 - **Damena Mobile Menu & Close Widgets** (`includes/widgets/class-damena-mobile-menu.php`, `includes/widgets/class-damena-mobile-menu-close.php`):
@@ -143,7 +144,7 @@ custom-damena-elementor-plugin/
     │   ├── damena-login-enhance.js       # /login/ validation, redirect_to tracker & universal password toggle
     │   ├── damena-mobile-menu.js         # Touch-safe Top-Layer <dialog> drawer controller
     │   ├── damena-preloader.js           # Preloader client controller, lifecycle & post-unlock hash scroll
-    │   ├── damena-process-timeline.js    # Frontend IntersectionObserver, Tabs & Sticky Handler
+    │   ├── damena-process-timeline.js    # Frontend IntersectionObserver, Tabs & batched Sticky Handler
     │   ├── damena-register-form.js       # Register Form validation, password toggle & AJAX controller
     │   └── vendor/
     │       └── lottie.min.js             # Self-hosted Lottie-Web runtime (v5.12.2)

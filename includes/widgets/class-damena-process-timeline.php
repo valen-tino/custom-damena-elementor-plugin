@@ -676,6 +676,35 @@ class Damena_Process_Timeline extends Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'image_size',
+			[
+				'label'       => esc_html__( 'Step Image Resolution', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'medium_large',
+				'separator'   => 'before',
+				'options'     => [
+					'medium_large' => esc_html__( 'Medium Large (768px - Recommended)', 'custom-damena-elementor-plugin' ),
+					'large'        => esc_html__( 'Large (1024px)', 'custom-damena-elementor-plugin' ),
+					'full'         => esc_html__( 'Full Resolution', 'custom-damena-elementor-plugin' ),
+				],
+				'description' => esc_html__( 'Uses WordPress responsive sizes and srcset matched to the 2-column step cards instead of downloading raw full-size uploads.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'eager_load_first_step',
+			[
+				'label'        => esc_html__( 'Eager Load Step 01 Images', 'custom-damena-elementor-plugin' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'label_on'     => esc_html__( 'Yes', 'custom-damena-elementor-plugin' ),
+				'label_off'    => esc_html__( 'No', 'custom-damena-elementor-plugin' ),
+				'return_value' => 'yes',
+				'default'      => '',
+				'description'  => esc_html__( 'Leave off (recommended) when this widget sits below the fold so Step 01 photos do not delay initial load or the page preloader.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -1720,34 +1749,92 @@ class Damena_Process_Timeline extends Widget_Base {
 	}
 
 	/**
+	 * Resolve responsive attributes (`src`, `srcset`, `sizes`, `width`, `height`) for a step image.
+	 *
+	 * Uses the attachment ID to request the configured WordPress derivative and srcset
+	 * while falling back cleanly to the raw control URL when an ID is unavailable.
+	 *
+	 * @param array  $media      Elementor media control value (`id`, `url`).
+	 * @param string $image_size Registered WordPress image size key.
+	 * @return array{url:string,srcset:string,sizes:string,width:int,height:int}
+	 */
+	protected function resolve_step_image_data( $media, $image_size ) {
+		$attach_id = ! empty( $media['id'] ) ? absint( $media['id'] ) : 0;
+		$raw_url   = ! empty( $media['url'] ) ? $media['url'] : '';
+		$data      = [
+			'url'    => $raw_url,
+			'srcset' => '',
+			'sizes'  => '',
+			'width'  => 0,
+			'height' => 0,
+		];
+
+		if ( $attach_id > 0 ) {
+			$src_info = wp_get_attachment_image_src( $attach_id, $image_size );
+			if ( ! empty( $src_info[0] ) ) {
+				$data['url']    = $src_info[0];
+				$data['width']  = ! empty( $src_info[1] ) ? absint( $src_info[1] ) : 0;
+				$data['height'] = ! empty( $src_info[2] ) ? absint( $src_info[2] ) : 0;
+			}
+
+			$srcset = wp_get_attachment_image_srcset( $attach_id, $image_size );
+			if ( ! empty( $srcset ) ) {
+				$data['srcset'] = $srcset;
+				// Card slots render inside a 2-column sub-grid (~266px desktop max, ~45vw mobile).
+				$data['sizes']  = '(max-width: 767px) 45vw, (max-width: 1024px) 22vw, 270px';
+			}
+		}
+
+		return $data;
+	}
+
+	/**
 	 * Render a two-photo media grid for a timeline step variant.
 	 *
-	 * @param string $img_1_url   First image URL.
-	 * @param string $img_1_pos   First image object-position CSS value.
-	 * @param string $img_2_url   Second image URL.
-	 * @param string $img_2_pos   Second image object-position CSS value.
-	 * @param string $aria_label  Accessible group label.
-	 * @param string $loading     Image loading attribute ('eager' or 'lazy').
-	 * @param string $extra_class Optional variant modifier class.
+	 * @param array  $img_1_media   First Elementor media array (`id`, `url`).
+	 * @param string $img_1_pos     First image object-position CSS value.
+	 * @param array  $img_2_media   Second Elementor media array (`id`, `url`).
+	 * @param string $img_2_pos     Second image object-position CSS value.
+	 * @param string $aria_label    Accessible group label.
+	 * @param string $loading       Image loading attribute ('eager' or 'lazy').
+	 * @param string $image_size    WordPress image size slug.
+	 * @param string $extra_class   Optional variant modifier class.
+	 * @param string $fetchpriority Optional fetchpriority attribute ('low', 'high', or '').
 	 */
-	protected function render_step_image_pair( $img_1_url, $img_1_pos, $img_2_url, $img_2_pos, $aria_label, $loading, $extra_class = '' ) {
+	protected function render_step_image_pair( $img_1_media, $img_1_pos, $img_2_media, $img_2_pos, $aria_label, $loading, $image_size = 'medium_large', $extra_class = '', $fetchpriority = '' ) {
 		$pair_classes = 'damena-pt-image-pair' . ( '' !== $extra_class ? ' ' . $extra_class : '' );
 		$slots        = [
 			[
-				'url' => $img_1_url,
-				'pos' => $img_1_pos,
+				'media' => is_array( $img_1_media ) ? $img_1_media : [ 'url' => (string) $img_1_media ],
+				'pos'   => $img_1_pos,
 			],
 			[
-				'url' => $img_2_url,
-				'pos' => $img_2_pos,
+				'media' => is_array( $img_2_media ) ? $img_2_media : [ 'url' => (string) $img_2_media ],
+				'pos'   => $img_2_pos,
 			],
 		];
 		?>
 		<div class="<?php echo esc_attr( $pair_classes ); ?>" aria-label="<?php echo esc_attr( $aria_label ); ?>">
 			<?php foreach ( $slots as $slot ) : ?>
+				<?php $img_data = $this->resolve_step_image_data( $slot['media'], $image_size ); ?>
 				<figure class="damena-pt-image-card">
-					<?php if ( ! empty( $slot['url'] ) ) : ?>
-						<img src="<?php echo esc_url( $slot['url'] ); ?>" alt="" loading="<?php echo esc_attr( $loading ); ?>" style="object-position: <?php echo esc_attr( $slot['pos'] ); ?>;">
+					<?php if ( ! empty( $img_data['url'] ) ) : ?>
+						<img src="<?php echo esc_url( $img_data['url'] ); ?>"
+						     <?php if ( ! empty( $img_data['srcset'] ) ) : ?>
+						     srcset="<?php echo esc_attr( $img_data['srcset'] ); ?>"
+						     sizes="<?php echo esc_attr( $img_data['sizes'] ); ?>"
+						     <?php endif; ?>
+						     <?php if ( $img_data['width'] > 0 && $img_data['height'] > 0 ) : ?>
+						     width="<?php echo esc_attr( $img_data['width'] ); ?>"
+						     height="<?php echo esc_attr( $img_data['height'] ); ?>"
+						     <?php endif; ?>
+						     alt=""
+						     loading="<?php echo esc_attr( $loading ); ?>"
+						     <?php if ( '' !== $fetchpriority ) : ?>
+						     fetchpriority="<?php echo esc_attr( $fetchpriority ); ?>"
+						     <?php endif; ?>
+						     decoding="async"
+						     style="object-position: <?php echo esc_attr( $slot['pos'] ); ?>;">
 					<?php else : ?>
 						<div class="damena-pt-image-placeholder" aria-hidden="true">
 							<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
@@ -1887,6 +1974,9 @@ class Damena_Process_Timeline extends Widget_Base {
 		$tab_prim    = ! empty( $settings['tab_primary_label'] ) ? $settings['tab_primary_label'] : esc_html__( 'Skin-On', 'custom-damena-elementor-plugin' );
 		$tab_sec     = ! empty( $settings['tab_secondary_label'] ) ? $settings['tab_secondary_label'] : esc_html__( 'Skin-Off', 'custom-damena-elementor-plugin' );
 		$badge_sep   = isset( $settings['secondary_badge_separator'] ) ? trim( (string) $settings['secondary_badge_separator'] ) : '';
+		$raw_size    = ! empty( $settings['image_size'] ) ? $settings['image_size'] : 'medium_large';
+		$image_size  = in_array( $raw_size, [ 'medium_large', 'large', 'full' ], true ) ? $raw_size : 'medium_large';
+		$eager_first = 'yes' === ( $settings['eager_load_first_step'] ?? '' );
 		$steps       = ! empty( $settings['steps'] ) ? $settings['steps'] : [];
 
 		if ( empty( $steps ) ) {
@@ -1940,20 +2030,20 @@ class Damena_Process_Timeline extends Widget_Base {
 					$sec_tit      = ( $has_sec && '' !== $raw_sec_tit ) ? $raw_sec_tit : $prim_tit;
 					$sec_desc     = ( $has_sec && '' !== $raw_sec_desc ) ? $raw_sec_desc : $prim_desc;
 
-					$img_1_url = ! empty( $step['image_1']['url'] ) ? $step['image_1']['url'] : '';
-					$img_1_pos = ! empty( $step['image_1_position'] ) ? $step['image_1_position'] : 'center center';
-					$img_2_url = ! empty( $step['image_2']['url'] ) ? $step['image_2']['url'] : '';
-					$img_2_pos = ! empty( $step['image_2_position'] ) ? $step['image_2_position'] : 'center center';
+					$img_1_media = ! empty( $step['image_1'] ) && is_array( $step['image_1'] ) ? $step['image_1'] : [];
+					$img_1_pos   = ! empty( $step['image_1_position'] ) ? $step['image_1_position'] : 'center center';
+					$img_2_media = ! empty( $step['image_2'] ) && is_array( $step['image_2'] ) ? $step['image_2'] : [];
+					$img_2_pos   = ! empty( $step['image_2_position'] ) ? $step['image_2_position'] : 'center center';
 
 					$has_sec_imgs  = 'yes' === ( $step['has_secondary_images'] ?? 'no' );
-					$sec_img_1_raw = ! empty( $step['secondary_image_1']['url'] ) ? $step['secondary_image_1']['url'] : '';
-					$sec_img_2_raw = ! empty( $step['secondary_image_2']['url'] ) ? $step['secondary_image_2']['url'] : '';
-					$uses_sec_imgs = $has_sec_imgs && ( '' !== $sec_img_1_raw || '' !== $sec_img_2_raw );
+					$sec_1_has     = ! empty( $step['secondary_image_1']['url'] ) || ! empty( $step['secondary_image_1']['id'] );
+					$sec_2_has     = ! empty( $step['secondary_image_2']['url'] ) || ! empty( $step['secondary_image_2']['id'] );
+					$uses_sec_imgs = $has_sec_imgs && ( $sec_1_has || $sec_2_has );
 
-					$sec_img_1_url = '' !== $sec_img_1_raw ? $sec_img_1_raw : $img_1_url;
-					$sec_img_1_pos = ! empty( $step['secondary_image_1_position'] ) ? $step['secondary_image_1_position'] : $img_1_pos;
-					$sec_img_2_url = '' !== $sec_img_2_raw ? $sec_img_2_raw : $img_2_url;
-					$sec_img_2_pos = ! empty( $step['secondary_image_2_position'] ) ? $step['secondary_image_2_position'] : $img_2_pos;
+					$sec_img_1_media = $sec_1_has ? $step['secondary_image_1'] : $img_1_media;
+					$sec_img_1_pos   = ! empty( $step['secondary_image_1_position'] ) ? $step['secondary_image_1_position'] : $img_1_pos;
+					$sec_img_2_media = $sec_2_has ? $step['secondary_image_2'] : $img_2_media;
+					$sec_img_2_pos   = ! empty( $step['secondary_image_2_position'] ) ? $step['secondary_image_2_position'] : $img_2_pos;
 
 					$prim_badge_label = $this->resolve_step_primary_badge( $settings, $step );
 					$sec_badge_label  = $this->resolve_step_secondary_badge( $settings, $step );
@@ -2013,37 +2103,41 @@ class Damena_Process_Timeline extends Widget_Base {
 							<div class="damena-pt-step-media">
 								<?php
 								$prim_media_label = sprintf( __( 'Photography for %s', 'custom-damena-elementor-plugin' ), $prim_tit );
-								$prim_loading     = 0 === $index ? 'eager' : 'lazy';
+								$prim_loading     = ( $eager_first && 0 === $index ) ? 'eager' : 'lazy';
 
 								if ( $uses_sec_imgs ) {
 									$this->render_step_image_pair(
-										$img_1_url,
+										$img_1_media,
 										$img_1_pos,
-										$img_2_url,
+										$img_2_media,
 										$img_2_pos,
 										$prim_media_label,
 										$prim_loading,
+										$image_size,
 										'damena-pt-image-pair--primary'
 									);
 
 									$sec_media_label = sprintf( __( 'Photography for %s', 'custom-damena-elementor-plugin' ), $sec_tit );
 									$this->render_step_image_pair(
-										$sec_img_1_url,
+										$sec_img_1_media,
 										$sec_img_1_pos,
-										$sec_img_2_url,
+										$sec_img_2_media,
 										$sec_img_2_pos,
 										$sec_media_label,
 										'lazy',
-										'damena-pt-image-pair--secondary'
+										$image_size,
+										'damena-pt-image-pair--secondary',
+										'low'
 									);
 								} else {
 									$this->render_step_image_pair(
-										$img_1_url,
+										$img_1_media,
 										$img_1_pos,
-										$img_2_url,
+										$img_2_media,
 										$img_2_pos,
 										$prim_media_label,
-										$prim_loading
+										$prim_loading,
+										$image_size
 									);
 								}
 								?>
@@ -2229,7 +2323,7 @@ class Damena_Process_Timeline extends Widget_Base {
 									<div class="{{ pair.cls }}">
 										<figure class="damena-pt-image-card">
 											<# if ( pair.u1 ) { #>
-												<img src="{{ pair.u1 }}" alt="" style="object-position: {{ pair.p1 }};">
+												<img src="{{ pair.u1 }}" alt="" decoding="async" style="object-position: {{ pair.p1 }};">
 											<# } else { #>
 												<div class="damena-pt-image-placeholder" aria-hidden="true">
 													<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
@@ -2239,7 +2333,7 @@ class Damena_Process_Timeline extends Widget_Base {
 
 										<figure class="damena-pt-image-card">
 											<# if ( pair.u2 ) { #>
-												<img src="{{ pair.u2 }}" alt="" style="object-position: {{ pair.p2 }};">
+												<img src="{{ pair.u2 }}" alt="" decoding="async" style="object-position: {{ pair.p2 }};">
 											<# } else { #>
 												<div class="damena-pt-image-placeholder" aria-hidden="true">
 													<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
