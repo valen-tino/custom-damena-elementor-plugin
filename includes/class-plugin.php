@@ -236,6 +236,21 @@ final class Plugin {
 	}
 
 	/**
+	 * Build a file-mtime cache-busting asset version string.
+	 *
+	 * @param string $relative_path Path relative to the plugin root directory.
+	 * @return string
+	 */
+	private function get_asset_version( $relative_path ) {
+		$full_path = DAMENA_EWE_PATH . ltrim( $relative_path, '/' );
+		if ( file_exists( $full_path ) ) {
+			return DAMENA_EWE_VERSION . '.' . (string) filemtime( $full_path );
+		}
+
+		return DAMENA_EWE_VERSION;
+	}
+
+	/**
 	 * Register Scripts & Styles.
 	 */
 	public function register_assets() {
@@ -252,7 +267,7 @@ final class Plugin {
 			'damena-fish-tags',
 			DAMENA_EWE_URL . 'assets/css/damena-fish-tags.css',
 			[ 'damena-google-fonts' ],
-			DAMENA_EWE_VERSION
+			$this->get_asset_version( 'assets/css/damena-fish-tags.css' )
 		);
 
 		// Eagerly enqueue on frontend so it is available for Loop Grids and Loop Items
@@ -266,14 +281,14 @@ final class Plugin {
 				'damena-process-timeline',
 				DAMENA_EWE_URL . 'assets/css/damena-process-timeline.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-process-timeline.css' )
 			);
 
 			wp_register_script(
 				'damena-process-timeline',
 				DAMENA_EWE_URL . 'assets/js/damena-process-timeline.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-process-timeline.js' ),
 				true
 			);
 		}
@@ -284,14 +299,14 @@ final class Plugin {
 				'damena-fish-gallery',
 				DAMENA_EWE_URL . 'assets/css/damena-fish-gallery.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-fish-gallery.css' )
 			);
 
 			wp_register_script(
 				'damena-fish-gallery',
 				DAMENA_EWE_URL . 'assets/js/damena-fish-gallery.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-fish-gallery.js' ),
 				true
 			);
 		}
@@ -302,14 +317,14 @@ final class Plugin {
 				'damena-auth-bar',
 				DAMENA_EWE_URL . 'assets/css/damena-auth-bar.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-auth-bar.css' )
 			);
 
 			wp_register_script(
 				'damena-auth-bar',
 				DAMENA_EWE_URL . 'assets/js/damena-auth-bar.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-auth-bar.js' ),
 				true
 			);
 		}
@@ -320,14 +335,14 @@ final class Plugin {
 				'damena-register-form',
 				DAMENA_EWE_URL . 'assets/css/damena-register-form.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-register-form.css' )
 			);
 
 			wp_register_script(
 				'damena-register-form',
 				DAMENA_EWE_URL . 'assets/js/damena-register-form.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-register-form.js' ),
 				true
 			);
 
@@ -349,14 +364,14 @@ final class Plugin {
 				'damena-mobile-menu',
 				DAMENA_EWE_URL . 'assets/css/damena-mobile-menu.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-mobile-menu.css' )
 			);
 
 			wp_register_script(
 				'damena-mobile-menu',
 				DAMENA_EWE_URL . 'assets/js/damena-mobile-menu.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-mobile-menu.js' ),
 				true
 			);
 		}
@@ -367,14 +382,14 @@ final class Plugin {
 				'damena-hero-section',
 				DAMENA_EWE_URL . 'assets/css/damena-hero-section.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-hero-section.css' )
 			);
 
 			wp_register_script(
 				'damena-hero-section',
 				DAMENA_EWE_URL . 'assets/js/damena-hero-section.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-hero-section.js' ),
 				true
 			);
 		}
@@ -414,11 +429,47 @@ final class Plugin {
 			'damena-micro-interactions',
 			DAMENA_EWE_URL . 'assets/css/damena-micro-interactions.css',
 			[],
-			DAMENA_EWE_VERSION
+			$this->get_asset_version( 'assets/css/damena-micro-interactions.css' )
 		);
 
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
 			wp_enqueue_style( 'damena-micro-interactions' );
+		}
+
+		// Sticky Header Scroll Safeguard
+		if ( self::is_feature_enabled( 'feature_sticky_header' ) ) {
+			$sticky_cfg = \Damena_Elementor_Widgets\Admin\Damena_Admin_Settings::get_sticky_header_config();
+
+			wp_register_style(
+				'damena-sticky-header',
+				DAMENA_EWE_URL . 'assets/css/damena-sticky-header.css',
+				[],
+				$this->get_asset_version( 'assets/css/damena-sticky-header.css' )
+			);
+			wp_add_inline_style(
+				'damena-sticky-header',
+				':root { --damena-sticky-header-bg: ' . $sticky_cfg['bg_color'] . '; }'
+			);
+
+			wp_register_script(
+				'damena-sticky-header',
+				DAMENA_EWE_URL . 'assets/js/damena-sticky-header.js',
+				[],
+				$this->get_asset_version( 'assets/js/damena-sticky-header.js' ),
+				true
+			);
+			wp_localize_script(
+				'damena-sticky-header',
+				'damenaStickyHeaderConfig',
+				[
+					'scrollOffset' => $sticky_cfg['scroll_offset'],
+				]
+			);
+
+			if ( ! is_admin() ) {
+				wp_enqueue_style( 'damena-sticky-header' );
+				wp_enqueue_script( 'damena-sticky-header' );
+			}
 		}
 
 		// Contact & Quote Form Enhancements (enqueued on demand by pre_render and in previews)
@@ -427,14 +478,14 @@ final class Plugin {
 				'damena-contact-forms',
 				DAMENA_EWE_URL . 'assets/css/damena-contact-forms.css',
 				[ 'damena-google-fonts' ],
-				DAMENA_EWE_VERSION
+				$this->get_asset_version( 'assets/css/damena-contact-forms.css' )
 			);
 
 			wp_register_script(
 				'damena-contact-forms',
 				DAMENA_EWE_URL . 'assets/js/damena-contact-forms.js',
 				[ 'jquery' ],
-				DAMENA_EWE_VERSION,
+				$this->get_asset_version( 'assets/js/damena-contact-forms.js' ),
 				true
 			);
 		}
@@ -484,6 +535,11 @@ final class Plugin {
 			wp_enqueue_style( 'damena-micro-interactions' );
 		}
 
+		if ( self::is_feature_enabled( 'feature_sticky_header' ) ) {
+			wp_enqueue_style( 'damena-sticky-header' );
+			wp_enqueue_script( 'damena-sticky-header' );
+		}
+
 		if ( self::is_feature_enabled( 'feature_contact_forms' ) && class_exists( '\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms' ) ) {
 			\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::instance()->enqueue_assets();
 		}
@@ -528,6 +584,11 @@ final class Plugin {
 
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
 			wp_enqueue_style( 'damena-micro-interactions' );
+		}
+
+		if ( self::is_feature_enabled( 'feature_sticky_header' ) ) {
+			wp_enqueue_style( 'damena-sticky-header' );
+			wp_enqueue_script( 'damena-sticky-header' );
 		}
 
 		if ( self::is_feature_enabled( 'feature_contact_forms' ) && class_exists( '\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms' ) ) {

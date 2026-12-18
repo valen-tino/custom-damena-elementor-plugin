@@ -112,6 +112,8 @@
 	border-radius: 8px;
 	appearance: none;
 	-webkit-appearance: none;
+	-moz-appearance: none;
+	background-image: none;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -151,7 +153,9 @@
 	position: relative;
 }
 
+.damena-hijacked-form .elementor-select-wrapper::before,
 .damena-hijacked-form .elementor-select-wrapper .select-caret-down-wrapper {
+	content: none !important;
 	display: none !important;
 }
 
@@ -171,9 +175,12 @@
 
 .damena-hijacked-form .elementor-select-wrapper select {
 	-webkit-appearance: none;
+	-moz-appearance: none;
 	appearance: none;
 	background-image: none;
 	padding-inline-end: 36px;
+	overflow: hidden;
+	white-space: nowrap;
 	text-overflow: ellipsis;
 }
 

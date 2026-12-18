@@ -620,6 +620,10 @@ class Damena_Contact_Forms {
 						$rule              = $schema[ $custom_id ];
 						$field['required'] = ! empty( $rule['required'] ) ? 'true' : '';
 
+						if ( 'field_c29bf9f' === $custom_id ) {
+							$field['placeholder'] = 'https://yourcompany.com';
+						}
+
 						// Normalize select placeholder so the prompt has an empty value="".
 						if ( 'select' === ( $field['field_type'] ?? '' ) && ! empty( $field['field_options'] ) ) {
 							$placeholder            = isset( $rule['placeholder'] ) ? $rule['placeholder'] : 'Please select...';
@@ -815,7 +819,11 @@ class Damena_Contact_Forms {
 			$form->set_render_attribute( $attr_key, 'aria-invalid', 'false' );
 		}
 
-		if ( ! empty( $rule['required'] ) ) {
+		$item['required'] = ! empty( $rule['required'] ) ? 'true' : '';
+		if ( in_array( $field_type, [ 'textarea', 'select' ], true ) ) {
+			// Elementor Pro renders required via add_render_attribute() later in make_textarea_field/make_select_field.
+			$form->remove_render_attribute( $attr_key, 'required' );
+		} elseif ( ! empty( $rule['required'] ) ) {
 			$form->set_render_attribute( $attr_key, 'required', 'required' );
 		} else {
 			$form->remove_render_attribute( $attr_key, 'required' );
@@ -841,6 +849,7 @@ class Damena_Contact_Forms {
 
 		if ( 'field_c29bf9f' === $custom_id ) {
 			$item['placeholder'] = 'https://yourcompany.com';
+			$form->set_render_attribute( $attr_key, 'placeholder', 'https://yourcompany.com' );
 		}
 
 		if ( 'upload' === $field_type ) {
@@ -870,16 +879,26 @@ class Damena_Contact_Forms {
 					if ( 'full_name' === $custom_id ) {
 						$prefill_name = trim( $current_user->first_name . ' ' . $current_user->last_name );
 						if ( '' === $prefill_name ) {
-							$prefill_name = trim( (string) $current_user->display_name );
+							$display_name = trim( (string) $current_user->display_name );
+							if (
+								'' !== $display_name &&
+								! is_email( $display_name ) &&
+								0 !== strcasecmp( $display_name, (string) $current_user->user_login ) &&
+								0 !== strcasecmp( $display_name, (string) $current_user->user_nicename )
+							) {
+								$prefill_name = $display_name;
+							}
 						}
 						if ( '' !== $prefill_name && ! is_email( $prefill_name ) ) {
 							$item['field_value'] = $prefill_name;
+							$form->set_render_attribute( $attr_key, 'value', $prefill_name );
 						}
 					} elseif ( 'email' === $custom_id && is_email( $current_user->user_email ) ) {
 						$item['field_value'] = $current_user->user_email;
+						$form->set_render_attribute( $attr_key, 'value', $current_user->user_email );
 					}
 				}
-			} elseif ( 'message' === $custom_id ) {
+			} elseif ( in_array( $custom_id, [ 'message', 'field_992046b' ], true ) ) {
 				$species = '';
 				if ( isset( $_GET['species'] ) ) {
 					$species = sanitize_text_field( wp_unslash( $_GET['species'] ) );

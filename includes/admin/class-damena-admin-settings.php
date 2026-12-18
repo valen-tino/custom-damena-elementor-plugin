@@ -72,6 +72,9 @@ class Damena_Admin_Settings {
 			'preloader_show_once'            => 0,
 			'preloader_width'                => 360,
 			'feature_micro_interactions'     => 1,
+			'feature_sticky_header'          => 1,
+			'sticky_header_bg_color'         => '#10273C',
+			'sticky_header_scroll_offset'    => 10,
 			'feature_buyer_accounts'         => 1,
 			'feature_fish_template_gating'   => 1,
 			'feature_form_guard'             => 1,
@@ -204,6 +207,36 @@ class Damena_Admin_Settings {
 	}
 
 	/**
+	 * Read and sanitize Sticky Header Scroll Safeguard settings from wp_options.
+	 *
+	 * @return array{enabled: bool, bg_color: string, scroll_offset: int}
+	 */
+	public static function get_sticky_header_config() {
+		$defaults = self::get_default_features();
+		$settings = get_option( self::OPTION_NAME, $defaults );
+		if ( ! is_array( $settings ) ) {
+			$settings = $defaults;
+		}
+
+		$bg_color = ! empty( $settings['sticky_header_bg_color'] )
+			? sanitize_hex_color( $settings['sticky_header_bg_color'] )
+			: '';
+		if ( ! $bg_color ) {
+			$bg_color = (string) $defaults['sticky_header_bg_color'];
+		}
+
+		$scroll_offset = isset( $settings['sticky_header_scroll_offset'] )
+			? min( 300, absint( $settings['sticky_header_scroll_offset'] ) )
+			: (int) $defaults['sticky_header_scroll_offset'];
+
+		return [
+			'enabled'       => isset( $settings['feature_sticky_header'] ) ? ! empty( $settings['feature_sticky_header'] ) : ! empty( $defaults['feature_sticky_header'] ),
+			'bg_color'      => $bg_color,
+			'scroll_offset' => $scroll_offset,
+		];
+	}
+
+	/**
 	 * Sanitize Settings array on save.
 	 *
 	 * @param array $input Raw form input.
@@ -216,6 +249,11 @@ class Damena_Admin_Settings {
 		foreach ( array_keys( $defaults ) as $key ) {
 			if ( $key === 'preloader_bg_color' ) {
 				$sanitized[ $key ] = ! empty( $input[ $key ] ) ? sanitize_hex_color( $input[ $key ] ) : '#ffffff';
+			} elseif ( $key === 'sticky_header_bg_color' ) {
+				$hex               = ! empty( $input[ $key ] ) ? sanitize_hex_color( $input[ $key ] ) : '';
+				$sanitized[ $key ] = $hex ? $hex : '#10273C';
+			} elseif ( $key === 'sticky_header_scroll_offset' ) {
+				$sanitized[ $key ] = isset( $input[ $key ] ) ? min( 300, absint( $input[ $key ] ) ) : $defaults[ $key ];
 			} elseif ( in_array( $key, [ 'preloader_fade_duration', 'preloader_min_duration', 'preloader_max_timeout', 'preloader_width' ], true ) ) {
 				$sanitized[ $key ] = isset( $input[ $key ] ) ? absint( $input[ $key ] ) : $defaults[ $key ];
 			} else {
@@ -278,7 +316,11 @@ class Damena_Admin_Settings {
 		$preloader_show_once       = ! empty( $settings['preloader_show_once'] );
 		$preloader_timeout         = ! empty( $settings['preloader_max_timeout'] ) ? $settings['preloader_max_timeout'] : 12000;
 		$is_micro_interactions_active = isset( $settings['feature_micro_interactions'] ) ? ! empty( $settings['feature_micro_interactions'] ) : true;
-		$is_buyer_accounts_active    = isset( $settings['feature_buyer_accounts'] ) ? ! empty( $settings['feature_buyer_accounts'] ) : true;
+		$sticky_header_config         = self::get_sticky_header_config();
+		$is_sticky_header_active      = $sticky_header_config['enabled'];
+		$sticky_header_bg_color       = $sticky_header_config['bg_color'];
+		$sticky_header_scroll_offset  = $sticky_header_config['scroll_offset'];
+		$is_buyer_accounts_active     = isset( $settings['feature_buyer_accounts'] ) ? ! empty( $settings['feature_buyer_accounts'] ) : true;
 		$is_template_gating_active   = isset( $settings['feature_fish_template_gating'] ) ? ! empty( $settings['feature_fish_template_gating'] ) : true;
 		$is_guard_active            = isset( $settings['feature_form_guard'] ) ? ! empty( $settings['feature_form_guard'] ) : true;
 		$is_contact_forms_active    = isset( $settings['feature_contact_forms'] ) ? ! empty( $settings['feature_contact_forms'] ) : true;
@@ -821,6 +863,48 @@ class Damena_Admin_Settings {
 								<?php echo $is_micro_interactions_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
 							</span>
 							<span><?php esc_html_e( 'Scope: Site-wide & Elementor Live Preview', 'custom-damena-elementor-plugin' ); ?></span>
+						</div>
+					</div>
+
+					<!-- Feature: Sticky Header Scroll Safeguard -->
+					<div class="damena-feature-card" style="grid-column: 1 / -1;">
+						<div class="damena-feature-card__top">
+							<div class="damena-feature-card__info">
+								<h3 class="damena-feature-card__name"><?php esc_html_e( 'Sticky Header Scroll Safeguard', 'custom-damena-elementor-plugin' ); ?></h3>
+								<p class="damena-feature-card__desc">
+									<?php esc_html_e( 'Locks the sticky header background to an opaque Damena color immediately once scroll passes the trigger offset, preventing white navigation text from flashing transparent over light sections while preserving hero transparency at the top.', 'custom-damena-elementor-plugin' ); ?>
+								</p>
+							</div>
+							<label class="damena-switch">
+								<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[feature_sticky_header]" value="1" <?php checked( $is_sticky_header_active ); ?>>
+								<span class="damena-switch__slider"></span>
+							</label>
+						</div>
+
+						<div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+							<div>
+								<label for="damena-sticky-header-bg" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+									<?php esc_html_e( 'Scrolled Background Color', 'custom-damena-elementor-plugin' ); ?>
+								</label>
+								<div style="display: flex; align-items: center; gap: 8px;">
+									<input id="damena-sticky-header-bg" type="color" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[sticky_header_bg_color]" value="<?php echo esc_attr( $sticky_header_bg_color ); ?>" oninput="this.nextElementSibling.value = this.value.toUpperCase();" style="width: 36px; height: 32px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
+									<input type="text" value="<?php echo esc_attr( strtoupper( $sticky_header_bg_color ) ); ?>" readonly aria-label="<?php esc_attr_e( 'Scrolled background hex color', 'custom-damena-elementor-plugin' ); ?>" style="width: 86px; font-size: 12px; font-family: monospace; padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc;">
+								</div>
+							</div>
+
+							<div>
+								<label for="damena-sticky-header-offset" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+									<?php esc_html_e( 'Scroll Trigger Offset (px)', 'custom-damena-elementor-plugin' ); ?>
+								</label>
+								<input id="damena-sticky-header-offset" type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[sticky_header_scroll_offset]" value="<?php echo esc_attr( $sticky_header_scroll_offset ); ?>" min="0" max="300" step="5" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+							</div>
+						</div>
+
+						<div class="damena-feature-card__meta" style="margin-top: 15px;">
+							<span class="damena-feature-card__status <?php echo $is_sticky_header_active ? 'damena-feature-card__status--active' : 'damena-feature-card__status--disabled'; ?>">
+								<?php echo $is_sticky_header_active ? esc_html__( 'ACTIVE', 'custom-damena-elementor-plugin' ) : esc_html__( 'DISABLED', 'custom-damena-elementor-plugin' ); ?>
+							</span>
+							<span><?php esc_html_e( 'Scope: .elementor-location-header & .sticky-menu', 'custom-damena-elementor-plugin' ); ?></span>
 						</div>
 					</div>
 				</div>

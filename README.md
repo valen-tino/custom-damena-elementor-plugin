@@ -24,6 +24,8 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Applies an immediate `<head>` scroll-lock while active, skips locking in `<head>` on repeat `showOnce` session visits, and dispatches `damena:preloader:done` when dismissed.
   - **Cross-Page URL Anchor (`#hash`) Support**: After unlocking scroll at the start of fade-out, deterministically scrolls to `window.location.hash` targets (such as `/products/#the-catalogue`) with Elementor sticky-header / `#wpadminbar` clearance, visible-node resolution for responsive Elementor duplicates, and `load` re-alignment after early click/timeout dismissal.
   - Built-in fail-safe timeout and click-to-dismiss prevent the site from hanging if external assets stall; automatically bypassed inside the Elementor editor and preview.
+- **Sticky Header Scroll Safeguard** (`assets/css/damena-sticky-header.css`, `assets/js/damena-sticky-header.js`):
+  - Keeps sticky headers (`.elementor-location-header`, `.sticky-menu`) transparent at scroll top over dark heroes while immediately applying an opaque `#10273C` (configurable) background with elevated `z-index` once scroll exceeds the trigger offset, preventing transparent white nav overlap over light sections. Configurable and toggleable in **Damena Elements > Settings & Features**.
 - **Site-Wide Micro-Interactions & Transitions**:
   - Smooth ease-in transitions across interactive elements (`.elementor-button`, `.elementor-widget-image img`, `.elementor-nav-menu a`, `.e-con-inner`, `.elementor-widget-container`).
   - Tactile button micro-interactions: elevation lift with subtle shadow on `:hover`, responsive scale compression on `:active`.
@@ -68,7 +70,7 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Template IDs are customizable via the `damena_fish_template_gating_ids` filter; the base condition via `damena_fish_template_gating_base_condition`.
 - **Contact & Quote Forms Validation & Phone Code Selector** (`includes/forms/class-damena-contact-forms.php`, `assets/css/damena-contact-forms.css`, `assets/js/damena-contact-forms.js`):
   - Targets the two PRO Elements (`proelements/proelements`) Form widgets on `/contact-us/` by Form ID (`request_a_quote` and `contact_us`) without modifying PRO Elements core files, preserving native Email, File Upload, Honeypot, and Collect Submissions actions, while emitting `DONOTCACHEPAGE`, `nocache_headers()`, and `X-LiteSpeed-Cache-Control: no-cache` on pages containing target forms.
-  - **Duplicate ID Scoping & Contextual Prefill**: Scopes `#form-field-*` IDs and `<label for>` attributes by `form_id` (`scope_form_field_ids()`, with client fallback) when multiple forms share a page, prefills logged-in buyer `full_name` and `email`, and populates empty `message` fields from URL `?species=` / `?product=` context.
+  - **Duplicate ID Scoping & Contextual Prefill**: Scopes `#form-field-*` IDs and `<label for>` attributes by `form_id` (`scope_form_field_ids()`, with client fallback) when multiple forms share a page, prefills logged-in buyer `email` (and `full_name` when `first_name`/`last_name` or a non-username `display_name` is saved, leaving email-only accounts blank until updated), and populates empty `message` / `field_992046b` fields from URL `?species=` / `?product=` context.
   - **Mandatory / Optional Field Enforcement (SSR + AJAX)**:
     - `request_a_quote`: Mandatory (`full_name`, `company`, `email`, `field_5955389`, `which_country_market`, `field_992046b`, `field_16b16ff` Terms & Privacy acceptance); Optional (`field_22ee6c4` file upload with dynamic size/format hints and client validation, `field_c29bf9f` website / social media link with `https://yourcompany.com` examples).
     - `contact_us`: Mandatory (`full_name`, `phone_num`, `email`, `field_111aef5`, `message`, `field_e457fc5` Terms & Privacy acceptance).
@@ -135,7 +137,8 @@ custom-damena-elementor-plugin/
     │   ├── damena-mobile-menu.css        # Touch-safe Mobile Menu & <dialog> drawer styles
     │   ├── damena-preloader.css          # Preloader overlay & transitions stylesheet
     │   ├── damena-process-timeline.css   # Scoped CSS (.damena-process-timeline-wrapper)
-    │   └── damena-register-form.css      # Scoped Register Form widget styles
+    │   ├── damena-register-form.css      # Scoped Register Form widget styles
+    │   └── damena-sticky-header.css      # Scoped Sticky Header Scroll Safeguard styles
     ├── js/
     │   ├── damena-auth-bar.js            # Auth Bar dropdown controller
     │   ├── damena-contact-forms.js       # Contact & quote form validation + dial-code controller
@@ -146,6 +149,7 @@ custom-damena-elementor-plugin/
     │   ├── damena-preloader.js           # Preloader client controller, lifecycle & post-unlock hash scroll
     │   ├── damena-process-timeline.js    # Frontend IntersectionObserver, Tabs & batched Sticky Handler
     │   ├── damena-register-form.js       # Register Form validation, password toggle & AJAX controller
+    │   ├── damena-sticky-header.js       # Immediate scroll-threshold sticky header state controller
     │   └── vendor/
     │       └── lottie.min.js             # Self-hosted Lottie-Web runtime (v5.12.2)
     └── lottie/

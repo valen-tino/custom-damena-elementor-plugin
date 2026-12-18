@@ -668,7 +668,7 @@
 			}
 		}
 
-		if ( fieldId === 'message' && ! ( el.value || '' ).trim() ) {
+		if ( ( fieldId === 'message' || fieldId === 'field_992046b' ) && ! ( el.value || '' ).trim() ) {
 			var species = getQuoteSpeciesFromUrl();
 			if ( species ) {
 				el.value = 'Enquiry regarding ' + species + ':\n';

@@ -1,0 +1,38 @@
+/**
+ * Damena Sticky Header Scroll Safeguard
+ *
+ * Prevents sticky transparent headers from flashing or staying transparent
+ * over light page content during rapid jumps, hash navigation, or offset transitions,
+ * while preserving transparency at scroll top (y <= configured offset) over dark heroes.
+ */
+:root {
+	--damena-sticky-header-bg: #10273C;
+}
+
+body:not(.elementor-editor-active) .elementor-location-header,
+body:not(.elementor-editor-active) .elementor-location-header > .elementor[data-elementor-type="header"] {
+	position: relative;
+	z-index: 9990 !important;
+}
+
+body:not(.elementor-editor-active) .elementor-location-header .elementor-sticky__spacer {
+	pointer-events: none;
+}
+
+body:not(.elementor-editor-active) .elementor-location-header .sticky-menu.damena-sticky-header--scrolled:not(.elementor-sticky__spacer),
+body:not(.elementor-editor-active) .elementor-location-header .sticky-menu.elementor-sticky--effects:not(.elementor-sticky__spacer),
+body:not(.elementor-editor-active) .elementor-location-header .elementor-sticky.damena-sticky-header--scrolled:not(.elementor-sticky__spacer),
+body:not(.elementor-editor-active) .elementor-location-header .elementor-sticky.elementor-sticky--effects:not(.elementor-sticky__spacer) {
+	background-color: var(--damena-sticky-header-bg, #10273C) !important;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+	transition: none !important;
+	z-index: 9991 !important;
+}
+
+body:not(.elementor-editor-active) .elementor-location-header .sticky-menu.damena-sticky-header--scrolled:not(.elementor-sticky__spacer) > .elementor-motion-effects-container > .elementor-motion-effects-layer,
+body:not(.elementor-editor-active) .elementor-location-header .sticky-menu.elementor-sticky--effects:not(.elementor-sticky__spacer) > .elementor-motion-effects-container > .elementor-motion-effects-layer,
+body:not(.elementor-editor-active) .elementor-location-header .elementor-sticky.damena-sticky-header--scrolled:not(.elementor-sticky__spacer) > .elementor-motion-effects-container > .elementor-motion-effects-layer,
+body:not(.elementor-editor-active) .elementor-location-header .elementor-sticky.elementor-sticky--effects:not(.elementor-sticky__spacer) > .elementor-motion-effects-container > .elementor-motion-effects-layer {
+	background-color: var(--damena-sticky-header-bg, #10273C) !important;
+	transition: none !important;
+}
