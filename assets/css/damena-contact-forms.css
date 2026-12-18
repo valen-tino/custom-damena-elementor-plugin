@@ -132,7 +132,7 @@
 }
 
 /* Base control sizing, contrast & accessible focus ring on light surfaces */
-.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper),
+.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper):not(.elementor-acceptance-field),
 .damena-hijacked-form .elementor-select-wrapper select,
 .damena-hijacked-form .elementor-button {
 	min-height: 44px;
@@ -202,7 +202,7 @@
 }
 
 /* Validation states: deferred until user interaction (.damena-is-invalid or :user-invalid) */
-.damena-hijacked-form :is(.damena-is-invalid, input:user-invalid, select:user-invalid, textarea:user-invalid):not(.damena-phone-code) {
+.damena-hijacked-form :is(.damena-is-invalid, input:user-invalid, select:user-invalid, textarea:user-invalid):not(.damena-phone-code):not(.elementor-acceptance-field) {
 	border-color: #9D0D11 !important;
 	background-color: #F5E7E7 !important;
 }
@@ -211,8 +211,119 @@
 	border-color: #9D0D11;
 }
 
-.damena-hijacked-form :is(.damena-is-valid):not(.damena-phone-code) {
+.damena-hijacked-form :is(.damena-is-valid):not(.damena-phone-code):not(.elementor-acceptance-field) {
 	border-color: #146342;
+}
+
+/* Acceptance / Terms & Privacy Consent Checkbox */
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup {
+	display: block;
+	width: 100%;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	width: 100%;
+	flex-basis: 100%;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field {
+	--damena-check-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+	position: relative;
+	appearance: none;
+	-webkit-appearance: none;
+	display: inline-grid;
+	place-content: center;
+	flex: 0 0 20px;
+	width: 20px;
+	height: 20px;
+	min-width: 20px;
+	min-height: 20px;
+	margin: 1px 0 0 0;
+	padding: 0;
+	background-color: #FFFFFF;
+	border: 1.5px solid #8C826E;
+	border-radius: 4px;
+	cursor: pointer;
+	box-sizing: border-box;
+	transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field::before {
+	content: "";
+	width: 12px;
+	height: 12px;
+	background-color: #FFFFFF;
+	-webkit-mask: var(--damena-check-icon) no-repeat center / contain;
+	mask: var(--damena-check-icon) no-repeat center / contain;
+	transform: scale(0);
+	transition: transform 0.15s ease;
+}
+
+/* Expand interactive hit area to >= 44x44px while keeping label/links clickable above it */
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 44px;
+	height: 44px;
+	transform: translate(-50%, -50%);
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field:checked {
+	background-color: #10273C;
+	border-color: #10273C;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field:checked::before {
+	transform: scale(1);
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field:is(.damena-is-invalid, :user-invalid):not(:checked) {
+	border-color: #9D0D11 !important;
+	background-color: #F5E7E7 !important;
+}
+
+@media (forced-colors: active) {
+	form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field::before {
+		background-color: CanvasText;
+	}
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option label {
+	position: relative;
+	z-index: 1;
+	display: inline;
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1.55;
+	color: #34495D;
+	cursor: pointer;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option label a {
+	color: #14415F;
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	border-radius: 2px;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option label a:hover,
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option label a:focus-visible {
+	color: #10273C;
+}
+
+form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option label a:focus-visible {
+	outline: 2px solid #14415F;
+	outline-offset: 2px;
 }
 
 /* Inline validation error message with non-color visual indicator */
@@ -330,18 +441,25 @@
 }
 
 @media (pointer: coarse) {
-	.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper),
+	.damena-hijacked-form .elementor-field:not(.elementor-select-wrapper):not(.elementor-acceptance-field),
 	.damena-hijacked-form .elementor-select-wrapper select,
 	.damena-hijacked-form select.damena-phone-code,
 	.damena-hijacked-form input.damena-phone-local {
 		min-height: 48px;
+	}
+
+	form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field::after {
+		width: 48px;
+		height: 48px;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.damena-hijacked-form select.damena-phone-code,
 	.damena-hijacked-form .elementor-field-textual,
-	.damena-hijacked-form .elementor-select-wrapper select {
+	.damena-hijacked-form .elementor-select-wrapper select,
+	form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field,
+	form.damena-hijacked-form.elementor-form .elementor-field-type-acceptance .elementor-field-subgroup .elementor-field-option input.elementor-acceptance-field::before {
 		transition: none;
 	}
 }

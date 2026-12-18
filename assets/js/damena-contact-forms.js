@@ -467,6 +467,13 @@
 			return '';
 		}
 
+		if ( validator === 'acceptance' ) {
+			if ( isRequired && ! el.checked ) {
+				return msg( 'acceptance', 'Please accept the Terms and Conditions and Privacy Policy.' );
+			}
+			return '';
+		}
+
 		var value = ( el.value || '' ).trim();
 
 		if ( ! isRequired && ! value ) {
@@ -557,7 +564,7 @@
 			el.classList.remove( 'damena-is-invalid' );
 			var val = ( el.value || '' ).trim();
 			var state = getFieldState( el );
-			if ( state.blurred && val ) {
+			if ( el.getAttribute( 'data-damena-validator' ) !== 'acceptance' && state.blurred && val ) {
 				el.classList.add( 'damena-is-valid' );
 			} else {
 				el.classList.remove( 'damena-is-valid' );

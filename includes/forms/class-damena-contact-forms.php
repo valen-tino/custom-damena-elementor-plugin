@@ -238,6 +238,12 @@ class Damena_Contact_Forms {
 					'min_length' => 10,
 					'max_length' => 5000,
 				],
+				'field_16b16ff' => [
+					'label'     => 'Terms and Privacy Consent',
+					'type'      => 'acceptance',
+					'required'  => true,
+					'validator' => 'acceptance',
+				],
 				'field_ee77c65' => [
 					'label'     => 'Who are you',
 					'type'      => 'honeypot',
@@ -284,6 +290,12 @@ class Damena_Contact_Forms {
 					'validator'  => 'textarea',
 					'min_length' => 10,
 					'max_length' => 5000,
+				],
+				'field_e457fc5' => [
+					'label'     => 'Terms and Privacy Consent',
+					'type'      => 'acceptance',
+					'required'  => true,
+					'validator' => 'acceptance',
 				],
 				'field_0a74246' => [
 					'label'     => 'Who are you?',
@@ -717,6 +729,15 @@ class Damena_Contact_Forms {
 	}
 
 	/**
+	 * Shared validation error message for the Terms and Privacy acceptance field.
+	 *
+	 * @return string
+	 */
+	private function get_acceptance_error_message() {
+		return __( 'Please accept the Terms and Conditions and Privacy Policy.', 'custom-damena-elementor-plugin' );
+	}
+
+	/**
 	 * Shared validation messages exposed to the client controller.
 	 *
 	 * @return array<string, string>
@@ -725,6 +746,7 @@ class Damena_Contact_Forms {
 		return [
 			'required'          => __( 'This field is required.', 'custom-damena-elementor-plugin' ),
 			'required_select'   => __( 'Please select an option.', 'custom-damena-elementor-plugin' ),
+			'acceptance'        => $this->get_acceptance_error_message(),
 			'min_length'        => __( 'Please enter at least %d characters.', 'custom-damena-elementor-plugin' ),
 			'max_length'        => __( 'Please keep this field within %d characters.', 'custom-damena-elementor-plugin' ),
 			'email'             => __( 'Enter a valid email address, such as name@company.com.', 'custom-damena-elementor-plugin' ),
@@ -1061,6 +1083,11 @@ class Damena_Contact_Forms {
 				continue;
 			}
 
+			// Acceptance fields exist on live/staging forms and may be absent in older local Elementor data.
+			if ( 'acceptance' === $validator && ! isset( $fields[ $field_id ] ) ) {
+				continue;
+			}
+
 			$field     = isset( $fields[ $field_id ] ) ? $fields[ $field_id ] : null;
 			$raw_value = $field ? (string) ( $field['raw_value'] ?? '' ) : '';
 			$value     = $field ? trim( (string) ( $field['value'] ?? '' ) ) : '';
@@ -1074,9 +1101,13 @@ class Damena_Contact_Forms {
 			} else {
 				// Reconcile mandatory fields if Elementor Editor missed Required toggle.
 				if ( '' === $value && '' === trim( $raw_value ) ) {
-					$message = ( 'select' === $validator )
-						? __( 'Please select an option.', 'custom-damena-elementor-plugin' )
-						: __( 'This field is required.', 'custom-damena-elementor-plugin' );
+					if ( 'select' === $validator ) {
+						$message = __( 'Please select an option.', 'custom-damena-elementor-plugin' );
+					} elseif ( 'acceptance' === $validator ) {
+						$message = $this->get_acceptance_error_message();
+					} else {
+						$message = __( 'This field is required.', 'custom-damena-elementor-plugin' );
+					}
 					$ajax_handler->add_error( $field_id, $message );
 					continue;
 				}
@@ -1118,6 +1149,15 @@ class Damena_Contact_Forms {
 							$field_id,
 							__( 'Please select a valid option from the list.', 'custom-damena-elementor-plugin' )
 						);
+					} else {
+						unset( $ajax_handler->errors[ $field_id ] );
+					}
+					break;
+
+				case 'acceptance':
+					$accepted_raw = strtolower( trim( '' !== $value ? $value : $raw_value ) );
+					if ( ! in_array( $accepted_raw, [ '1', 'on', 'yes', 'true' ], true ) ) {
+						$ajax_handler->add_error( $field_id, $this->get_acceptance_error_message() );
 					} else {
 						unset( $ajax_handler->errors[ $field_id ] );
 					}
