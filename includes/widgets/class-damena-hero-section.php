@@ -2156,6 +2156,149 @@ class Damena_Hero_Section extends Widget_Base {
 	}
 
 	/**
+	 * Normalize a WordPress post/page title to clean plain text.
+	 *
+	 * @param string $title Raw title HTML.
+	 * @return string Plain trimmed title.
+	 */
+	private function clean_plain_title( $title ) {
+		$decoded = html_entity_decode( wp_strip_all_tags( (string) $title ), ENT_QUOTES, 'UTF-8' );
+		return trim( preg_replace( '/\s+/', ' ', $decoded ) );
+	}
+
+	/**
+	 * Convert a URL slug or hash fragment into a readable title-case label.
+	 *
+	 * @param string $slug Raw slug segment.
+	 * @return string Human-readable label.
+	 */
+	private function humanize_url_slug( $slug ) {
+		$slug = rawurldecode( (string) $slug );
+		$slug = preg_replace( '/[-_]+/', ' ', $slug );
+		$slug = trim( preg_replace( '/\s+/', ' ', $slug ) );
+		if ( '' === $slug ) {
+			return '';
+		}
+		return ucwords( strtolower( $slug ) );
+	}
+
+	/**
+	 * Resolve a hover tooltip label describing the destination of a CTA URL.
+	 *
+	 * Prefers the published WordPress page/post title for internal links and
+	 * falls back to a formatted slug, section label, or external hostname.
+	 *
+	 * @param string $url Raw or sanitized destination URL.
+	 * @return string Tooltip text, or empty string when URL is empty/placeholder.
+	 */
+	private function resolve_cta_tooltip( $url ) {
+		$url = trim( (string) $url );
+		if ( '' === $url || '#' === $url ) {
+			return '';
+		}
+
+		if ( 0 === stripos( $url, 'mailto:' ) ) {
+			$email = trim( explode( '?', substr( $url, 7 ) )[0] );
+			return '' !== $email
+				/* translators: %s: Email address */
+				? sprintf( __( 'Send email to %s', 'custom-damena-elementor-plugin' ), $email )
+				: __( 'Send an email', 'custom-damena-elementor-plugin' );
+		}
+
+		if ( 0 === stripos( $url, 'tel:' ) ) {
+			$phone = trim( substr( $url, 4 ) );
+			return '' !== $phone
+				/* translators: %s: Phone number */
+				? sprintf( __( 'Call %s', 'custom-damena-elementor-plugin' ), $phone )
+				: __( 'Make a call', 'custom-damena-elementor-plugin' );
+		}
+
+		if ( 0 === strpos( $url, '#' ) ) {
+			$anchor = $this->humanize_url_slug( substr( $url, 1 ) );
+			return '' !== $anchor
+				/* translators: %s: Page section title */
+				? sprintf( __( 'Click to %s section', 'custom-damena-elementor-plugin' ), $anchor )
+				: '';
+		}
+
+		$is_relative = ( 0 === strpos( $url, '/' ) && 0 !== strpos( $url, '//' ) );
+		$full_url    = $is_relative ? home_url( $url ) : ( 0 === strpos( $url, '//' ) ? 'https:' . $url : $url );
+		$parsed      = wp_parse_url( $full_url );
+		$home_parsed = wp_parse_url( home_url( '/' ) );
+
+		if ( ! is_array( $parsed ) ) {
+			return '';
+		}
+
+		$scheme = isset( $parsed['scheme'] ) ? strtolower( $parsed['scheme'] ) : '';
+		if ( '' !== $scheme && ! in_array( $scheme, [ 'http', 'https' ], true ) ) {
+			return '';
+		}
+
+		$url_host  = isset( $parsed['host'] ) ? strtolower( preg_replace( '/^www\./i', '', $parsed['host'] ) ) : '';
+		$home_host = isset( $home_parsed['host'] ) ? strtolower( preg_replace( '/^www\./i', '', $home_parsed['host'] ) ) : '';
+
+		if ( '' !== $url_host && '' !== $home_host && $url_host !== $home_host ) {
+			/* translators: %s: External website hostname */
+			return sprintf( __( 'Visit %s', 'custom-damena-elementor-plugin' ), $url_host );
+		}
+
+		$path      = isset( $parsed['path'] ) ? $parsed['path'] : '/';
+		$home_path = isset( $home_parsed['path'] ) ? rtrim( $home_parsed['path'], '/' ) : '';
+		$rel_path  = ( '' !== $home_path && 0 === strpos( $path, $home_path ) )
+			? substr( $path, strlen( $home_path ) )
+			: $path;
+		$rel_path  = '/' . ltrim( $rel_path, '/' );
+		$trimmed   = trim( $rel_path, '/' );
+		$has_query = ! empty( $parsed['query'] );
+
+		$title = '';
+
+		if ( '' === $trimmed && ! $has_query ) {
+			$front_id = (int) get_option( 'page_on_front' );
+			if ( $front_id > 0 && 'publish' === get_post_status( $front_id ) ) {
+				$title = $this->clean_plain_title( get_the_title( $front_id ) );
+			}
+			if ( '' === $title ) {
+				$title = __( 'Home', 'custom-damena-elementor-plugin' );
+			}
+		} else {
+			$url_no_hash = strtok( $full_url, '#' );
+			$post_id     = $url_no_hash ? url_to_postid( $url_no_hash ) : 0;
+			if ( ! $post_id && '' !== $trimmed ) {
+				$post_id = url_to_postid( home_url( $rel_path ) );
+			}
+			if ( ! $post_id && '' !== $trimmed ) {
+				$page_obj = get_page_by_path( $trimmed, OBJECT, [ 'page', 'post' ] );
+				if ( $page_obj && isset( $page_obj->ID ) ) {
+					$post_id = (int) $page_obj->ID;
+				}
+			}
+
+			if ( $post_id > 0 && 'publish' === get_post_status( $post_id ) ) {
+				$title = $this->clean_plain_title( get_the_title( $post_id ) );
+			}
+
+			if ( '' === $title && '' !== $trimmed ) {
+				$segments = explode( '/', $trimmed );
+				$title    = $this->humanize_url_slug( end( $segments ) );
+			}
+		}
+
+		if ( '' === $title ) {
+			return '';
+		}
+
+		if ( preg_match( '/\bpage$/i', $title ) ) {
+			/* translators: %s: Destination page title ending with "page" */
+			return sprintf( __( 'Click to %s', 'custom-damena-elementor-plugin' ), $title );
+		}
+
+		/* translators: %s: Destination page title */
+		return sprintf( __( 'Click to %s page', 'custom-damena-elementor-plugin' ), $title );
+	}
+
+	/**
 	 * Render widget output on the frontend.
 	 */
 	protected function render() {
@@ -2193,7 +2336,8 @@ class Damena_Hero_Section extends Widget_Base {
 			'total_slides'          => $total_slides,
 		];
 
-		$slides_data = [];
+		$slides_data   = [];
+		$tooltip_cache = [];
 		foreach ( $slides as $index => $slide ) {
 			$prim_link = ! empty( $slide['slide_button_link'] ) && is_array( $slide['slide_button_link'] ) ? $slide['slide_button_link'] : [];
 			$sec_link  = ! empty( $slide['slide_secondary_button_link'] ) && is_array( $slide['slide_secondary_button_link'] ) ? $slide['slide_secondary_button_link'] : [];
@@ -2201,24 +2345,36 @@ class Damena_Hero_Section extends Widget_Base {
 			$prim_text = isset( $slide['slide_button_text'] ) ? (string) $slide['slide_button_text'] : '';
 			$sec_text  = isset( $slide['slide_secondary_button_text'] ) ? (string) $slide['slide_secondary_button_text'] : '';
 
+			$prim_url = ! empty( $prim_link['url'] ) ? esc_url_raw( $prim_link['url'] ) : '#';
+			$sec_url  = ! empty( $sec_link['url'] ) ? esc_url_raw( $sec_link['url'] ) : '#';
+
+			if ( ! array_key_exists( $prim_url, $tooltip_cache ) ) {
+				$tooltip_cache[ $prim_url ] = $this->resolve_cta_tooltip( $prim_url );
+			}
+			if ( ! array_key_exists( $sec_url, $tooltip_cache ) ) {
+				$tooltip_cache[ $sec_url ] = $this->resolve_cta_tooltip( $sec_url );
+			}
+
 			$slides_data[] = [
-				'id'              => $index,
-				'subcategory'     => isset( $slide['slide_subcategory'] ) ? trim( (string) $slide['slide_subcategory'] ) : '',
-				'title'           => ! empty( $slide['slide_title'] ) ? $this->sanitize_rich_copy( $slide['slide_title'] ) : '',
-				'plainTitle'      => ! empty( $slide['slide_title'] ) ? wp_strip_all_tags( (string) $slide['slide_title'] ) : '',
-				'singleTitle'     => ! empty( $slide['slide_card_title'] ) ? (string) $slide['slide_card_title'] : ( ! empty( $slide['slide_title'] ) ? wp_strip_all_tags( (string) $slide['slide_title'] ) : '' ),
-				'desc'            => ! empty( $slide['slide_description'] ) ? $this->sanitize_rich_copy( $slide['slide_description'] ) : '',
-				'image'           => ! empty( $slide['slide_image']['url'] ) ? esc_url_raw( $slide['slide_image']['url'] ) : '',
-				'imageAlt'        => ! empty( $slide['slide_image_alt'] ) ? (string) $slide['slide_image_alt'] : '',
-				'imagePosition'   => ! empty( $slide['slide_image_position'] ) ? (string) $slide['slide_image_position'] : 'center center',
-				'buttonText'      => $prim_text,
-				'buttonUrl'       => ! empty( $prim_link['url'] ) ? esc_url_raw( $prim_link['url'] ) : '#',
-				'buttonTarget'    => ! empty( $prim_link['is_external'] ) ? '_blank' : '_self',
-				'buttonRel'       => $this->build_link_rel( $prim_link ),
-				'secButtonText'   => $sec_text,
-				'secButtonUrl'    => ! empty( $sec_link['url'] ) ? esc_url_raw( $sec_link['url'] ) : '#',
-				'secButtonTarget' => ! empty( $sec_link['is_external'] ) ? '_blank' : '_self',
-				'secButtonRel'    => $this->build_link_rel( $sec_link ),
+				'id'               => $index,
+				'subcategory'      => isset( $slide['slide_subcategory'] ) ? trim( (string) $slide['slide_subcategory'] ) : '',
+				'title'            => ! empty( $slide['slide_title'] ) ? $this->sanitize_rich_copy( $slide['slide_title'] ) : '',
+				'plainTitle'       => ! empty( $slide['slide_title'] ) ? wp_strip_all_tags( (string) $slide['slide_title'] ) : '',
+				'singleTitle'      => ! empty( $slide['slide_card_title'] ) ? (string) $slide['slide_card_title'] : ( ! empty( $slide['slide_title'] ) ? wp_strip_all_tags( (string) $slide['slide_title'] ) : '' ),
+				'desc'             => ! empty( $slide['slide_description'] ) ? $this->sanitize_rich_copy( $slide['slide_description'] ) : '',
+				'image'            => ! empty( $slide['slide_image']['url'] ) ? esc_url_raw( $slide['slide_image']['url'] ) : '',
+				'imageAlt'         => ! empty( $slide['slide_image_alt'] ) ? (string) $slide['slide_image_alt'] : '',
+				'imagePosition'    => ! empty( $slide['slide_image_position'] ) ? (string) $slide['slide_image_position'] : 'center center',
+				'buttonText'       => $prim_text,
+				'buttonUrl'        => $prim_url,
+				'buttonTooltip'    => $tooltip_cache[ $prim_url ],
+				'buttonTarget'     => ! empty( $prim_link['is_external'] ) ? '_blank' : '_self',
+				'buttonRel'        => $this->build_link_rel( $prim_link ),
+				'secButtonText'    => $sec_text,
+				'secButtonUrl'     => $sec_url,
+				'secButtonTooltip' => $tooltip_cache[ $sec_url ],
+				'secButtonTarget'  => ! empty( $sec_link['is_external'] ) ? '_blank' : '_self',
+				'secButtonRel'     => $this->build_link_rel( $sec_link ),
 			];
 		}
 
@@ -2299,22 +2455,36 @@ class Damena_Hero_Section extends Widget_Base {
 						<?php
 						$has_prim_cta = '' !== $first['buttonText'];
 						$has_sec_cta  = $show_secondary_button && '' !== $first['secButtonText'];
+						$prim_tip     = $first['buttonTooltip'];
+						$sec_tip      = $first['secButtonTooltip'];
+						$prim_tip_id  = 'damena-hero-cta-primary-tip-' . $widget_id;
+						$sec_tip_id   = 'damena-hero-cta-secondary-tip-' . $widget_id;
+						$prim_has_tip = '' !== $prim_tip && strtolower( trim( $prim_tip ) ) !== strtolower( trim( $first['buttonText'] ) );
+						$sec_has_tip  = '' !== $sec_tip && strtolower( trim( $sec_tip ) ) !== strtolower( trim( $first['secButtonText'] ) );
 						?>
 						<div class="damena-hero-cta-row"<?php echo ( ! $has_prim_cta && ! $has_sec_cta ) ? ' hidden' : ''; ?>>
-							<a href="<?php echo esc_url( $first['buttonUrl'] ); ?>"
-							   target="<?php echo esc_attr( $first['buttonTarget'] ); ?>"
-							   <?php echo ! empty( $first['buttonRel'] ) ? 'rel="' . esc_attr( $first['buttonRel'] ) . '"' : ''; ?>
-							   class="damena-hero-btn damena-hero-btn--primary"<?php echo ! $has_prim_cta ? ' hidden' : ''; ?>>
-								<span class="damena-hero-btn-text"><?php echo esc_html( $first['buttonText'] ); ?></span>
-							</a>
+							<span class="damena-hero-btn-wrap"<?php echo ! $has_prim_cta ? ' hidden' : ''; ?>>
+								<a href="<?php echo esc_url( $first['buttonUrl'] ); ?>"
+								   target="<?php echo esc_attr( $first['buttonTarget'] ); ?>"
+								   <?php echo ! empty( $first['buttonRel'] ) ? 'rel="' . esc_attr( $first['buttonRel'] ) . '"' : ''; ?>
+								   <?php echo $prim_has_tip ? 'aria-describedby="' . esc_attr( $prim_tip_id ) . '"' : ''; ?>
+								   class="damena-hero-btn damena-hero-btn--primary"<?php echo ! $has_prim_cta ? ' hidden' : ''; ?>>
+									<span class="damena-hero-btn-text"><?php echo esc_html( $first['buttonText'] ); ?></span>
+								</a>
+								<span class="damena-hero-btn-tooltip" id="<?php echo esc_attr( $prim_tip_id ); ?>" role="tooltip"<?php echo ! $prim_has_tip ? ' hidden' : ''; ?>><?php echo esc_html( $prim_tip ); ?></span>
+							</span>
 
 							<?php if ( $show_secondary_button ) : ?>
-								<a href="<?php echo esc_url( $first['secButtonUrl'] ); ?>"
-								   target="<?php echo esc_attr( $first['secButtonTarget'] ); ?>"
-								   <?php echo ! empty( $first['secButtonRel'] ) ? 'rel="' . esc_attr( $first['secButtonRel'] ) . '"' : ''; ?>
-								   class="damena-hero-btn damena-hero-btn--secondary"<?php echo ! $has_sec_cta ? ' hidden' : ''; ?>>
-									<span class="damena-hero-secondary-btn-text"><?php echo esc_html( $first['secButtonText'] ); ?></span>
-								</a>
+								<span class="damena-hero-btn-wrap"<?php echo ! $has_sec_cta ? ' hidden' : ''; ?>>
+									<a href="<?php echo esc_url( $first['secButtonUrl'] ); ?>"
+									   target="<?php echo esc_attr( $first['secButtonTarget'] ); ?>"
+									   <?php echo ! empty( $first['secButtonRel'] ) ? 'rel="' . esc_attr( $first['secButtonRel'] ) . '"' : ''; ?>
+									   <?php echo $sec_has_tip ? 'aria-describedby="' . esc_attr( $sec_tip_id ) . '"' : ''; ?>
+									   class="damena-hero-btn damena-hero-btn--secondary"<?php echo ! $has_sec_cta ? ' hidden' : ''; ?>>
+										<span class="damena-hero-secondary-btn-text"><?php echo esc_html( $first['secButtonText'] ); ?></span>
+									</a>
+									<span class="damena-hero-btn-tooltip" id="<?php echo esc_attr( $sec_tip_id ); ?>" role="tooltip"<?php echo ! $sec_has_tip ? ' hidden' : ''; ?>><?php echo esc_html( $sec_tip ); ?></span>
+								</span>
 							<?php endif; ?>
 						</div>
 					</div>
@@ -2449,10 +2619,12 @@ class Damena_Hero_Section extends Widget_Base {
 				imagePosition: slide.slide_image_position || 'center center',
 				buttonText: slide.slide_button_text || '',
 				buttonUrl: primLink.url || '#',
+				buttonTooltip: '',
 				buttonTarget: primLink.is_external ? '_blank' : '_self',
 				buttonRel: '',
 				secButtonText: slide.slide_secondary_button_text || '',
 				secButtonUrl: secLink.url || '#',
+				secButtonTooltip: '',
 				secButtonTarget: secLink.is_external ? '_blank' : '_self',
 				secButtonRel: ''
 			});
@@ -2511,16 +2683,25 @@ class Damena_Hero_Section extends Widget_Base {
 						<#
 						var hasPrimCta = Boolean( first.buttonText );
 						var hasSecCta  = Boolean( showSecondaryButton && first.secButtonText );
+						var previewId  = ( typeof view !== 'undefined' && view && view.getID ) ? view.getID() : 'preview';
+						var primTipId  = 'damena-hero-cta-primary-tip-' + previewId;
+						var secTipId   = 'damena-hero-cta-secondary-tip-' + previewId;
 						#>
 						<div class="damena-hero-cta-row"{{ ( ! hasPrimCta && ! hasSecCta ) ? ' hidden' : '' }}>
-							<a href="{{ first.buttonUrl }}" class="damena-hero-btn damena-hero-btn--primary"{{ ! hasPrimCta ? ' hidden' : '' }}>
-								<span class="damena-hero-btn-text">{{ first.buttonText }}</span>
-							</a>
+							<span class="damena-hero-btn-wrap"{{ ! hasPrimCta ? ' hidden' : '' }}>
+								<a href="{{ first.buttonUrl }}" class="damena-hero-btn damena-hero-btn--primary"{{ ! hasPrimCta ? ' hidden' : '' }}>
+									<span class="damena-hero-btn-text">{{ first.buttonText }}</span>
+								</a>
+								<span class="damena-hero-btn-tooltip" id="{{ primTipId }}" role="tooltip" hidden></span>
+							</span>
 
 							<# if ( showSecondaryButton ) { #>
-								<a href="{{ first.secButtonUrl }}" class="damena-hero-btn damena-hero-btn--secondary"{{ ! hasSecCta ? ' hidden' : '' }}>
-									<span class="damena-hero-secondary-btn-text">{{ first.secButtonText }}</span>
-								</a>
+								<span class="damena-hero-btn-wrap"{{ ! hasSecCta ? ' hidden' : '' }}>
+									<a href="{{ first.secButtonUrl }}" class="damena-hero-btn damena-hero-btn--secondary"{{ ! hasSecCta ? ' hidden' : '' }}>
+										<span class="damena-hero-secondary-btn-text">{{ first.secButtonText }}</span>
+									</a>
+									<span class="damena-hero-btn-tooltip" id="{{ secTipId }}" role="tooltip" hidden></span>
+								</span>
 							<# } #>
 						</div>
 					</div>

@@ -231,8 +231,97 @@
 }
 
 .damena-hero-section-wrapper .damena-hero-cta-row[hidden],
-.damena-hero-section-wrapper .damena-hero-btn[hidden] {
+.damena-hero-section-wrapper .damena-hero-btn-wrap[hidden],
+.damena-hero-section-wrapper .damena-hero-btn[hidden],
+.damena-hero-section-wrapper .damena-hero-btn-tooltip[hidden] {
 	display: none;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-wrap {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-tooltip {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 10px);
+	z-index: 20;
+	width: max-content;
+	max-width: min(280px, calc(100vw - 40px));
+	padding: 6px 10px;
+	border: 1px solid rgba(255, 255, 255, 0.24);
+	border-radius: 8px;
+	background-color: #10273C;
+	color: #FFFFFF;
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 16px;
+	text-align: left;
+	white-space: normal;
+	box-shadow: 0 8px 24px rgba(16, 39, 60, 0.28);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transform: translateY(4px);
+	transition: opacity 0.22s ease-in-out, transform 0.22s ease-in-out, visibility 0s linear 0.22s;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-tooltip.is-align-end {
+	left: auto;
+	right: 0;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-tooltip::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 100%;
+	height: 12px;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-tooltip::after {
+	content: "";
+	position: absolute;
+	left: 20px;
+	bottom: -4px;
+	width: 8px;
+	height: 8px;
+	background-color: #10273C;
+	border-right: 1px solid rgba(255, 255, 255, 0.24);
+	border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+	transform: rotate(45deg);
+	pointer-events: none;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-tooltip.is-align-end::after {
+	left: auto;
+	right: 20px;
+}
+
+.damena-hero-section-wrapper .damena-hero-btn-wrap:not(.is-tooltip-dismissed):hover .damena-hero-btn-tooltip,
+.damena-hero-section-wrapper .damena-hero-btn-wrap:not(.is-tooltip-dismissed) .damena-hero-btn:focus-visible + .damena-hero-btn-tooltip {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: translateY(0);
+	transition: opacity 0.22s ease-in-out, transform 0.22s ease-in-out, visibility 0s linear 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.damena-hero-section-wrapper .damena-hero-btn-tooltip {
+		transform: none;
+		transition: opacity 0.1s ease-in-out, visibility 0s linear 0.1s;
+	}
+
+	.damena-hero-section-wrapper .damena-hero-btn-wrap:not(.is-tooltip-dismissed):hover .damena-hero-btn-tooltip,
+	.damena-hero-section-wrapper .damena-hero-btn-wrap:not(.is-tooltip-dismissed) .damena-hero-btn:focus-visible + .damena-hero-btn-tooltip {
+		transform: none;
+		transition: opacity 0.1s ease-in-out, visibility 0s linear 0s;
+	}
 }
 
 .damena-hero-section-wrapper .damena-hero-btn {

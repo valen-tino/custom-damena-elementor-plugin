@@ -8,6 +8,98 @@
 (function ($) {
 	'use strict';
 
+	var tooltipUidCounter = 0;
+
+	/**
+	 * Convert a URL slug or hash fragment into a readable title-case label.
+	 *
+	 * @param {string} slug Raw slug value.
+	 * @return {string}
+	 */
+	function humanizeUrlSlug(slug) {
+		var text = String(slug || '');
+		try {
+			text = decodeURIComponent(text);
+		} catch (e) {
+			// Keep raw slug if malformed percent encoding.
+		}
+		text = text.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+		if (!text) {
+			return '';
+		}
+		return text.toLowerCase().replace(/\b\w/g, function (ch) {
+			return ch.toUpperCase();
+		});
+	}
+
+	/**
+	 * Client-side fallback tooltip resolver for editor previews or unresolved URLs.
+	 *
+	 * @param {string} rawUrl Destination URL string.
+	 * @return {string}
+	 */
+	function deriveLinkTooltip(rawUrl) {
+		var url = String(rawUrl || '').trim();
+		if (!url || url === '#') {
+			return '';
+		}
+		if (/^mailto:/i.test(url)) {
+			var email = url.slice(7).split('?')[0].trim();
+			return email ? 'Send email to ' + email : 'Send an email';
+		}
+		if (/^tel:/i.test(url)) {
+			var phone = url.slice(4).trim();
+			return phone ? 'Call ' + phone : 'Make a call';
+		}
+		if (url.charAt(0) === '#') {
+			var anchor = humanizeUrlSlug(url.slice(1));
+			return anchor ? 'Click to ' + anchor + ' section' : '';
+		}
+
+		var parsed;
+		try {
+			parsed = new URL(url, window.location.origin);
+		} catch (e) {
+			return '';
+		}
+
+		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+			return '';
+		}
+
+		var urlHost = parsed.hostname.toLowerCase().replace(/^www\./, '');
+		var homeHost = window.location.hostname.toLowerCase().replace(/^www\./, '');
+		if (urlHost && homeHost && urlHost !== homeHost) {
+			return 'Visit ' + urlHost;
+		}
+
+		var trimmedPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
+		var label = '';
+		if (!trimmedPath) {
+			label = 'Home';
+		} else {
+			var segments = trimmedPath.split('/');
+			label = humanizeUrlSlug(segments[segments.length - 1]);
+		}
+		if (!label) {
+			return '';
+		}
+		if (/\bpage$/i.test(label)) {
+			return 'Click to ' + label;
+		}
+		return 'Click to ' + label + ' page';
+	}
+
+	/**
+	 * Normalize whitespace for accessible name comparisons.
+	 *
+	 * @param {string} str Raw string.
+	 * @return {string}
+	 */
+	function normalizeText(str) {
+		return String(str || '').replace(/\s+/g, ' ').trim().toLowerCase();
+	}
+
 	/**
 	 * Initialize a single Damena Hero Section instance.
 	 *
@@ -98,8 +190,21 @@
 		var ctaRowEl = wrapper.querySelector('.damena-hero-cta-row');
 		var primBtnEl = wrapper.querySelector('.damena-hero-btn--primary');
 		var primBtnTextEl = wrapper.querySelector('.damena-hero-btn-text');
+		var primBtnWrapEl = primBtnEl ? primBtnEl.closest('.damena-hero-btn-wrap') : null;
+		var primTooltipEl = primBtnWrapEl ? primBtnWrapEl.querySelector('.damena-hero-btn-tooltip') : null;
 		var secBtnEl = wrapper.querySelector('.damena-hero-btn--secondary');
 		var secBtnTextEl = wrapper.querySelector('.damena-hero-secondary-btn-text');
+		var secBtnWrapEl = secBtnEl ? secBtnEl.closest('.damena-hero-btn-wrap') : null;
+		var secTooltipEl = secBtnWrapEl ? secBtnWrapEl.querySelector('.damena-hero-btn-tooltip') : null;
+		var tooltipWraps = [primBtnWrapEl, secBtnWrapEl].filter(Boolean);
+
+		tooltipWraps.forEach(function (wrapEl, idx) {
+			var tipEl = wrapEl.querySelector('.damena-hero-btn-tooltip');
+			if (tipEl && !tipEl.id) {
+				tooltipUidCounter += 1;
+				tipEl.id = 'damena-hero-cta-tip-' + tooltipUidCounter + '-' + idx;
+			}
+		});
 
 		var prevBtn = wrapper.querySelector('.damena-hero-nav-prev');
 		var nextBtn = wrapper.querySelector('.damena-hero-nav-next');
@@ -269,23 +374,59 @@
 		}
 
 		/**
-		 * Update CTA anchor element cleanly with current slide values.
+		 * Keep CTA tooltip positioned within hero container bounds.
 		 *
+		 * @param {HTMLElement|null} wrapEl Button wrapper element.
+		 */
+		function alignTooltip(wrapEl) {
+			if (!wrapEl) {
+				return;
+			}
+			var tipEl = wrapEl.querySelector('.damena-hero-btn-tooltip');
+			if (!tipEl || tipEl.hidden) {
+				return;
+			}
+			tipEl.classList.remove('is-align-end');
+			var wrapperRect = wrapper.getBoundingClientRect();
+			var tipRect = tipEl.getBoundingClientRect();
+			if (tipRect.right > wrapperRect.right - 16) {
+				tipEl.classList.add('is-align-end');
+				if (tipEl.getBoundingClientRect().left < wrapperRect.left + 16) {
+					tipEl.classList.remove('is-align-end');
+				}
+			}
+		}
+
+		/**
+		 * Update CTA anchor element and its hover/focus tooltip cleanly.
+		 *
+		 * @param {HTMLElement|null} wrapEl Button wrapper element.
 		 * @param {HTMLAnchorElement|null} anchorEl Button anchor element.
 		 * @param {HTMLElement|null} textEl Label span element.
+		 * @param {HTMLElement|null} tooltipEl Sibling tooltip element.
 		 * @param {string} label Button text.
 		 * @param {string} url Destination URL.
+		 * @param {string} tooltipText Server-resolved tooltip copy.
 		 * @param {string} target Link target.
 		 * @param {string} rel Link rel string.
 		 * @param {boolean} allowed Whether button type is enabled globally.
 		 */
-		function syncCtaAnchor(anchorEl, textEl, label, url, target, rel, allowed) {
+		function syncCtaAnchor(wrapEl, anchorEl, textEl, tooltipEl, label, url, tooltipText, target, rel, allowed) {
 			if (!anchorEl) {
 				return false;
 			}
 			var visible = Boolean(allowed && label && String(label).trim() !== '');
+			if (wrapEl) {
+				wrapEl.hidden = !visible;
+				wrapEl.classList.remove('is-tooltip-dismissed');
+			}
 			anchorEl.hidden = !visible;
 			if (!visible) {
+				if (tooltipEl) {
+					tooltipEl.hidden = true;
+					tooltipEl.textContent = '';
+				}
+				anchorEl.removeAttribute('aria-describedby');
 				return false;
 			}
 
@@ -300,6 +441,20 @@
 				anchorEl.setAttribute('rel', rel);
 			} else {
 				anchorEl.removeAttribute('rel');
+			}
+
+			if (tooltipEl) {
+				var resolvedTip = (tooltipText == null ? '' : String(tooltipText).trim()) || deriveLinkTooltip(url);
+				var repeatsName = resolvedTip && normalizeText(resolvedTip) === normalizeText(label);
+				var hasTip = Boolean(resolvedTip && !repeatsName);
+				tooltipEl.textContent = hasTip ? resolvedTip : '';
+				tooltipEl.hidden = !hasTip;
+				tooltipEl.classList.remove('is-align-end');
+				if (hasTip && tooltipEl.id) {
+					anchorEl.setAttribute('aria-describedby', tooltipEl.id);
+				} else {
+					anchorEl.removeAttribute('aria-describedby');
+				}
 			}
 			return true;
 		}
@@ -332,19 +487,25 @@
 			}
 
 			var hasPrim = syncCtaAnchor(
+				primBtnWrapEl,
 				primBtnEl,
 				primBtnTextEl,
+				primTooltipEl,
 				nextSlide.buttonText,
 				nextSlide.buttonUrl,
+				nextSlide.buttonTooltip,
 				nextSlide.buttonTarget,
 				nextSlide.buttonRel,
 				true
 			);
 			var hasSec = syncCtaAnchor(
+				secBtnWrapEl,
 				secBtnEl,
 				secBtnTextEl,
+				secTooltipEl,
 				nextSlide.secButtonText,
 				nextSlide.secButtonUrl,
+				nextSlide.secButtonTooltip,
 				nextSlide.secButtonTarget,
 				nextSlide.secButtonRel,
 				Boolean(settings.show_secondary_button)
@@ -531,6 +692,21 @@
 		}
 
 		function onKeyDown(e) {
+			if (e.key === 'Escape' && tooltipWraps.length) {
+				tooltipWraps.forEach(function (wrapEl) {
+					var isActive = wrapEl.contains(document.activeElement);
+					var isHovered = false;
+					try {
+						isHovered = wrapEl.matches(':hover');
+					} catch (err) {
+						isHovered = false;
+					}
+					if (isActive || isHovered) {
+						wrapEl.classList.add('is-tooltip-dismissed');
+					}
+				});
+				return;
+			}
 			if (!settings.keyboard_nav || totalCount <= 1) {
 				return;
 			}
@@ -599,6 +775,35 @@
 		if (pauseBtn) {
 			pauseBtn.addEventListener('click', onPauseClick);
 		}
+		var tooltipCleanupListeners = [];
+		tooltipWraps.forEach(function (wrapEl) {
+			var onWrapEnter = function () {
+				alignTooltip(wrapEl);
+			};
+			var onWrapLeave = function () {
+				wrapEl.classList.remove('is-tooltip-dismissed');
+			};
+			var onWrapFocusIn = function () {
+				alignTooltip(wrapEl);
+			};
+			var onWrapFocusOut = function (e) {
+				if (e.relatedTarget && wrapEl.contains(e.relatedTarget)) {
+					return;
+				}
+				wrapEl.classList.remove('is-tooltip-dismissed');
+			};
+			wrapEl.addEventListener('mouseenter', onWrapEnter);
+			wrapEl.addEventListener('mouseleave', onWrapLeave);
+			wrapEl.addEventListener('focusin', onWrapFocusIn);
+			wrapEl.addEventListener('focusout', onWrapFocusOut);
+			tooltipCleanupListeners.push(function () {
+				wrapEl.removeEventListener('mouseenter', onWrapEnter);
+				wrapEl.removeEventListener('mouseleave', onWrapLeave);
+				wrapEl.removeEventListener('focusin', onWrapFocusIn);
+				wrapEl.removeEventListener('focusout', onWrapFocusOut);
+			});
+		});
+
 		wrapper.addEventListener('mouseenter', onMouseEnter);
 		wrapper.addEventListener('mouseleave', onMouseLeave);
 		wrapper.addEventListener('focusin', onFocusIn);
@@ -679,6 +884,9 @@
 			if (pauseBtn) {
 				pauseBtn.removeEventListener('click', onPauseClick);
 			}
+			tooltipCleanupListeners.forEach(function (fn) {
+				fn();
+			});
 			wrapper.removeEventListener('mouseenter', onMouseEnter);
 			wrapper.removeEventListener('mouseleave', onMouseLeave);
 			wrapper.removeEventListener('focusin', onFocusIn);
