@@ -233,21 +233,31 @@
 
 /* Individual Process Step */
 .damena-pt-step {
-	opacity: 0;
-	transform: translateY(28px);
-	transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--step-delay, 0ms),
-		transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--step-delay, 0ms);
-}
-
-.damena-pt-step[data-visible="true"] {
-	opacity: 1;
-	transform: translateY(0);
+	/* Keep layout box stationary so scroll measurements never feedback-loop. */
 }
 
 .damena-pt-step-content {
 	display: grid;
 	grid-template-columns: minmax(0, 1.75fr) 95px minmax(0, 1.75fr);
 	gap: 24px;
+	opacity: 0;
+	transform: translateY(28px);
+	pointer-events: none;
+	transition: opacity 380ms cubic-bezier(0.4, 0, 0.2, 1),
+		transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.damena-pt-step[data-position="above"] .damena-pt-step-content {
+	transform: translateY(-28px);
+}
+
+.damena-pt-step[data-visible="true"] .damena-pt-step-content,
+.damena-pt-step:focus-within .damena-pt-step-content {
+	opacity: 1;
+	transform: translateY(0);
+	pointer-events: auto;
+	transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+		transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Alternating Grid Configuration */
@@ -429,7 +439,11 @@
 	background: var(--damena-pt-spine-color);
 	transform: scaleY(0);
 	transform-origin: top;
-	transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 250ms;
+	transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.damena-pt-step[data-position="above"] .damena-pt-route-spine::after {
+	transform-origin: bottom;
 }
 
 .damena-pt-step:last-child .damena-pt-route-spine::after {
@@ -445,16 +459,20 @@
 	background: var(--damena-pt-spine-dot);
 	box-shadow: 0 0 0 0 var(--damena-pt-spine-glow);
 	transform: scale(0);
-	transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 120ms, box-shadow 500ms ease 420ms;
+	transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 260ms ease;
 }
 
-.damena-pt-step[data-visible="true"] .damena-pt-route-spine::after {
+.damena-pt-step[data-visible="true"] .damena-pt-route-spine::after,
+.damena-pt-step:focus-within .damena-pt-route-spine::after {
 	transform: scaleY(1);
+	transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
 }
 
-.damena-pt-step[data-visible="true"] .damena-pt-route-spine span {
+.damena-pt-step[data-visible="true"] .damena-pt-route-spine span,
+.damena-pt-step:focus-within .damena-pt-route-spine span {
 	box-shadow: 0 0 0 8px var(--damena-pt-spine-glow);
 	transform: scale(1);
+	transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1) 100ms, box-shadow 480ms ease 320ms;
 }
 
 /* Step Media */
@@ -696,9 +714,11 @@
 		animation-iteration-count: 1 !important;
 	}
 
-	.damena-pt-step {
+	.damena-pt-step,
+	.damena-pt-step-content {
 		opacity: 1 !important;
 		transform: none !important;
+		pointer-events: auto !important;
 	}
 
 	.damena-pt-route-spine::after {
@@ -712,9 +732,12 @@
 
 /* Elementor Editor Canvas Visibility Safeguard */
 .elementor-editor-active .damena-pt-step,
-.damena-process-timeline-wrapper.is-edit-mode .damena-pt-step {
+.damena-process-timeline-wrapper.is-edit-mode .damena-pt-step,
+.elementor-editor-active .damena-pt-step-content,
+.damena-process-timeline-wrapper.is-edit-mode .damena-pt-step-content {
 	opacity: 1 !important;
 	transform: none !important;
+	pointer-events: auto !important;
 }
 
 .elementor-editor-active .damena-pt-route-spine::after,

@@ -1,6 +1,6 @@
 /**
  * Damena Process Timeline Widget Frontend Controller
- * Handles IntersectionObserver scroll transitions, active tab toggling,
+ * Handles bidirectional scroll-focus step transitions, active tab toggling,
  * responsive sticky positioning, and Elementor lifecycle hooks.
  */
 
@@ -114,32 +114,27 @@
 			$wrapper.addClass('is-edit-mode');
 		}
 
-		// 1. Intersection Observer for Step Scroll Reveal
-		const steps = wrapperEl.querySelectorAll('.damena-pt-step');
-		let stepObserver = null;
+		// 1. Bidirectional Scroll-Focus State for Timeline Steps
+		const listEl = wrapperEl.querySelector('.damena-pt-list');
+		const steps = Array.prototype.slice.call(wrapperEl.querySelectorAll('.damena-pt-step'));
+		const lastStepVisible = new Array(steps.length);
+		const lastStepPosition = new Array(steps.length);
 
-		if ('IntersectionObserver' in window && !isEditMode) {
-			stepObserver = new IntersectionObserver(
-				function (entries) {
-					entries.forEach(function (entry) {
-						if (entry.isIntersecting) {
-							entry.target.setAttribute('data-visible', 'true');
-							stepObserver.unobserve(entry.target);
-						}
-					});
-				},
-				{
-					threshold: 0.12,
-					rootMargin: '0px 0px -40px 0px',
-				}
-			);
+		function setStepState(step, index, visible, position) {
+			const nextVis = visible ? 'true' : 'false';
+			if (lastStepVisible[index] !== nextVis) {
+				lastStepVisible[index] = nextVis;
+				step.setAttribute('data-visible', nextVis);
+			}
+			if (position && lastStepPosition[index] !== position) {
+				lastStepPosition[index] = position;
+				step.setAttribute('data-position', position);
+			}
+		}
 
-			steps.forEach(function (step) {
-				stepObserver.observe(step);
-			});
-		} else {
-			steps.forEach(function (step) {
-				step.setAttribute('data-visible', 'true');
+		if (isEditMode) {
+			steps.forEach(function (step, index) {
+				setStepState(step, index, true, 'below');
 			});
 		}
 
@@ -256,93 +251,157 @@
 			);
 		}
 
-		function updateStickyState() {
+		function updateViewportState() {
 			rafId = null;
 
-			if (!slotEl || !tabsContainerEl || isEditMode || !stickyEnabled) {
+			if (isEditMode) {
+				return;
+			}
+
+			const canRunSticky = Boolean(slotEl && tabsContainerEl && stickyEnabled);
+			const canRunStepFocus = steps.length > 0;
+			if (!canRunSticky && !canRunStepFocus) {
 				return;
 			}
 
 			// Phase 1: Batch all DOM and style reads before any writes to avoid forced reflows.
 			const viewportWidth = window.innerWidth;
 			const viewportHeight = window.innerHeight;
-			readWrapperMetricsIfNeeded(viewportWidth);
+			const headerBottom = getStickyHeaderBottom(wrapperEl, headerSelector, viewportHeight);
 
-			const tabsHeight = tabsContainerEl.offsetHeight;
-			const tabsWidth = tabsContainerEl.offsetWidth;
-			const minFloatSpan = slotEl.offsetTop + slotEl.offsetHeight + tabsHeight + 48;
-			const wrapperHeight = wrapperEl.offsetHeight;
-
+			let tabsHeight = 0;
+			let tabsWidth = 0;
 			let nextState = 'inline';
 			let nextDockX = null;
 			let nextFloatingTop = null;
 
-			if (wrapperHeight > minFloatSpan) {
-				const slotRect = slotEl.getBoundingClientRect();
-				const wrapperRect = wrapperEl.getBoundingClientRect();
-				const headerBottom = getStickyHeaderBottom(wrapperEl, headerSelector, viewportHeight);
+			if (canRunSticky) {
+				readWrapperMetricsIfNeeded(viewportWidth);
 
-				if (cachedMode === 'top') {
-					const floatingTop = Math.round(headerBottom + cachedTopGap);
-					const dockTopViewport =
-						wrapperRect.bottom - cachedBorderBottom - cachedBottomOffset - tabsHeight;
+				tabsHeight = tabsContainerEl.offsetHeight;
+				tabsWidth = tabsContainerEl.offsetWidth;
+				const minFloatSpan = slotEl.offsetTop + slotEl.offsetHeight + tabsHeight + 48;
+				const wrapperHeight = wrapperEl.offsetHeight;
 
-					if (slotRect.top >= floatingTop) {
-						nextState = 'inline';
-					} else if (dockTopViewport > floatingTop) {
-						nextState = 'floating';
-						nextDockX = Math.round(wrapperRect.left + wrapperRect.width / 2) + 'px';
-						nextFloatingTop = floatingTop + 'px';
+				if (wrapperHeight > minFloatSpan) {
+					const slotRect = slotEl.getBoundingClientRect();
+					const wrapperRect = wrapperEl.getBoundingClientRect();
+
+					if (cachedMode === 'top') {
+						const floatingTop = Math.round(headerBottom + cachedTopGap);
+						const dockTopViewport =
+							wrapperRect.bottom - cachedBorderBottom - cachedBottomOffset - tabsHeight;
+
+						if (slotRect.top >= floatingTop) {
+							nextState = 'inline';
+						} else if (dockTopViewport > floatingTop) {
+							nextState = 'floating';
+							nextDockX = Math.round(wrapperRect.left + wrapperRect.width / 2) + 'px';
+							nextFloatingTop = floatingTop + 'px';
+						} else {
+							nextState = 'docked';
+						}
 					} else {
-						nextState = 'docked';
-					}
-				} else {
-					const topTrigger = Math.round(headerBottom);
+						const topTrigger = Math.round(headerBottom);
 
-					if (slotRect.top >= topTrigger) {
-						nextState = 'inline';
-					} else if (wrapperRect.bottom > viewportHeight) {
-						nextState = 'floating';
-						nextDockX = Math.round(wrapperRect.left + wrapperRect.width / 2) + 'px';
-					} else {
-						nextState = 'docked';
+						if (slotRect.top >= topTrigger) {
+							nextState = 'inline';
+						} else if (wrapperRect.bottom > viewportHeight) {
+							nextState = 'floating';
+							nextDockX = Math.round(wrapperRect.left + wrapperRect.width / 2) + 'px';
+						} else {
+							nextState = 'docked';
+						}
 					}
 				}
 			}
 
-			// Phase 2: Commit only changed style variables and classes together.
-			if (tabsHeight > 0) {
-				setCssVarIfChanged(slotEl, '--damena-pt-tabs-slot-h', tabsHeight + 'px');
-			}
-			if (tabsWidth > 0 && currentState === 'inline') {
-				setCssVarIfChanged(slotEl, '--damena-pt-tabs-slot-w', tabsWidth + 'px');
-			}
-			if (nextDockX !== null) {
-				setCssVarIfChanged(tabsContainerEl, '--damena-pt-dock-x', nextDockX);
-			}
-			if (nextFloatingTop !== null) {
-				setCssVarIfChanged(tabsContainerEl, '--damena-pt-floating-top', nextFloatingTop);
+			let listRect = null;
+			let stepRects = null;
+			let effectiveTop = 0;
+			let effectiveBottom = viewportHeight - 40;
+
+			if (canRunStepFocus) {
+				listRect = listEl ? listEl.getBoundingClientRect() : null;
+				effectiveTop = Math.min(Math.max(headerBottom, 0), viewportHeight * 0.35);
+				effectiveBottom = Math.max(effectiveTop + 1, viewportHeight - 40);
+
+				const listInView =
+					!listRect || (listRect.bottom > effectiveTop && listRect.top < effectiveBottom);
+
+				if (listInView) {
+					stepRects = steps.map(function (step) {
+						return step.getBoundingClientRect();
+					});
+				}
 			}
 
-			applyStickyClasses(nextState, cachedMode);
+			// Phase 2: Commit only changed style variables, classes, and step attributes together.
+			if (canRunSticky) {
+				if (tabsHeight > 0) {
+					setCssVarIfChanged(slotEl, '--damena-pt-tabs-slot-h', tabsHeight + 'px');
+				}
+				if (tabsWidth > 0 && currentState === 'inline') {
+					setCssVarIfChanged(slotEl, '--damena-pt-tabs-slot-w', tabsWidth + 'px');
+				}
+				if (nextDockX !== null) {
+					setCssVarIfChanged(tabsContainerEl, '--damena-pt-dock-x', nextDockX);
+				}
+				if (nextFloatingTop !== null) {
+					setCssVarIfChanged(tabsContainerEl, '--damena-pt-floating-top', nextFloatingTop);
+				}
+
+				applyStickyClasses(nextState, cachedMode);
+			}
+
+			if (canRunStepFocus) {
+				const listAboveViewport = listRect ? listRect.bottom <= effectiveTop : false;
+				for (let i = 0; i < steps.length; i++) {
+					if (!stepRects) {
+						setStepState(steps[i], i, false, listAboveViewport ? 'above' : 'below');
+						continue;
+					}
+
+					const rect = stepRects[i];
+					if (rect.height <= 0) {
+						setStepState(steps[i], i, false, 'below');
+						continue;
+					}
+
+					const visibleTop = Math.max(rect.top, effectiveTop);
+					const visibleBottom = Math.min(rect.bottom, effectiveBottom);
+					const visiblePx = Math.max(0, visibleBottom - visibleTop);
+					const minVisiblePx = Math.min(rect.height * 0.12, 80);
+
+					if (visiblePx >= minVisiblePx) {
+						// Preserve previous data-position while entering so slide direction matches scroll.
+						setStepState(steps[i], i, true, null);
+					} else {
+						const position = rect.bottom <= effectiveTop + minVisiblePx ? 'above' : 'below';
+						setStepState(steps[i], i, false, position);
+					}
+				}
+			}
 		}
 
-		function scheduleStickyUpdate() {
+		function scheduleViewportUpdate() {
 			if (rafId !== null) {
 				return;
 			}
-			rafId = window.requestAnimationFrame(updateStickyState);
+			rafId = window.requestAnimationFrame(updateViewportState);
 		}
 
 		function handleMetricsInvalidate() {
 			metricsDirty = true;
-			scheduleStickyUpdate();
+			scheduleViewportUpdate();
 		}
 
-		if (slotEl && tabsContainerEl && stickyEnabled && !isEditMode) {
-			window.addEventListener('scroll', scheduleStickyUpdate, { passive: true });
+		const shouldBindViewport = !isEditMode && (steps.length > 0 || (slotEl && tabsContainerEl && stickyEnabled));
+
+		if (shouldBindViewport) {
+			window.addEventListener('scroll', scheduleViewportUpdate, { passive: true });
 			window.addEventListener('resize', handleMetricsInvalidate, { passive: true });
-			$wrapper.on('damena:process_tab_change.damenaPtSticky', handleMetricsInvalidate);
+			$wrapper.on('damena:process_tab_change.damenaPtState', handleMetricsInvalidate);
 
 			if ('ResizeObserver' in window) {
 				resizeObserver = new ResizeObserver(handleMetricsInvalidate);
@@ -358,13 +417,10 @@
 				}
 			}
 
-			updateStickyState();
+			updateViewportState();
 		}
 
 		wrapperEl._damenaPtCleanup = function () {
-			if (stepObserver) {
-				stepObserver.disconnect();
-			}
 			if (resizeObserver) {
 				resizeObserver.disconnect();
 			}
@@ -372,9 +428,9 @@
 				window.cancelAnimationFrame(rafId);
 				rafId = null;
 			}
-			window.removeEventListener('scroll', scheduleStickyUpdate);
+			window.removeEventListener('scroll', scheduleViewportUpdate);
 			window.removeEventListener('resize', handleMetricsInvalidate);
-			$wrapper.off('damena:process_tab_change.damenaPtSticky');
+			$wrapper.off('damena:process_tab_change.damenaPtState');
 			$tabs.off('click.damenaPt keydown.damenaPt');
 		};
 	}
