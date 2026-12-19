@@ -169,6 +169,10 @@
 	margin-bottom: 14px;
 }
 
+.damena-hero-section-wrapper .damena-hero-subheading-wrap[hidden] {
+	display: none;
+}
+
 .damena-hero-section-wrapper .damena-hero-subheading-title {
 	margin: 0;
 	display: flex;
@@ -179,15 +183,6 @@
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: #FFFFFF;
-}
-
-.damena-hero-section-wrapper .damena-hero-subheading-divider {
-	display: inline-block;
-	width: 28px;
-	height: 2px;
-	background-color: var(--damena-hero-accent);
-	margin-right: 12px;
-	flex-shrink: 0;
 }
 
 /* Main Display Heading */

@@ -964,18 +964,6 @@ class Damena_Hero_Section extends Widget_Base {
 			]
 		);
 
-		$this->add_control(
-			'subcategory_divider_color',
-			[
-				'label'     => esc_html__( 'Accent Divider Color', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::COLOR,
-				'default'   => '#E4BE21',
-				'selectors' => [
-					'{{WRAPPER}} .damena-hero-section-wrapper .damena-hero-subheading-divider' => 'background-color: {{VALUE}};',
-				],
-			]
-		);
-
 		$this->add_responsive_control(
 			'subcategory_bottom_spacing',
 			[
@@ -2215,7 +2203,7 @@ class Damena_Hero_Section extends Widget_Base {
 
 			$slides_data[] = [
 				'id'              => $index,
-				'subcategory'     => ! empty( $slide['slide_subcategory'] ) ? (string) $slide['slide_subcategory'] : '',
+				'subcategory'     => isset( $slide['slide_subcategory'] ) ? trim( (string) $slide['slide_subcategory'] ) : '',
 				'title'           => ! empty( $slide['slide_title'] ) ? $this->sanitize_rich_copy( $slide['slide_title'] ) : '',
 				'plainTitle'      => ! empty( $slide['slide_title'] ) ? wp_strip_all_tags( (string) $slide['slide_title'] ) : '',
 				'singleTitle'     => ! empty( $slide['slide_card_title'] ) ? (string) $slide['slide_card_title'] : ( ! empty( $slide['slide_title'] ) ? wp_strip_all_tags( (string) $slide['slide_title'] ) : '' ),
@@ -2287,10 +2275,10 @@ class Damena_Hero_Section extends Widget_Base {
 					     aria-roledescription="slide"
 					     aria-label="<?php echo esc_attr( sprintf( __( 'Slide 1 of %d', 'custom-damena-elementor-plugin' ), $total_slides ) ); ?>">
 
-						<?php if ( $show_subcategory && '' !== $first['subcategory'] ) : ?>
-							<div class="damena-hero-subheading-wrap">
+						<?php if ( $show_subcategory ) : ?>
+							<?php $has_subcategory = '' !== $first['subcategory']; ?>
+							<div class="damena-hero-subheading-wrap"<?php echo ! $has_subcategory ? ' hidden' : ''; ?>>
 								<p class="damena-hero-subheading-title">
-									<span class="damena-hero-subheading-divider" aria-hidden="true"></span>
 									<span class="damena-hero-subcategory-text"><?php echo esc_html( $first['subcategory'] ); ?></span>
 								</p>
 							</div>
@@ -2451,7 +2439,7 @@ class Damena_Hero_Section extends Widget_Base {
 			var secLink  = slide.slide_secondary_button_link || {};
 			slidesData.push({
 				id: index,
-				subcategory: slide.slide_subcategory || '',
+				subcategory: String( slide.slide_subcategory == null ? '' : slide.slide_subcategory ).trim(),
 				title: safeMultiline( slide.slide_title || '' ),
 				plainTitle: _.escape( String( slide.slide_title || '' ).replace( /<[^>]*>/g, '' ) ),
 				singleTitle: slide.slide_card_title || String( slide.slide_title || '' ).replace( /<[^>]*>/g, '' ),
@@ -2504,10 +2492,9 @@ class Damena_Hero_Section extends Widget_Base {
 			<div class="damena-hero-inner">
 				<div class="damena-hero-left">
 					<div class="damena-hero-copy" role="group" aria-roledescription="slide" aria-label="Slide 1 of {{ totalSlides }}">
-						<# if ( showSubcategory && first.subcategory ) { #>
-							<div class="damena-hero-subheading-wrap">
+						<# if ( showSubcategory ) { #>
+							<div class="damena-hero-subheading-wrap"{{ ! first.subcategory ? ' hidden' : '' }}>
 								<p class="damena-hero-subheading-title">
-									<span class="damena-hero-subheading-divider" aria-hidden="true"></span>
 									<span class="damena-hero-subcategory-text">{{ first.subcategory }}</span>
 								</p>
 							</div>

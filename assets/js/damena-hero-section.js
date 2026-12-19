@@ -91,6 +91,7 @@
 		// Scoped DOM nodes
 		var mediaSlides = Array.prototype.slice.call(wrapper.querySelectorAll('.damena-hero-media-slide'));
 		var copyEl = wrapper.querySelector('.damena-hero-copy');
+		var subcategoryWrap = wrapper.querySelector('.damena-hero-subheading-wrap');
 		var subcategoryText = wrapper.querySelector('.damena-hero-subcategory-text');
 		var titleEl = wrapper.querySelector('.damena-hero-title');
 		var descEl = wrapper.querySelector('.damena-hero-desc');
@@ -315,8 +316,13 @@
 				return;
 			}
 
+			var subVal = nextSlide.subcategory == null ? '' : String(nextSlide.subcategory).trim();
+			var hasSub = Boolean(settings.show_subcategory && subVal !== '');
+			if (subcategoryWrap) {
+				subcategoryWrap.hidden = !hasSub;
+			}
 			if (subcategoryText) {
-				subcategoryText.textContent = nextSlide.subcategory || '';
+				subcategoryText.textContent = hasSub ? subVal : '';
 			}
 			if (titleEl) {
 				titleEl.innerHTML = nextSlide.title || '';
