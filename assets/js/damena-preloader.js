@@ -108,7 +108,7 @@
       if (!el || el === target || el.contains(target) || target.contains(el)) {
         continue;
       }
-      if (el.closest && el.closest('.elementor-sticky__spacer')) {
+      if (el.closest && (el.closest('.elementor-sticky__spacer') || el.closest('dialog.damena-mm-dialog'))) {
         continue;
       }
 

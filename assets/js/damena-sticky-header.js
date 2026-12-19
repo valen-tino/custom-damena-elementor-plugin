@@ -29,6 +29,9 @@
 		);
 
 		headers.forEach( function ( el ) {
+			if ( el.closest && el.closest( 'dialog.damena-mm-dialog' ) ) {
+				return;
+			}
 			el.classList.toggle( 'damena-sticky-header--scrolled', isScrolled );
 		} );
 	}

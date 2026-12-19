@@ -205,7 +205,7 @@ class Damena_Mobile_Menu extends Widget_Base {
 					'top-layer' => esc_html__( 'Top Layer Modal (Above Sticky Header)', 'custom-damena-elementor-plugin' ),
 					'z-index'   => esc_html__( 'Z-Index Overlay (Uses Drawer Z-Index)', 'custom-damena-elementor-plugin' ),
 				],
-				'description' => esc_html__( 'Top Layer uses native modal rendering so the drawer clears sticky headers (z-index 99990).', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Top Layer uses native modal rendering so the drawer clears sticky headers (z-index 9990–99990) and the WP Admin Bar (99999).', 'custom-damena-elementor-plugin' ),
 			]
 		);
 
@@ -329,12 +329,13 @@ class Damena_Mobile_Menu extends Widget_Base {
 		$this->add_control(
 			'drawer_z_index',
 			[
-				'label'     => esc_html__( 'Drawer Z-Index', 'custom-damena-elementor-plugin' ),
-				'type'      => Controls_Manager::NUMBER,
-				'min'       => 1,
-				'max'       => 999999,
-				'default'   => 999,
-				'selectors' => [
+				'label'       => esc_html__( 'Drawer Z-Index', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 1,
+				'max'         => 999999,
+				'default'     => 100000,
+				'description' => esc_html__( 'Used when Drawer Layering is Z-Index Overlay. Must exceed .elementor-location-header (99990) and #wpadminbar (99999), while staying below the preloader (9999999).', 'custom-damena-elementor-plugin' ),
+				'selectors'   => [
 					'{{WRAPPER}} .damena-mm-dialog, .damena-mm-dialog-{{ID}}' => '--damena-mm-z-index: {{VALUE}}; z-index: {{VALUE}};',
 				],
 			]
@@ -495,7 +496,7 @@ class Damena_Mobile_Menu extends Widget_Base {
 		}
 
 		if ( '' !== trim( (string) $rendered ) ) {
-			$rendered = $this->neutralize_popup_template_markup( (string) $rendered );
+			$rendered = $this->neutralize_embedded_template_markup( (string) $rendered );
 		}
 
 		return [
@@ -505,49 +506,114 @@ class Damena_Mobile_Menu extends Widget_Base {
 	}
 
 	/**
-	 * Neutralize Elementor Popup wrapper hooks when a Popup template is embedded inline.
+	 * Neutralize Elementor Popup, Header location, and Sticky hooks when a template is embedded inline.
 	 *
-	 * PRO Elements / Elementor Pro initializes `[data-elementor-type="popup"]` elements on load
-	 * and detaches them out of `.damena-mm-template-content` into `#elementor-popup-modal-{id}`.
-	 * Switching the wrapper type to `section` and renaming `elementor-location-popup` keeps
-	 * `.elementor` and `.elementor-{id}` intact so post CSS and inner widgets still render inside `<dialog>`.
+	 * - PRO Elements / Elementor Pro initializes `[data-elementor-type="popup"]` elements on load
+	 *   and detaches them out of `.damena-mm-template-content` into `#elementor-popup-modal-{id}`.
+	 * - Embedded Header templates carrying `elementor-location-header` match global header z-index
+	 *   and scrolled-background rules (`damena-sticky-header.css`, `damena-auth-bar.css`).
+	 * - Elementor `sticky` settings inside `<dialog>` pin containers with `position: fixed` and stale
+	 *   pixel widths inside `.damena-mm-panel`, while cloning `.elementor-sticky__spacer` duplicates.
+	 *
+	 * `.elementor`, `.elementor-{id}`, and `.sticky-menu` remain intact so template CSS still applies.
 	 *
 	 * @param string $html Rendered template HTML.
 	 * @return string
 	 */
-	private function neutralize_popup_template_markup( string $html ): string {
-		if ( '' === $html || false === stripos( $html, 'popup' ) ) {
+	private function neutralize_embedded_template_markup( string $html ): string {
+		if ( '' === $html ) {
 			return $html;
 		}
 
-		$updated_type = preg_replace(
-			'/(<[a-z][a-z0-9:-]*\b[^>]*?\bdata-elementor-type\s*=\s*)(["\'])popup\2/i',
-			'$1$2section$2',
-			$html
-		);
-		if ( is_string( $updated_type ) ) {
-			$html = $updated_type;
+		if ( false !== stripos( $html, 'popup' ) ) {
+			$updated_type = preg_replace(
+				'/(<[a-z][a-z0-9:-]*\b[^>]*?\bdata-elementor-type\s*=\s*)(["\'])popup\2/i',
+				'$1$2section$2',
+				$html
+			);
+			if ( is_string( $updated_type ) ) {
+				$html = $updated_type;
+			}
 		}
 
-		$updated_classes = preg_replace_callback(
-			'/(<[a-z][a-z0-9:-]*\b[^>]*?\bclass\s*=\s*)(["\'])([^"\']*)\2/i',
-			static function ( array $matches ): string {
-				$classes = preg_split( '/\s+/', trim( $matches[3] ) );
-				if ( ! is_array( $classes ) || ! in_array( 'elementor-location-popup', $classes, true ) ) {
-					return $matches[0];
-				}
-				$classes = array_map(
-					static function ( string $cls ): string {
-						return 'elementor-location-popup' === $cls ? 'damena-mm-popup-body' : $cls;
-					},
-					$classes
-				);
-				return $matches[1] . $matches[2] . implode( ' ', $classes ) . $matches[2];
-			},
-			$html
-		);
-		if ( is_string( $updated_classes ) ) {
-			$html = $updated_classes;
+		if ( false !== strpos( $html, 'elementor-location-popup' ) || false !== strpos( $html, 'elementor-location-header' ) ) {
+			$updated_classes = preg_replace_callback(
+				'/(<[a-z][a-z0-9:-]*\b[^>]*?\bclass\s*=\s*)(["\'])([^"\']*)\2/i',
+				static function ( array $matches ): string {
+					$classes = preg_split( '/\s+/', trim( $matches[3] ) );
+					if ( ! is_array( $classes ) ) {
+						return $matches[0];
+					}
+					$has_popup  = in_array( 'elementor-location-popup', $classes, true );
+					$has_header = in_array( 'elementor-location-header', $classes, true );
+					if ( ! $has_popup && ! $has_header ) {
+						return $matches[0];
+					}
+					$classes = array_map(
+						static function ( string $cls ): string {
+							if ( 'elementor-location-popup' === $cls ) {
+								return 'damena-mm-popup-body';
+							}
+							if ( 'elementor-location-header' === $cls ) {
+								return 'damena-mm-header-body';
+							}
+							return $cls;
+						},
+						$classes
+					);
+					return $matches[1] . $matches[2] . implode( ' ', $classes ) . $matches[2];
+				},
+				$html
+			);
+			if ( is_string( $updated_classes ) ) {
+				$html = $updated_classes;
+			}
+		}
+
+		if ( false !== stripos( $html, 'sticky' ) && false !== stripos( $html, 'data-settings' ) ) {
+			$sticky_keys = [
+				'sticky',
+				'sticky_on',
+				'sticky_offset',
+				'sticky_effects_offset',
+				'sticky_anchor_link_offset',
+				'sticky_parent',
+			];
+			$updated_settings = preg_replace_callback(
+				'/(<[a-z][a-z0-9:-]*\b[^>]*?\bdata-settings\s*=\s*)(?:"([^"]*)"|\'([^\']*)\')/is',
+				static function ( array $matches ) use ( $sticky_keys ): string {
+					$has_single = isset( $matches[3] ) && '' !== $matches[3];
+					$quote      = $has_single ? "'" : '"';
+					$raw        = $has_single ? $matches[3] : ( $matches[2] ?? '' );
+					if ( '' === $raw || false === stripos( $raw, 'sticky' ) ) {
+						return $matches[0];
+					}
+					$decoded  = html_entity_decode( $raw, ENT_QUOTES, 'UTF-8' );
+					$settings = json_decode( $decoded, true );
+					if ( ! is_array( $settings ) ) {
+						return $matches[0];
+					}
+					$changed = false;
+					foreach ( $sticky_keys as $key ) {
+						if ( array_key_exists( $key, $settings ) ) {
+							unset( $settings[ $key ] );
+							$changed = true;
+						}
+					}
+					if ( ! $changed ) {
+						return $matches[0];
+					}
+					$encoded = empty( $settings ) ? '{}' : wp_json_encode( $settings );
+					if ( ! is_string( $encoded ) ) {
+						return $matches[0];
+					}
+					return $matches[1] . $quote . esc_attr( $encoded ) . $quote;
+				},
+				$html
+			);
+			if ( is_string( $updated_settings ) ) {
+				$html = $updated_settings;
+			}
 		}
 
 		return $html;

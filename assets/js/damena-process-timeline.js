@@ -45,7 +45,11 @@
 		}
 
 		candidates.forEach(function (el) {
-			if (wrapperEl.contains(el) || el.closest('.elementor-sticky__spacer')) {
+			if (
+				wrapperEl.contains(el) ||
+				el.closest('.elementor-sticky__spacer') ||
+				el.closest('dialog.damena-mm-dialog')
+			) {
 				return;
 			}
 			const style = window.getComputedStyle(el);

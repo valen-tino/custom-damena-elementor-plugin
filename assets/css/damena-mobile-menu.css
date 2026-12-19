@@ -97,7 +97,7 @@ dialog.damena-mm-dialog {
 	--damena-mm-drawer-bg: #fbf8f1;
 	--damena-mm-drawer-padding: 0px;
 	--damena-mm-backdrop: rgba(16, 39, 60, 0.52);
-	--damena-mm-z-index: 999;
+	--damena-mm-z-index: 100000;
 	box-sizing: border-box;
 	inset: 0;
 	width: 100%;
@@ -110,7 +110,7 @@ dialog.damena-mm-dialog {
 	border: 0;
 	background: transparent;
 	overflow: hidden;
-	z-index: var(--damena-mm-z-index, 999);
+	z-index: var(--damena-mm-z-index, 100000);
 }
 
 dialog.damena-mm-dialog[open] {
@@ -232,6 +232,27 @@ dialog.damena-mm-dialog.is-closing[data-position="fullscreen"] .damena-mm-panel 
 	z-index: auto !important;
 }
 
+/* Neutralize accidental Elementor Sticky artifacts if an embedded header template
+   still carries sticky hooks from cache or client-side injection. */
+.damena-mm-template-content .elementor-sticky__spacer {
+	display: none !important;
+}
+
+.damena-mm-template-content .elementor-sticky,
+.damena-mm-template-content .elementor-sticky--active {
+	position: static !important;
+	top: auto !important;
+	bottom: auto !important;
+	width: 100% !important;
+	max-width: 100% !important;
+	margin-top: 0 !important;
+	z-index: auto !important;
+}
+
+.damena-mm-template-content .sticky-menu {
+	z-index: auto !important;
+}
+
 /* Reveal Elementor entrance-animated widgets inside an open drawer */
 dialog.damena-mm-dialog.is-open .damena-mm-template-content .elementor-invisible,
 dialog.damena-mm-dialog.is-editor-preview .damena-mm-template-content .elementor-invisible {
@@ -254,7 +275,7 @@ dialog.damena-mm-dialog.is-editor-preview .damena-mm-template-content .elementor
 /* Editor Canvas Preview Mode */
 dialog.damena-mm-dialog.is-editor-preview[open] {
 	position: fixed;
-	z-index: var(--damena-mm-z-index, 999);
+	z-index: var(--damena-mm-z-index, 100000);
 	background-color: var(--damena-mm-backdrop, rgba(16, 39, 60, 0.52));
 }
 
