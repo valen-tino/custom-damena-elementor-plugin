@@ -3,7 +3,7 @@
  * CLI Runner for Damena Fish Products Batch Importer
  *
  * Usage:
- *   php cli-import.php [--dry-run] [--csv=/path/to/custom.csv]
+ *   php cli-import.php [--dry-run] [--update-only] [--preserve-published] [--csv=/path/to/custom.csv]
  */
 
 // Attempt to locate and load wp-load.php
@@ -45,11 +45,11 @@ if ( ! defined( 'DAMENA_EWE_PATH' ) ) {
 
 require_once __DIR__ . '/class-damena-fish-importer.php';
 
-// Parse CLI options
-$options              = getopt( '', [ 'dry-run', 'update-only', 'overwrite-published', 'csv::' ] );
+// Parse CLI options (diff-only updates apply to both publish & draft by default)
+$options              = getopt( '', [ 'dry-run', 'update-only', 'preserve-published', 'overwrite-published', 'csv::' ] );
 $dry_run              = isset( $options['dry-run'] );
 $update_existing_only = isset( $options['update-only'] );
-$preserve_published   = ! isset( $options['overwrite-published'] );
+$preserve_published   = isset( $options['preserve-published'] ) && ! isset( $options['overwrite-published'] );
 $csv_path             = isset( $options['csv'] ) ? $options['csv'] : null;
 
 echo "\033[34m=====================================================\033[0m\n";

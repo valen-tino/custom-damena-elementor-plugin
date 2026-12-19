@@ -136,7 +136,7 @@ class Damena_Fish_Importer_Admin {
 			<div class="damena-control-panel">
 				<h2><?php esc_html_e( 'Execute Batch Import', 'custom-damena-elementor-plugin' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'The importer automatically checks if products exist (by Title or Latin Name) and idempotently updates them to prevent duplicates. Taxonomies and Elementor placeholder gallery images are registered automatically.', 'custom-damena-elementor-plugin' ); ?>
+					<?php esc_html_e( 'The importer matches existing products (by verified Post ID, Original Title, Title, or Latin Name) and applies diff-only updates across both published and draft posts — touching only fields and taxonomy terms that actually changed while preserving post statuses, live slugs, and existing images.', 'custom-damena-elementor-plugin' ); ?>
 				</p>
 
 				<form id="damena-import-form" enctype="multipart/form-data">
@@ -148,7 +148,7 @@ class Damena_Fish_Importer_Admin {
 							<strong><?php esc_html_e( 'Upload Custom CSV (Optional):', 'custom-damena-elementor-plugin' ); ?></strong>
 						</label>
 						<input type="file" name="custom_csv" id="custom_csv" accept=".csv">
-						<span class="description"><?php esc_html_e( 'Leave empty to use the bundled 56 fish products dataset (13 published, 43 draft). Existing post statuses and curated published copy are preserved automatically.', 'custom-damena-elementor-plugin' ); ?></span>
+						<span class="description"><?php esc_html_e( 'Leave empty to use the bundled audit-revised v2 dataset (56 active fish products: 13 published, 43 draft). Updates only changed fields across both published and draft posts; trash rows are skipped automatically.', 'custom-damena-elementor-plugin' ); ?></span>
 					</div>
 
 					<div class="form-actions">
@@ -322,7 +322,10 @@ class Damena_Fish_Importer_Admin {
 									$('#stat-products-count').text(response.data.count);
 								}
 								appendLog('--------------------------------------------------', 'info');
-								appendLog('COMPLETED: ' + response.data.count + ' products synchronized (' + (response.data.published_count || 0) + ' published, ' + (response.data.draft_count || 0) + ' draft).', 'success');
+								var diffSummary = (typeof response.data.updated_count !== 'undefined')
+									? ' — ' + response.data.created_count + ' created, ' + response.data.updated_count + ' updated, ' + response.data.unchanged_count + ' unchanged, ' + (response.data.skipped_count || 0) + ' skipped'
+									: '';
+								appendLog('COMPLETED: ' + response.data.count + ' products processed (' + (response.data.published_count || 0) + ' published, ' + (response.data.draft_count || 0) + ' draft)' + diffSummary + '.', 'success');
 							}
 						} else {
 							appendLog('Import error: ' + (response.data || 'Unknown server response'), 'error');

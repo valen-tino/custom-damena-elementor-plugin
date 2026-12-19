@@ -56,6 +56,13 @@ class Damena_Fish_Importer {
 	private $logs = [];
 
 	/**
+	 * Count of non-active (e.g. trash) rows skipped during the most recent parse_csv() call.
+	 *
+	 * @var int
+	 */
+	private $skipped_csv_rows = 0;
+
+	/**
 	 * Log a message.
 	 *
 	 * @param string $message
@@ -79,14 +86,12 @@ class Damena_Fish_Importer {
 	}
 
 	/**
-	 * Ensure Taxonomies Terms are Populated.
+	 * Canonical taxonomy term definitions used by both seeding and v2 name-to-slug mapping.
 	 *
-	 * Creates all required terms for fish-source, fish-cut, and fish-type taxonomies.
-	 *
-	 * @return array Map of taxonomy => [ slug => term_id ]
+	 * @return array<string, array<string, array{name: string, description: string}>>
 	 */
-	public function seed_taxonomies() {
-		$taxonomy_data = [
+	private function get_taxonomy_definitions() {
+		return [
 			'fish-source' => [
 				'wild-caught' => [
 					'name'        => 'Wild Caught',
@@ -362,8 +367,18 @@ class Damena_Fish_Importer {
 				],
 			],
 		];
+	}
 
-		$term_map = [];
+	/**
+	 * Ensure Taxonomies Terms are Populated.
+	 *
+	 * Creates all required terms for fish-source, fish-cut, and fish-type taxonomies.
+	 *
+	 * @return array Map of taxonomy => [ slug => term_id ]
+	 */
+	public function seed_taxonomies() {
+		$taxonomy_data = $this->get_taxonomy_definitions();
+		$term_map      = [];
 
 		foreach ( $taxonomy_data as $taxonomy => $terms ) {
 			if ( ! taxonomy_exists( $taxonomy ) ) {
@@ -585,13 +600,15 @@ class Damena_Fish_Importer {
 	/**
 	 * Parse CSV File into Structured Associative Array.
 	 *
-	 * Supports header-mapped 18-column expanded CSV (plus 17-column raw sheets with
-	 * sub-headers and typo aliases) as well as legacy 13-column CSV uploads.
+	 * Supports the audit-revised v2 schema (23-col bundled or full 43-col export),
+	 * expanded 18/19-column CSVs, and legacy 13-column CSV uploads.
 	 *
 	 * @param string $csv_path Path to CSV file
 	 * @return array List of parsed product records
 	 */
 	public function parse_csv( $csv_path ) {
+		$this->skipped_csv_rows = 0;
+
 		if ( ! file_exists( $csv_path ) ) {
 			$this->log( "CSV file not found: {$csv_path}", 'error' );
 			return [];
@@ -618,11 +635,81 @@ class Damena_Fish_Importer {
 		$header_map  = $schema['header_map'];
 		$start_index = $schema['start_index'];
 		$is_legacy   = $schema['is_legacy'];
+		$is_audit_v2 = $schema['is_audit_v2'];
 		$products    = [];
 
 		for ( $i = $start_index; $i < count( $rows ); $i++ ) {
 			$row = $rows[ $i ];
 			if ( empty( array_filter( $row, static function ( $cell ) { return '' !== trim( (string) $cell ); } ) ) ) {
+				continue;
+			}
+
+			if ( $is_audit_v2 ) {
+				$raw_status = strtolower( trim( $this->get_csv_cell( $row, $header_map, 'post_status' ) ) );
+				$csv_post_id = (int) $this->get_csv_cell( $row, $header_map, 'post_id' );
+				$raw_title   = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'title' ) );
+
+				if ( ! in_array( $raw_status, [ 'publish', 'draft' ], true ) ) {
+					$this->skipped_csv_rows++;
+					$this->log( "[Skipped CSV Row] Ignoring non-active status '{$raw_status}' for '{$raw_title}' (Post ID: {$csv_post_id})", 'warning' );
+					continue;
+				}
+
+				if ( '' === $raw_title ) {
+					continue;
+				}
+
+				$original_title   = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'original_title' ) );
+				$raw_slug         = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'slug' ) );
+				$raw_sugg_slug    = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'suggested_slug' ) );
+				$slug             = function_exists( 'sanitize_title' ) ? sanitize_title( $raw_slug ) : trim( preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $raw_slug ) ), '-' );
+				$suggested_slug   = function_exists( 'sanitize_title' ) ? sanitize_title( $raw_sugg_slug ) : trim( preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $raw_sugg_slug ) ), '-' );
+				$content_encoded  = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'content_encoded' ) );
+				$description      = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'fish_description' ) );
+				$latin_name       = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'latin_name' ) );
+				$origin           = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'origin' ) );
+				$harvesting       = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'harvesting_method' ) );
+				$sustain          = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'sustainability' ) );
+				$fresh_packaging  = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'packaging_fresh' ) );
+				$frozen_packaging = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'packaging_frozen' ) );
+				$fresh_shelf_life = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'shelf_life_fresh' ) );
+				$frozen_shelf_life = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'shelf_life_frozen' ) );
+				$color            = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'color' ) );
+				$texture          = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'texture' ) );
+				$flavor           = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'flavor' ) );
+				$cooking          = $this->clean_audit_v2_text( $this->get_csv_cell( $row, $header_map, 'best_cooking_methods' ) );
+				$source_slugs     = $this->parse_taxonomy_names_to_slugs( 'fish-source', $this->get_csv_cell( $row, $header_map, 'tax_fish_source' ) );
+				$type_slugs       = $this->parse_taxonomy_names_to_slugs( 'fish-type', $this->get_csv_cell( $row, $header_map, 'tax_fish_type' ) );
+				$cut_slugs        = $this->parse_taxonomy_names_to_slugs( 'fish-cut', $this->get_csv_cell( $row, $header_map, 'tax_fish_cut' ) );
+
+				$products[] = [
+					'is_audit_v2'            => true,
+					'post_id'                => $csv_post_id,
+					'title'                  => $raw_title,
+					'original_title'         => $original_title,
+					'slug'                   => $slug,
+					'suggested_slug'         => '' !== $suggested_slug ? $suggested_slug : $slug,
+					'latin_name'             => $latin_name,
+					'post_status'            => $raw_status,
+					'origin'                 => $origin,
+					'harvesting_method'      => $harvesting,
+					'sustainability'         => $sustain,
+					'post_content'           => '' !== $content_encoded ? $content_encoded : $this->format_paragraphs( $description ),
+					'fish_description'       => $description,
+					'fresh_packing_methods'  => $fresh_packaging,
+					'frozen_packing_methods' => $frozen_packaging,
+					'cut_trim'               => '',
+					'fresh_shelf_life'       => $fresh_shelf_life,
+					'frozen_shelf_life'      => $frozen_shelf_life,
+					'color'                  => $color,
+					'best_cooking'           => $cooking,
+					'texture'                => $texture,
+					'flavor'                 => $flavor,
+					'source_slug'            => ! empty( $source_slugs ) ? $source_slugs[0] : 'wild-caught',
+					'source_slugs'           => $source_slugs,
+					'cut_slugs'              => $cut_slugs,
+					'type_slugs'             => $type_slugs,
+				];
 				continue;
 			}
 
@@ -678,12 +765,18 @@ class Damena_Fish_Importer {
 			$cut_slugs    = $this->parse_cut_slugs( $cut_trim, $is_legacy );
 
 			$products[] = [
+				'is_audit_v2'            => false,
+				'post_id'                => 0,
 				'title'                  => $title,
+				'original_title'         => '',
+				'slug'                   => '',
+				'suggested_slug'         => '',
 				'latin_name'             => $latin_name,
 				'post_status'            => $post_status,
 				'origin'                 => ! empty( $origin ) ? $origin : 'Indonesian Waters (WIO)',
 				'harvesting_method'      => $harvesting,
 				'sustainability'         => $sustain,
+				'post_content'           => $this->format_paragraphs( $description ),
 				'fish_description'       => $description,
 				'fresh_packing_methods'  => $fresh_packaging,
 				'frozen_packing_methods' => $frozen_packaging,
@@ -705,42 +798,64 @@ class Damena_Fish_Importer {
 	}
 
 	/**
-	 * Detect CSV header schema (expanded header-mapped vs. legacy positional 13-col).
+	 * Detect CSV header schema (audit-revised v2 vs. expanded 18/19-col vs. legacy 13-col).
 	 *
 	 * @param array $rows Raw CSV rows.
-	 * @return array{header_map: array<string, int>, start_index: int, is_legacy: bool}
+	 * @return array{header_map: array<string, int>, start_index: int, is_legacy: bool, is_audit_v2: bool}
 	 */
 	private function detect_csv_schema( array $rows ) {
-		$first_row  = array_map( 'trim', $rows[0] );
+		$first_row = array_map( 'trim', $rows[0] );
+		// Strip UTF-8 BOM from the first header cell when present (e.g. direct spreadsheet/audit exports).
+		if ( isset( $first_row[0] ) ) {
+			$first_row[0] = preg_replace( '/^\xEF\xBB\xBF/', '', $first_row[0] );
+		}
 		$second_row = isset( $rows[1] ) ? array_map( 'trim', $rows[1] ) : [];
 
 		$aliases = [
-			'common name'          => 'common_name',
-			'scientific name'      => 'latin_name',
-			'post status'          => 'post_status',
-			'catch source'         => 'catch_source',
-			'fish type'            => 'fish_type',
-			'website label'        => 'website_label',
-			'country origin'       => 'origin',
-			'country oroigin'      => 'origin',
-			'origin'               => 'origin',
-			'harvesting method'    => 'harvesting_method',
-			'sustainability'       => 'sustainability',
-			'fish description'     => 'fish_description',
-			'packaging fresh'      => 'packaging_fresh',
-			'packaging frozen'     => 'packaging_frozen',
-			'packaging'            => 'packaging_fresh',
-			'cut & trim'           => 'cut_trim',
-			'shelf life fresh'     => 'shelf_life_fresh',
-			'shelf life frozen'    => 'shelf_life_frozen',
-			'shelf life'           => 'shelf_life_fresh',
-			'color'                => 'color',
-			'known your fish color' => 'color',
-			'best cooking methods' => 'best_cooking_methods',
-			'texture'              => 'texture',
-			'texutre'              => 'texture',
-			'flavor'               => 'flavor',
-			'flavour'              => 'flavor',
+			'post id'                => 'post_id',
+			'status'                 => 'post_status',
+			'title'                  => 'title',
+			'original title'         => 'original_title',
+			'slug'                   => 'slug',
+			'suggested slug'         => 'suggested_slug',
+			'content_encoded'        => 'content_encoded',
+			'fish_description'       => 'fish_description',
+			'latin_name'             => 'latin_name',
+			'harvesting_method'      => 'harvesting_method',
+			'fresh_packing_methods'  => 'packaging_fresh',
+			'frozen_packing_methods' => 'packaging_frozen',
+			'fresh_shelf_life'       => 'shelf_life_fresh',
+			'frozen_shelf_life'      => 'shelf_life_frozen',
+			'best_cooking_methods'   => 'best_cooking_methods',
+			'tax_fish_type'          => 'tax_fish_type',
+			'tax_fish_source'        => 'tax_fish_source',
+			'tax_fish_cut'           => 'tax_fish_cut',
+			'common name'            => 'common_name',
+			'scientific name'        => 'latin_name',
+			'post status'            => 'post_status',
+			'catch source'           => 'catch_source',
+			'fish type'              => 'fish_type',
+			'website label'          => 'website_label',
+			'country origin'         => 'origin',
+			'country oroigin'        => 'origin',
+			'origin'                 => 'origin',
+			'harvesting method'      => 'harvesting_method',
+			'sustainability'         => 'sustainability',
+			'fish description'       => 'fish_description',
+			'packaging fresh'        => 'packaging_fresh',
+			'packaging frozen'       => 'packaging_frozen',
+			'packaging'              => 'packaging_fresh',
+			'cut & trim'             => 'cut_trim',
+			'shelf life fresh'       => 'shelf_life_fresh',
+			'shelf life frozen'      => 'shelf_life_frozen',
+			'shelf life'             => 'shelf_life_fresh',
+			'color'                  => 'color',
+			'known your fish color'  => 'color',
+			'best cooking methods'   => 'best_cooking_methods',
+			'texture'                => 'texture',
+			'texutre'                => 'texture',
+			'flavor'                 => 'flavor',
+			'flavour'                => 'flavor',
 		];
 
 		$header_map  = [];
@@ -766,18 +881,329 @@ class Damena_Fish_Importer {
 			}
 		}
 
-		$is_expanded = isset( $header_map['catch_source'] )
+		$is_audit_v2 = isset( $header_map['content_encoded'] )
+			|| isset( $header_map['tax_fish_source'] )
+			|| isset( $header_map['tax_fish_type'] )
+			|| isset( $header_map['tax_fish_cut'] )
+			|| ( isset( $header_map['title'] ) && isset( $header_map['latin_name'] ) );
+
+		$is_expanded = ! $is_audit_v2 && (
+			isset( $header_map['catch_source'] )
 			|| isset( $header_map['fish_type'] )
 			|| isset( $header_map['post_status'] )
 			|| isset( $header_map['shelf_life_fresh'] )
 			|| isset( $header_map['shelf_life_frozen'] )
-			|| isset( $header_map['packaging_frozen'] );
+			|| isset( $header_map['packaging_frozen'] )
+		);
 
 		return [
 			'header_map'  => $header_map,
 			'start_index' => $start_index,
-			'is_legacy'   => ! $is_expanded,
+			'is_legacy'   => ! $is_audit_v2 && ! $is_expanded,
+			'is_audit_v2' => $is_audit_v2,
 		];
+	}
+
+	/**
+	 * Gently clean audited v2 CSV values while preserving HTML tags, accents, and em-dashes.
+	 *
+	 * @param string $text
+	 * @return string
+	 */
+	private function clean_audit_v2_text( $text ) {
+		$text = str_replace( [ "\xE2\x80\x8B", "\xC2\xA0" ], [ '', ' ' ], (string) $text );
+		$text = str_replace( [ "\r\n", "\r" ], "\n", $text );
+		return trim( $text );
+	}
+
+	/**
+	 * Map semicolon-separated taxonomy term names or slugs from v2 CSV directly to canonical slugs.
+	 *
+	 * @param string $taxonomy
+	 * @param string $raw_terms
+	 * @return array<int, string>
+	 */
+	private function parse_taxonomy_names_to_slugs( $taxonomy, $raw_terms ) {
+		$raw_terms = $this->clean_audit_v2_text( $raw_terms );
+		if ( '' === $raw_terms ) {
+			return [];
+		}
+
+		$defs        = $this->get_taxonomy_definitions();
+		$lookup      = [];
+		if ( isset( $defs[ $taxonomy ] ) ) {
+			foreach ( $defs[ $taxonomy ] as $slug => $data ) {
+				$lookup[ strtolower( $slug ) ]         = $slug;
+				$lookup[ strtolower( $data['name'] ) ] = $slug;
+			}
+		}
+
+		$slugs = [];
+		foreach ( explode( ';', $raw_terms ) as $part ) {
+			$label = trim( $part );
+			if ( '' === $label ) {
+				continue;
+			}
+			$key = strtolower( $label );
+			if ( isset( $lookup[ $key ] ) ) {
+				$slugs[] = $lookup[ $key ];
+			} else {
+				$fallback_slug = function_exists( 'sanitize_title' )
+					? sanitize_title( $label )
+					: trim( preg_replace( '/[^a-z0-9]+/', '-', $key ), '-' );
+				if ( '' !== $fallback_slug ) {
+					$slugs[] = $fallback_slug;
+					$this->log( "[Taxonomy Warning] Unrecognized '{$taxonomy}' term '{$label}' — using slug '{$fallback_slug}'", 'warning' );
+				}
+			}
+		}
+
+		return array_values( array_unique( $slugs ) );
+	}
+
+	/**
+	 * Normalize string values for diff comparisons (line endings + surrounding whitespace).
+	 *
+	 * @param mixed $value
+	 * @return string
+	 */
+	private function normalize_compare_string( $value ) {
+		$text = str_replace( [ "\r\n", "\r" ], "\n", (string) $value );
+		return trim( $text );
+	}
+
+	/**
+	 * Normalize a post-meta taxonomy ID list into a sorted array of positive integers.
+	 *
+	 * @param mixed $raw_value
+	 * @return array<int, int>
+	 */
+	private function normalize_id_list( $raw_value ) {
+		if ( '' === $raw_value || null === $raw_value || false === $raw_value ) {
+			return [];
+		}
+		if ( ! is_array( $raw_value ) ) {
+			$raw_value = [ $raw_value ];
+		}
+		$ids = [];
+		foreach ( $raw_value as $v ) {
+			if ( is_numeric( $v ) && (int) $v > 0 ) {
+				$ids[] = (int) $v;
+			}
+		}
+		$ids = array_values( array_unique( $ids ) );
+		sort( $ids, SORT_NUMERIC );
+		return $ids;
+	}
+
+	/**
+	 * Build a read-only taxonomy map of existing term IDs (used during dry-run diffs).
+	 *
+	 * @return array<string, array<string, int>>
+	 */
+	private function lookup_existing_term_map() {
+		$defs     = $this->get_taxonomy_definitions();
+		$term_map = [];
+
+		foreach ( $defs as $taxonomy => $terms ) {
+			$term_map[ $taxonomy ] = [];
+			if ( ! taxonomy_exists( $taxonomy ) ) {
+				continue;
+			}
+			foreach ( $terms as $slug => $data ) {
+				$existing = term_exists( $slug, $taxonomy );
+				if ( ! $existing ) {
+					$existing = term_exists( $data['name'], $taxonomy );
+				}
+				if ( $existing ) {
+					$term_map[ $taxonomy ][ $slug ] = (int) ( is_array( $existing ) ? $existing['term_id'] : $existing );
+				}
+			}
+		}
+
+		return $term_map;
+	}
+
+	/**
+	 * Convert a parsed product record into its exact target WordPress/SCF field values.
+	 *
+	 * @param array $item Parsed CSV record.
+	 * @return array<string, mixed>
+	 */
+	private function build_target_fields( array $item ) {
+		$is_v2 = ! empty( $item['is_audit_v2'] );
+
+		return [
+			'post_content'           => isset( $item['post_content'] ) ? $item['post_content'] : $this->format_paragraphs( $item['fish_description'] ),
+			'latin_name'             => $item['latin_name'],
+			'fish_description'       => $item['fish_description'],
+			'origin'                 => $item['origin'],
+			'harvesting_method'      => $is_v2 ? $item['harvesting_method'] : $this->format_paragraphs( $item['harvesting_method'] ),
+			'sustainability'         => $is_v2 ? $item['sustainability'] : $this->format_paragraphs( $item['sustainability'] ),
+			'fresh_packing_methods'  => $is_v2 ? $item['fresh_packing_methods'] : $this->bullets_to_html( $item['fresh_packing_methods'] ),
+			'frozen_packing_methods' => $is_v2 ? $item['frozen_packing_methods'] : $this->bullets_to_html( $item['frozen_packing_methods'] ),
+			'fresh_shelf_life'       => $is_v2 ? $item['fresh_shelf_life'] : $this->bullets_to_html( $item['fresh_shelf_life'] ),
+			'frozen_shelf_life'      => $is_v2 ? $item['frozen_shelf_life'] : $this->bullets_to_html( $item['frozen_shelf_life'] ),
+			'color'                  => $item['color'],
+			'texture'                => $item['texture'],
+			'flavour'                => $item['flavor'],
+			'best_cooking_methods'   => $item['best_cooking'],
+		];
+	}
+
+	/**
+	 * Compute exact field-level diff between an existing post and a target CSV record.
+	 *
+	 * @param int   $post_id
+	 * @param array $item
+	 * @param array $target_fields
+	 * @param array $term_map
+	 * @param bool  $preserve_published_only When true, restrict published updates to Fresh/Frozen fields.
+	 * @return array{post_updates: array<string, mixed>, scf_updates: array<string, mixed>, legacy_updates: array<string, string>, tax_updates: array<string, array<int, int>>, deprecated_to_delete: array<int, string>, changed_labels: array<int, string>, missing_terms: array<int, string>}
+	 */
+	private function compute_product_diff( $post_id, array $item, array $target_fields, array $term_map, $preserve_published_only = false ) {
+		$post_updates         = [];
+		$scf_updates          = [];
+		$legacy_updates       = [];
+		$tax_updates          = [];
+		$deprecated_to_delete = [];
+		$changed_labels       = [];
+		$missing_terms        = [];
+
+		if ( $preserve_published_only ) {
+			foreach ( [ 'fresh_packing_methods', 'frozen_packing_methods', 'fresh_shelf_life', 'frozen_shelf_life' ] as $field_key ) {
+				$current = $this->normalize_compare_string( get_post_meta( $post_id, $field_key, true ) );
+				$desired = $this->normalize_compare_string( $target_fields[ $field_key ] );
+				if ( $current !== $desired ) {
+					$scf_updates[ $field_key ] = $target_fields[ $field_key ];
+					$changed_labels[]          = $field_key;
+				}
+			}
+			foreach ( self::DEPRECATED_META_KEYS as $dep_key ) {
+				if ( metadata_exists( 'post', $post_id, $dep_key ) ) {
+					$deprecated_to_delete[] = $dep_key;
+					$changed_labels[]       = "delete:{$dep_key}";
+				}
+			}
+			return compact( 'post_updates', 'scf_updates', 'legacy_updates', 'tax_updates', 'deprecated_to_delete', 'changed_labels', 'missing_terms' );
+		}
+
+		// Core post fields
+		$current_title = $this->normalize_compare_string( get_post_field( 'post_title', $post_id, 'raw' ) );
+		$desired_title = $this->normalize_compare_string( $item['title'] );
+		if ( $current_title !== $desired_title ) {
+			$post_updates['post_title'] = $item['title'];
+			$changed_labels[]           = 'post_title';
+		}
+
+		$current_slug   = trim( (string) get_post_field( 'post_name', $post_id, 'raw' ) );
+		$suggested_slug = isset( $item['suggested_slug'] ) ? trim( (string) $item['suggested_slug'] ) : '';
+		if ( '' === $current_slug && '' !== $suggested_slug ) {
+			$post_updates['post_name'] = $suggested_slug;
+			$changed_labels[]          = 'post_name';
+		}
+
+		$current_content = $this->normalize_compare_string( get_post_field( 'post_content', $post_id, 'raw' ) );
+		$desired_content = $this->normalize_compare_string( $target_fields['post_content'] );
+		if ( $current_content !== $desired_content ) {
+			$post_updates['post_content'] = $target_fields['post_content'];
+			$changed_labels[]             = 'post_content';
+		}
+
+		// Scalar SCF fields
+		$scf_scalar_keys = [
+			'latin_name',
+			'fish_description',
+			'origin',
+			'harvesting_method',
+			'sustainability',
+			'fresh_packing_methods',
+			'frozen_packing_methods',
+			'fresh_shelf_life',
+			'frozen_shelf_life',
+			'color',
+			'texture',
+			'flavour',
+			'best_cooking_methods',
+		];
+		foreach ( $scf_scalar_keys as $field_key ) {
+			$current = $this->normalize_compare_string( get_post_meta( $post_id, $field_key, true ) );
+			$desired = $this->normalize_compare_string( $target_fields[ $field_key ] );
+			if ( $current !== $desired ) {
+				$scf_updates[ $field_key ] = $target_fields[ $field_key ];
+				$changed_labels[]          = $field_key;
+			}
+		}
+
+		// Legacy mirror meta keys
+		$legacy_map = [
+			'fish_color'   => $target_fields['color'],
+			'fish_texture' => $target_fields['texture'],
+			'flavor'       => $target_fields['flavour'],
+		];
+		foreach ( $legacy_map as $meta_key => $desired_val ) {
+			$current = $this->normalize_compare_string( get_post_meta( $post_id, $meta_key, true ) );
+			$desired = $this->normalize_compare_string( $desired_val );
+			if ( $current !== $desired ) {
+				$legacy_updates[ $meta_key ] = $desired_val;
+				$changed_labels[]            = $meta_key;
+			}
+		}
+
+		// Taxonomies (skip empty CSV taxonomy lists so existing DB terms are never wiped, e.g. Coral Trout fish-type)
+		$tax_specs = [
+			'fish-source' => [ 'slugs' => $item['source_slugs'], 'scf_key' => 'source' ],
+			'fish-cut'    => [ 'slugs' => $item['cut_slugs'],    'scf_key' => 'avaliable_cuts' ],
+			'fish-type'   => [ 'slugs' => $item['type_slugs'],   'scf_key' => '' ],
+		];
+
+		foreach ( $tax_specs as $taxonomy => $spec ) {
+			if ( empty( $spec['slugs'] ) ) {
+				continue;
+			}
+
+			$desired_ids     = [];
+			$has_missing_dry = false;
+			foreach ( $spec['slugs'] as $slug ) {
+				if ( isset( $term_map[ $taxonomy ][ $slug ] ) ) {
+					$desired_ids[] = (int) $term_map[ $taxonomy ][ $slug ];
+				} else {
+					$has_missing_dry = true;
+					$missing_terms[] = "{$taxonomy}:{$slug}";
+				}
+			}
+			$desired_ids = $this->normalize_id_list( $desired_ids );
+
+			$current_terms = taxonomy_exists( $taxonomy )
+				? wp_get_object_terms( $post_id, $taxonomy, [ 'fields' => 'ids' ] )
+				: [];
+			$current_ids = is_wp_error( $current_terms ) ? [] : $this->normalize_id_list( $current_terms );
+
+			if ( $has_missing_dry || $current_ids !== $desired_ids ) {
+				$tax_updates[ $taxonomy ] = $desired_ids;
+				$changed_labels[]         = "tax:{$taxonomy}";
+			}
+
+			if ( '' !== $spec['scf_key'] ) {
+				$current_meta_ids = $this->normalize_id_list( get_post_meta( $post_id, $spec['scf_key'], true ) );
+				if ( $has_missing_dry || $current_meta_ids !== $desired_ids ) {
+					$scf_updates[ $spec['scf_key'] ] = ( 'source' === $spec['scf_key'] && count( $desired_ids ) === 1 )
+						? $desired_ids[0]
+						: $desired_ids;
+					$changed_labels[]                = $spec['scf_key'];
+				}
+			}
+		}
+
+		// Deprecated meta cleanup
+		foreach ( self::DEPRECATED_META_KEYS as $dep_key ) {
+			if ( metadata_exists( 'post', $post_id, $dep_key ) ) {
+				$deprecated_to_delete[] = $dep_key;
+				$changed_labels[]       = "delete:{$dep_key}";
+			}
+		}
+
+		return compact( 'post_updates', 'scf_updates', 'legacy_updates', 'tax_updates', 'deprecated_to_delete', 'changed_labels', 'missing_terms' );
 	}
 
 	/**
@@ -1155,6 +1581,9 @@ class Damena_Fish_Importer {
 	/**
 	 * Execute Batch Import.
 	 *
+	 * Performs diff-only updates across both published and draft posts by default,
+	 * preserving existing post_status, live slugs, and existing media.
+	 *
 	 * @param string|null $csv_file_path Optional custom CSV path, falls back to default.
 	 * @param bool        $dry_run       If true, logs actions without altering database.
 	 * @param array       $options       Optional behavior flags: update_existing_only (bool), preserve_published (bool).
@@ -1162,7 +1591,7 @@ class Damena_Fish_Importer {
 	 */
 	public function run_import( $csv_file_path = null, $dry_run = false, array $options = [] ) {
 		$update_existing_only = ! empty( $options['update_existing_only'] );
-		$preserve_published   = ! isset( $options['preserve_published'] ) || (bool) $options['preserve_published'];
+		$preserve_published   = ! empty( $options['preserve_published'] );
 
 		$this->logs = [];
 		$this->log( 'Starting Damena Fish Products Batch Import...', 'info' );
@@ -1181,17 +1610,25 @@ class Damena_Fish_Importer {
 			];
 		}
 
-		$this->log( "Parsed " . count( $products ) . " fish products from CSV file.", 'info' );
+		$skipped_csv_note = $this->skipped_csv_rows > 0 ? " ({$this->skipped_csv_rows} non-active row(s) skipped)" : '';
+		$this->log( 'Parsed ' . count( $products ) . " active fish products from CSV file{$skipped_csv_note}.", 'info' );
 
 		if ( $dry_run ) {
-			$this->log( '[DRY RUN] Simulating taxonomy generation and product imports...', 'info' );
-			$pub_count   = 0;
-			$draft_count = 0;
+			$this->log( '[DRY RUN] Simulating field-level diff across publish & draft posts...', 'info' );
+			$term_map        = $this->lookup_existing_term_map();
+			$pub_count       = 0;
+			$draft_count     = 0;
+			$created_count   = 0;
+			$updated_count   = 0;
+			$unchanged_count = 0;
+			$missing_skipped = 0;
+
 			foreach ( $products as $prod ) {
-				$existing_id     = $this->find_existing_product_id( $prod['title'], $prod['latin_name'] );
+				$existing_id     = $this->find_existing_product_id( $prod['title'], $prod['latin_name'], $prod['post_id'], $prod['original_title'] );
 				$existing_status = $existing_id > 0 ? get_post_status( $existing_id ) : '';
 
 				if ( 0 === $existing_id && $update_existing_only ) {
+					$missing_skipped++;
 					$this->log( "[DRY RUN] Skipping missing product (update-only mode): {$prod['title']} ({$prod['latin_name']})", 'warning' );
 					continue;
 				}
@@ -1202,23 +1639,48 @@ class Damena_Fish_Importer {
 				} else {
 					$draft_count++;
 				}
-				$mode_note = ( $existing_id > 0 && 'publish' === $existing_status && $preserve_published )
-					? "Preserve published #{$existing_id} (Fresh/Frozen fields only)"
-					: ( $existing_id > 0 ? "Update #{$existing_id} (keep {$effective_status})" : "Create new [{$effective_status}]" );
-				$sources   = implode( ', ', $prod['source_slugs'] );
-				$types     = implode( ', ', $prod['type_slugs'] );
-				$cuts      = implode( ', ', $prod['cut_slugs'] );
-				$this->log(
-					"[DRY RUN] {$mode_note}: {$prod['title']} ({$prod['latin_name']}) - Sources: {$sources} | Types: {$types} | Cuts: {$cuts}",
-					'info'
-				);
+
+				if ( 0 === $existing_id ) {
+					$created_count++;
+					$sources = implode( ', ', $prod['source_slugs'] );
+					$types   = implode( ', ', $prod['type_slugs'] );
+					$cuts    = implode( ', ', $prod['cut_slugs'] );
+					$this->log(
+						"[DRY RUN] Create new [{$effective_status}]: {$prod['title']} ({$prod['latin_name']}) - Sources: {$sources} | Types: {$types} | Cuts: {$cuts}",
+						'info'
+					);
+					continue;
+				}
+
+				$target_fields = $this->build_target_fields( $prod );
+				$only_ff       = ( 'publish' === $existing_status && $preserve_published );
+				$diff          = $this->compute_product_diff( $existing_id, $prod, $target_fields, $term_map, $only_ff );
+
+				if ( empty( $diff['changed_labels'] ) ) {
+					$unchanged_count++;
+					$this->log( "[DRY RUN] Unchanged #{$existing_id} [{$effective_status}]: {$prod['title']}", 'info' );
+				} else {
+					$updated_count++;
+					$fields_list = implode( ', ', $diff['changed_labels'] );
+					$this->log( "[DRY RUN] Update #{$existing_id} [{$effective_status}]: {$prod['title']} — changed: {$fields_list}", 'warning' );
+				}
 			}
+
+			$this->log(
+				"[DRY RUN] Summary: {$created_count} to create, {$updated_count} to update, {$unchanged_count} unchanged, {$missing_skipped} skipped (missing), {$this->skipped_csv_rows} skipped (non-active).",
+				'info'
+			);
+
 			return [
 				'success'         => true,
 				'dry_run'         => true,
 				'count'           => $pub_count + $draft_count,
 				'published_count' => $pub_count,
 				'draft_count'     => $draft_count,
+				'created_count'   => $created_count,
+				'updated_count'   => $updated_count,
+				'unchanged_count' => $unchanged_count,
+				'skipped_count'   => $this->skipped_csv_rows + $missing_skipped,
 				'logs'            => $this->logs,
 			];
 		}
@@ -1226,87 +1688,136 @@ class Damena_Fish_Importer {
 		// 1. Seed Taxonomies
 		$term_map = $this->seed_taxonomies();
 
-		// 2. Prepare Elementor Placeholder Image
+		// 2. Prepare Elementor Placeholder Image (only attached when product has no featured/gallery image)
 		$placeholder_id = $this->get_or_create_placeholder_image();
-		$this->log( "Active Elementor Placeholder attachment ID for featured & gallery image: {$placeholder_id}", 'info' );
+		$this->log( "Active Elementor Placeholder attachment ID for missing featured & gallery images: {$placeholder_id}", 'info' );
 
 		// 3. Process Products
 		$processed_count = 0;
 		$published_count = 0;
 		$draft_count     = 0;
+		$created_count   = 0;
+		$updated_count   = 0;
+		$unchanged_count = 0;
+		$missing_skipped = 0;
 
 		foreach ( $products as $item ) {
-			$title       = $item['title'];
-			$latin_name  = $item['latin_name'];
+			$title      = $item['title'];
+			$latin_name = $item['latin_name'];
 
-			$existing_post_id = $this->find_existing_product_id( $title, $latin_name );
+			$existing_post_id = $this->find_existing_product_id( $title, $latin_name, $item['post_id'], $item['original_title'] );
 			if ( 0 === $existing_post_id && $update_existing_only ) {
+				$missing_skipped++;
 				$this->log( "[Skipped] Missing in DB (update-only mode): '{$title}' ({$latin_name})", 'warning' );
 				continue;
 			}
 
-			// Always preserve existing post_status so batch import never alters published/draft visibility
 			$existing_status = $existing_post_id > 0 ? get_post_status( $existing_post_id ) : '';
 			$post_status     = $existing_post_id > 0 ? $existing_status : $item['post_status'];
+			$target_fields   = $this->build_target_fields( $item );
 
-			// For published products under preserve_published mode, ONLY sync the new Fresh/Frozen fields
-			if ( $existing_post_id > 0 && 'publish' === $existing_status && $preserve_published ) {
-				$this->update_scf_field( $existing_post_id, 'fresh_packing_methods', $this->bullets_to_html( $item['fresh_packing_methods'] ) );
-				$this->update_scf_field( $existing_post_id, 'frozen_packing_methods', $this->bullets_to_html( $item['frozen_packing_methods'] ) );
-				$this->update_scf_field( $existing_post_id, 'fresh_shelf_life', $this->bullets_to_html( $item['fresh_shelf_life'] ) );
-				$this->update_scf_field( $existing_post_id, 'frozen_shelf_life', $this->bullets_to_html( $item['frozen_shelf_life'] ) );
-				$this->cleanup_deprecated_meta( $existing_post_id );
+			if ( $existing_post_id > 0 ) {
+				$only_ff = ( 'publish' === $existing_status && $preserve_published );
+				$diff    = $this->compute_product_diff( $existing_post_id, $item, $target_fields, $term_map, $only_ff );
+
+				if ( ! empty( $diff['post_updates'] ) ) {
+					$post_args       = $diff['post_updates'];
+					$post_args['ID'] = $existing_post_id;
+					$update_result   = wp_update_post( $post_args, true );
+					if ( is_wp_error( $update_result ) ) {
+						$this->log( "[Error] Could not update product '{$title}' (ID: {$existing_post_id}): " . $update_result->get_error_message(), 'error' );
+						continue;
+					}
+				}
+
+				foreach ( $diff['tax_updates'] as $taxonomy => $term_ids ) {
+					if ( ! empty( $term_ids ) ) {
+						wp_set_object_terms( $existing_post_id, $term_ids, $taxonomy, false );
+					}
+				}
+
+				foreach ( $diff['scf_updates'] as $field_name => $value ) {
+					$this->update_scf_field( $existing_post_id, $field_name, $value );
+				}
+
+				// Re-assert multi-term relationships when changed in case SCF taxonomy field saves single select value.
+				foreach ( [ 'fish-source', 'fish-cut' ] as $multi_tax ) {
+					if ( isset( $diff['tax_updates'][ $multi_tax ] ) && ! empty( $diff['tax_updates'][ $multi_tax ] ) ) {
+						wp_set_object_terms( $existing_post_id, $diff['tax_updates'][ $multi_tax ], $multi_tax, false );
+					}
+				}
+
+				foreach ( $diff['legacy_updates'] as $meta_key => $meta_value ) {
+					update_post_meta( $existing_post_id, $meta_key, $meta_value );
+				}
+
+				foreach ( $diff['deprecated_to_delete'] as $deprecated_key ) {
+					delete_post_meta( $existing_post_id, $deprecated_key );
+				}
 
 				$processed_count++;
-				$published_count++;
-				$existing_title = get_the_title( $existing_post_id );
-				$this->log(
-					"[{$processed_count}/" . count( $products ) . "] Updated Fresh/Frozen fields only for published '{$existing_title}' (ID: {$existing_post_id})",
-					'success'
-				);
+				if ( 'publish' === $post_status ) {
+					$published_count++;
+				} else {
+					$draft_count++;
+				}
+
+				if ( empty( $diff['changed_labels'] ) ) {
+					$unchanged_count++;
+					$this->log(
+						"[{$processed_count}/" . count( $products ) . "] Unchanged '{$title}' (ID: {$existing_post_id}, Status: {$post_status})",
+						'info'
+					);
+				} else {
+					$updated_count++;
+					$fields_list = implode( ', ', $diff['changed_labels'] );
+					$this->log(
+						"[{$processed_count}/" . count( $products ) . "] Updated '{$title}' (ID: {$existing_post_id}, Status: {$post_status}) — changed: {$fields_list}",
+						'success'
+					);
+				}
 				continue;
 			}
 
+			// Create new product post
 			$post_args = [
 				'post_title'   => $title,
 				'post_type'    => 'fish-product',
 				'post_status'  => $post_status,
-				'post_content' => $this->format_paragraphs( $item['fish_description'] ),
+				'post_content' => $target_fields['post_content'],
 			];
-
-			if ( $existing_post_id > 0 ) {
-				$post_args['ID'] = $existing_post_id;
-				$post_id         = wp_update_post( $post_args );
-				$action_label    = 'Updated existing';
-			} else {
-				$post_id      = wp_insert_post( $post_args );
-				$action_label = 'Created new';
+			if ( ! empty( $item['suggested_slug'] ) ) {
+				$post_args['post_name'] = $item['suggested_slug'];
 			}
 
+			$post_id = wp_insert_post( $post_args, true );
 			if ( is_wp_error( $post_id ) || empty( $post_id ) ) {
 				$error_msg = is_wp_error( $post_id ) ? $post_id->get_error_message() : 'Unknown error';
-				$this->log( "[Error] Could not save product '{$title}': {$error_msg}", 'error' );
+				$this->log( "[Error] Could not create product '{$title}': {$error_msg}", 'error' );
 				continue;
 			}
 
 			// Associate Taxonomy Terms
-			$source_term_ids = $this->assign_taxonomy_terms( $post_id, 'fish-source', $item['source_slugs'], $term_map );
-			$cut_term_ids    = $this->assign_taxonomy_terms( $post_id, 'fish-cut', $item['cut_slugs'], $term_map );
-			$this->assign_taxonomy_terms( $post_id, 'fish-type', $item['type_slugs'], $term_map );
+			$source_term_ids = ! empty( $item['source_slugs'] ) ? $this->assign_taxonomy_terms( $post_id, 'fish-source', $item['source_slugs'], $term_map ) : [];
+			$cut_term_ids    = ! empty( $item['cut_slugs'] ) ? $this->assign_taxonomy_terms( $post_id, 'fish-cut', $item['cut_slugs'], $term_map ) : [];
+			if ( ! empty( $item['type_slugs'] ) ) {
+				$this->assign_taxonomy_terms( $post_id, 'fish-type', $item['type_slugs'], $term_map );
+			}
 
 			// Save SCF Custom Fields
-			$this->update_scf_field( $post_id, 'latin_name', $latin_name );
-			$this->update_scf_field( $post_id, 'fish_description', $item['fish_description'] );
-			$this->update_scf_field( $post_id, 'origin', $item['origin'] );
-			$scf_source_value = count( $source_term_ids ) === 1 ? $source_term_ids[0] : $source_term_ids;
-			$this->update_scf_field( $post_id, 'source', $scf_source_value );
-			$this->update_scf_field( $post_id, 'harvesting_method', $this->format_paragraphs( $item['harvesting_method'] ) );
-			$this->update_scf_field( $post_id, 'sustainability', $this->format_paragraphs( $item['sustainability'] ) );
-			$this->update_scf_field( $post_id, 'avaliable_cuts', $cut_term_ids );
-			$this->update_scf_field( $post_id, 'fresh_packing_methods', $this->bullets_to_html( $item['fresh_packing_methods'] ) );
-			$this->update_scf_field( $post_id, 'frozen_packing_methods', $this->bullets_to_html( $item['frozen_packing_methods'] ) );
-			$this->update_scf_field( $post_id, 'fresh_shelf_life', $this->bullets_to_html( $item['fresh_shelf_life'] ) );
-			$this->update_scf_field( $post_id, 'frozen_shelf_life', $this->bullets_to_html( $item['frozen_shelf_life'] ) );
+			foreach ( $target_fields as $field_name => $value ) {
+				if ( 'post_content' === $field_name ) {
+					continue;
+				}
+				$this->update_scf_field( $post_id, $field_name, $value );
+			}
+			if ( ! empty( $source_term_ids ) ) {
+				$scf_source_value = count( $source_term_ids ) === 1 ? $source_term_ids[0] : $source_term_ids;
+				$this->update_scf_field( $post_id, 'source', $scf_source_value );
+			}
+			if ( ! empty( $cut_term_ids ) ) {
+				$this->update_scf_field( $post_id, 'avaliable_cuts', $cut_term_ids );
+			}
 			$this->cleanup_deprecated_meta( $post_id );
 
 			// Re-assert multi-term relationships in case SCF taxonomy field saves only single select value
@@ -1328,18 +1839,13 @@ class Damena_Fish_Importer {
 				}
 			}
 
-			// Save Know your fish (group_6acb1114d63b4) SCF fields
-			$this->update_scf_field( $post_id, 'color', $item['color'] );
-			$this->update_scf_field( $post_id, 'texture', $item['texture'] );
-			$this->update_scf_field( $post_id, 'flavour', $item['flavor'] );
-			$this->update_scf_field( $post_id, 'best_cooking_methods', $item['best_cooking'] );
-
-			// Also maintain legacy meta keys for any custom template queries
-			update_post_meta( $post_id, 'fish_color', $item['color'] );
-			update_post_meta( $post_id, 'fish_texture', $item['texture'] );
-			update_post_meta( $post_id, 'flavor', $item['flavor'] );
+			// Maintain legacy meta keys for any custom template queries
+			update_post_meta( $post_id, 'fish_color', $target_fields['color'] );
+			update_post_meta( $post_id, 'fish_texture', $target_fields['texture'] );
+			update_post_meta( $post_id, 'flavor', $target_fields['flavour'] );
 
 			$processed_count++;
+			$created_count++;
 			if ( 'publish' === $post_status ) {
 				$published_count++;
 			} else {
@@ -1347,45 +1853,92 @@ class Damena_Fish_Importer {
 			}
 
 			$this->log(
-				"[{$processed_count}/" . count( $products ) . "] {$action_label} '{$title}' (ID: {$post_id}, Status: {$post_status}) - Sources: " . implode( ', ', $item['source_slugs'] ),
+				"[{$processed_count}/" . count( $products ) . "] Created new '{$title}' (ID: {$post_id}, Status: {$post_status}) - Sources: " . implode( ', ', $item['source_slugs'] ),
 				'success'
 			);
 		}
 
-		$this->log( "Batch import completed! Processed: {$processed_count} ({$published_count} published, {$draft_count} draft).", 'success' );
+		$this->log(
+			"Batch import completed! Processed: {$processed_count} ({$published_count} published, {$draft_count} draft) — {$created_count} created, {$updated_count} updated, {$unchanged_count} unchanged, {$missing_skipped} skipped (missing), {$this->skipped_csv_rows} skipped (non-active).",
+			'success'
+		);
 
 		return [
 			'success'         => true,
 			'count'           => $processed_count,
 			'published_count' => $published_count,
 			'draft_count'     => $draft_count,
+			'created_count'   => $created_count,
+			'updated_count'   => $updated_count,
+			'unchanged_count' => $unchanged_count,
+			'skipped_count'   => $this->skipped_csv_rows + $missing_skipped,
 			'logs'            => $this->logs,
 		];
 	}
 
 	/**
-	 * Locate an existing fish-product post by exact title or scientific name across any status.
+	 * Locate an existing fish-product post by verified Post ID, Original Title, Title,
+	 * scientific name, or base title across active statuses (excluding trash).
 	 *
 	 * @param string $title
 	 * @param string $latin_name
+	 * @param int    $csv_post_id
+	 * @param string $original_title
 	 * @return int Post ID or 0.
 	 */
-	private function find_existing_product_id( $title, $latin_name ) {
+	private function find_existing_product_id( $title, $latin_name, $csv_post_id = 0, $original_title = '' ) {
 		$active_statuses = [ 'publish', 'draft', 'pending', 'future', 'private' ];
 
-		$title_query = new \WP_Query( [
-			'post_type'      => 'fish-product',
-			'post_status'    => $active_statuses,
-			'title'          => $title,
-			'posts_per_page' => 1,
-			'no_found_rows'  => true,
-			'fields'         => 'ids',
-		] );
+		// 1. Verified Post ID match (guards against ID collisions across different DB environments)
+		if ( $csv_post_id > 0 ) {
+			$candidate = get_post( $csv_post_id );
+			if ( $candidate && 'fish-product' === $candidate->post_type && in_array( $candidate->post_status, $active_statuses, true ) ) {
+				$cand_title = strtolower( trim( (string) $candidate->post_title ) );
+				$cand_latin = strtolower( trim( (string) get_post_meta( $csv_post_id, 'latin_name', true ) ) );
+				$cand_base  = strtolower( trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $candidate->post_title ) ) );
 
-		if ( ! empty( $title_query->posts ) ) {
-			return (int) $title_query->posts[0];
+				$target_titles = array_filter( [
+					strtolower( trim( (string) $title ) ),
+					strtolower( trim( (string) $original_title ) ),
+				] );
+				$target_bases = array_filter( [
+					strtolower( trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $title ) ) ),
+					strtolower( trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $original_title ) ) ),
+				] );
+				$target_latin = strtolower( trim( (string) $latin_name ) );
+
+				if (
+					in_array( $cand_title, $target_titles, true )
+					|| ( '' !== $cand_base && in_array( $cand_base, $target_bases, true ) )
+					|| ( '' !== $target_latin && '' !== $cand_latin && $cand_latin === $target_latin )
+				) {
+					return (int) $csv_post_id;
+				}
+			}
 		}
 
+		// 2. Exact title matches (Original Title first so renamed drafts match reliably)
+		$exact_titles = array_values( array_unique( array_filter( [
+			trim( (string) $original_title ),
+			trim( (string) $title ),
+		] ) ) );
+
+		foreach ( $exact_titles as $lookup_title ) {
+			$title_query = new \WP_Query( [
+				'post_type'      => 'fish-product',
+				'post_status'    => $active_statuses,
+				'title'          => $lookup_title,
+				'posts_per_page' => 1,
+				'no_found_rows'  => true,
+				'fields'         => 'ids',
+			] );
+
+			if ( ! empty( $title_query->posts ) ) {
+				return (int) $title_query->posts[0];
+			}
+		}
+
+		// 3. Scientific name meta fallback
 		if ( '' !== $latin_name ) {
 			$meta_query = new \WP_Query( [
 				'post_type'      => 'fish-product',
@@ -1406,8 +1959,16 @@ class Damena_Fish_Importer {
 			}
 		}
 
-		$base_title = trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $title ) );
-		if ( '' !== $base_title && $base_title !== $title ) {
+		// 4. Base title fallback (strips trailing parenthetical local name)
+		$base_candidates = array_values( array_unique( array_filter( [
+			trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $original_title ) ),
+			trim( preg_replace( '/\s*\([^)]*\)\s*$/', '', (string) $title ) ),
+		] ) ) );
+
+		foreach ( $base_candidates as $base_title ) {
+			if ( in_array( $base_title, $exact_titles, true ) ) {
+				continue;
+			}
 			$base_query = new \WP_Query( [
 				'post_type'      => 'fish-product',
 				'post_status'    => $active_statuses,
