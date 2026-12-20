@@ -144,6 +144,30 @@
 			minLen = 8;
 		}
 
+		if ( 'reg_first_name' === name || 'reg_last_name' === name ) {
+			if ( ! ( input.value || '' ).trim() ) {
+				var nameMsg = 'reg_first_name' === name
+					? ( messages.invalid_first_name || 'Please enter your first name.' )
+					: ( messages.invalid_last_name || 'Please enter your last name.' );
+				setFieldError( input, nameMsg, shouldAnnounce );
+				return false;
+			}
+			setFieldError( input, '', false );
+			return true;
+		}
+
+		if ( 'reg_phone' === name ) {
+			var rawPhone = input.value || '';
+			var digits = rawPhone.replace( /\D/g, '' );
+			var phoneCharsOk = /^[+\d\s\-().]+$/.test( rawPhone );
+			if ( ! phoneCharsOk || digits.length < 7 ) {
+				setFieldError( input, messages.invalid_phone || 'Please enter a valid phone number.', shouldAnnounce );
+				return false;
+			}
+			setFieldError( input, '', false );
+			return true;
+		}
+
 		if ( 'reg_email' === name ) {
 			if ( ! isValidEmail( input.value ) ) {
 				var emailMsg = messages.invalid_email || 'Please enter a valid email address.';
@@ -195,6 +219,224 @@
 		}
 	}
 
+	function showSentState( form ) {
+		var wrap = form.closest( '.damena-register-form-wrap' );
+		var tpl = wrap ? wrap.querySelector( '.damena-register-sent-template' ) : null;
+		if ( ! tpl || ! tpl.content ) {
+			return false;
+		}
+		var email = form.querySelector( 'input[name="reg_email"]' );
+		var node = tpl.content.cloneNode( true );
+		var resend = node.querySelector ? node.querySelector( 'input[name="resend_email"]' ) : null;
+		if ( resend && ! resend.value && email && email.value ) {
+			resend.value = email.value;
+		}
+		form.replaceWith( node );
+		return true;
+	}
+
+	/**
+	 * Turn the register submit into a resend button once the email is known
+	 * to belong to a pending (password-less) account.
+	 */
+	function enableResendMode( form ) {
+		if ( ! form || form.dataset.damenaMode === 'resend' ) {
+			return;
+		}
+		form.dataset.damenaMode = 'resend';
+
+		var emailInput = form.querySelector( 'input[name="reg_email"]' );
+		var submitBtn = form.querySelector( 'button[type="submit"]' );
+		if ( submitBtn ) {
+			var textSpan = submitBtn.querySelector( '.elementor-button-text' );
+			if ( textSpan ) {
+				textSpan.textContent = config.resendLabel || 'Resend login link';
+			}
+			submitBtn.classList.add( 'damena-resend-mode' );
+			submitBtn.disabled = false;
+		}
+
+		// Elementor's form handler owns submit/click on .elementor-form, so a
+		// capture-phase document listener runs first and posts the form directly.
+		// Scope it to the form (not the button): the submit button area can be
+		// covered by its wrapping field group.
+		if ( ! window.__damenaResendCaptureBound ) {
+			window.__damenaResendCaptureBound = true;
+			document.addEventListener(
+				'click',
+				function ( e ) {
+					var form = e.target && e.target.closest ? e.target.closest( 'form.damena-register-form[data-damena-mode="resend"]' ) : null;
+					if ( ! form ) {
+						return;
+					}
+					e.preventDefault();
+					e.stopPropagation();
+					HTMLFormElement.prototype.submit.call( form );
+				},
+				true
+			);
+		}
+
+		var marker = document.createElement( 'input' );
+		marker.type = 'hidden';
+		marker.name = 'damena_resend_email';
+		marker.value = '1';
+		form.appendChild( marker );
+
+		var resendEmail = document.createElement( 'input' );
+		resendEmail.type = 'hidden';
+		resendEmail.name = 'resend_email';
+		resendEmail.value = emailInput ? emailInput.value : '';
+		form.appendChild( resendEmail );
+
+		if ( emailInput ) {
+			emailInput.addEventListener( 'input', function () {
+				resendEmail.value = emailInput.value;
+			} );
+		}
+	}
+
+	/**
+	 * Collapse the dial-code select to "ID +62" and expand full country
+	 * names while the dropdown is open (same behavior as the quote form).
+	 */
+	function setupPhoneCodeLabels( selectInput ) {
+		if ( ! selectInput || selectInput.dataset.damenaLabelBound === '1' ) {
+			return;
+		}
+		selectInput.dataset.damenaLabelBound = '1';
+
+		function collapse() {
+			var opts = selectInput.options;
+			for ( var i = 0; i < opts.length; i++ ) {
+				var opt = opts[ i ];
+				if ( opt.selected && opt.dataset.shortLabel ) {
+					opt.textContent = opt.dataset.shortLabel;
+				} else if ( opt.dataset.fullLabel ) {
+					opt.textContent = opt.dataset.fullLabel;
+				}
+			}
+		}
+
+		function expand() {
+			var opts = selectInput.options;
+			for ( var i = 0; i < opts.length; i++ ) {
+				if ( opts[ i ].dataset.fullLabel ) {
+					opts[ i ].textContent = opts[ i ].dataset.fullLabel;
+				}
+			}
+		}
+
+		selectInput._damenaCollapseLabel = collapse;
+		collapse();
+
+		selectInput.addEventListener( 'pointerdown', expand );
+		selectInput.addEventListener( 'mousedown', expand );
+		selectInput.addEventListener( 'focus', expand );
+		selectInput.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+				expand();
+			}
+		} );
+		selectInput.addEventListener( 'blur', collapse );
+		selectInput.addEventListener( 'change', collapse );
+	}
+
+	function initPhoneCodeSelects( root ) {
+		var selects = root.querySelectorAll( 'form.damena-register-form select.damena-phone-code' );
+		for ( var i = 0; i < selects.length; i++ ) {
+			setupPhoneCodeLabels( selects[ i ] );
+		}
+	}
+
+	function bindPasswordForm( form ) {
+		if ( ! form || form.dataset.damenaPwBound === '1' ) {
+			return;
+		}
+		form.dataset.damenaPwBound = '1';
+
+		var isEditor = form.getAttribute( 'data-editor-mode' ) === '1';
+		var minLen = parseInt( form.getAttribute( 'data-min-length' ) || '8', 10 );
+		if ( isNaN( minLen ) || minLen < 8 ) {
+			minLen = 8;
+		}
+		var messages = ( window.damenaRegisterFormConfig && window.damenaRegisterFormConfig.messages ) || {};
+		var pass = form.querySelector( 'input[name="new_password"]' );
+		var confirm = form.querySelector( 'input[name="confirm_password"]' );
+
+		form.querySelectorAll( '.damena-register-pw-toggle' ).forEach( function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				var wrap = btn.closest( '.damena-register-input-wrap' );
+				var input = wrap ? wrap.querySelector( 'input' ) : null;
+				if ( ! input ) {
+					return;
+				}
+				var hidden = input.getAttribute( 'type' ) === 'password';
+				input.setAttribute( 'type', hidden ? 'text' : 'password' );
+				btn.setAttribute( 'aria-pressed', hidden ? 'true' : 'false' );
+				btn.setAttribute(
+					'aria-label',
+					hidden
+						? ( btn.getAttribute( 'data-hide-label' ) || 'Hide password' )
+						: ( btn.getAttribute( 'data-show-label' ) || 'Show password' )
+				);
+			} );
+		} );
+
+		if ( isEditor ) {
+			form.addEventListener( 'submit', function ( e ) {
+				e.preventDefault();
+			} );
+			return;
+		}
+
+		if ( form.getAttribute( 'novalidate' ) !== 'novalidate' ) {
+			form.setAttribute( 'novalidate', 'novalidate' );
+		}
+
+		form.addEventListener( 'submit', function ( e ) {
+			var ok = true;
+
+			if ( pass ) {
+				if ( ( pass.value || '' ).length < minLen ) {
+					var shortMsg = ( messages.short_password || 'The password must be at least %d characters.' ).replace( '%d', minLen );
+					setFieldError( pass, shortMsg, true );
+					ok = false;
+				} else {
+					setFieldError( pass, '', false );
+				}
+			}
+
+			if ( confirm ) {
+				if ( pass && confirm.value !== pass.value ) {
+					setFieldError( confirm, messages.password_mismatch || 'The passwords do not match.', true );
+					ok = false;
+				} else {
+					setFieldError( confirm, '', false );
+				}
+			}
+
+			if ( ! ok ) {
+				e.preventDefault();
+				var invalid = form.querySelector( '.damena-is-invalid' );
+				if ( invalid ) {
+					invalid.focus();
+				}
+			}
+		} );
+	}
+
+	function initMagicAutoSubmit( root ) {
+		if ( document.body && document.body.classList.contains( 'elementor-editor-active' ) ) {
+			return;
+		}
+		var form = root.querySelector( 'form[data-damena-magic-auto-submit="1"]' );
+		if ( form && form.dataset.damenaAutoSubmitted !== '1' ) {
+			form.dataset.damenaAutoSubmitted = '1';
+			form.submit();
+		}
+	}
+
 	function bindForm( form ) {
 		if ( ! form || form.dataset.damenaRegBound === '1' ) {
 			return;
@@ -204,6 +446,9 @@
 		var isEditor = form.getAttribute( 'data-editor-mode' ) === '1';
 		var isEditorActive = isEditor || ( document.body && document.body.classList.contains( 'elementor-editor-active' ) );
 		var messages = parseMessages( form );
+		var firstInput = form.querySelector( 'input[name="reg_first_name"]' );
+		var lastInput = form.querySelector( 'input[name="reg_last_name"]' );
+		var phoneInput = form.querySelector( 'input[name="reg_phone"]' );
 		var emailInput = form.querySelector( 'input[name="reg_email"]' );
 		var passInput = form.querySelector( 'input[name="reg_password"]' );
 		var termsInput = form.querySelector( 'input[name="reg_accept_terms"]' );
@@ -232,7 +477,7 @@
 			} );
 		}
 
-		[ emailInput, passInput ].forEach( function ( input ) {
+		[ firstInput, lastInput, emailInput, phoneInput, passInput ].forEach( function ( input ) {
 			if ( ! input ) {
 				return;
 			}
@@ -264,6 +509,13 @@
 				return;
 			}
 
+			if ( form.dataset.damenaMode === 'resend' ) {
+				// Bypass Elementor's AJAX handler and POST to the resend endpoint.
+				e.preventDefault();
+				HTMLFormElement.prototype.submit.call( form );
+				return;
+			}
+
 			if ( submitting ) {
 				e.preventDefault();
 				return;
@@ -271,23 +523,26 @@
 
 			setBanner( form, '', '' );
 
+			var validFirst = firstInput ? validateField( form, firstInput, messages, false ) : true;
+			var validLast = lastInput ? validateField( form, lastInput, messages, false ) : true;
 			var validEmail = emailInput ? validateField( form, emailInput, messages, false ) : true;
+			var validPhone = phoneInput ? validateField( form, phoneInput, messages, false ) : true;
 			var validPass = passInput ? validateField( form, passInput, messages, false ) : true;
 			var validTerms = termsInput ? validateField( form, termsInput, messages, false ) : true;
 
-			if ( emailInput ) {
-				touched.add( emailInput );
-			}
-			if ( passInput ) {
-				touched.add( passInput );
-			}
-			if ( termsInput ) {
-				touched.add( termsInput );
-			}
+			[ firstInput, lastInput, emailInput, phoneInput, passInput, termsInput ].forEach( function ( input ) {
+				if ( input ) {
+					touched.add( input );
+				}
+			} );
 
-			if ( ! validEmail || ! validPass || ! validTerms ) {
+			if ( ! validFirst || ! validLast || ! validEmail || ! validPhone || ! validPass || ! validTerms ) {
 				e.preventDefault();
-				var firstInvalid = ! validEmail ? emailInput : ( ! validPass ? passInput : termsInput );
+				var firstInvalid = ! validFirst ? firstInput
+					: ( ! validLast ? lastInput
+					: ( ! validEmail ? emailInput
+					: ( ! validPhone ? phoneInput
+					: ( ! validPass ? passInput : termsInput ) ) ) );
 				if ( firstInvalid ) {
 					firstInvalid.focus();
 				}
@@ -333,12 +588,24 @@
 							window.location.assign( data.redirect_url );
 							return;
 						}
+						if ( ( data.code === 'check_email' || data.code === 'email_failed' ) && showSentState( form ) ) {
+							return;
+						}
 						setBanner( form, 'success', data.message || '' );
 						if ( data.logged_in ) {
 							hideLoginAction( form );
 						}
+						if ( firstInput ) {
+							setFieldError( firstInput, '', false );
+						}
+						if ( lastInput ) {
+							setFieldError( lastInput, '', false );
+						}
 						if ( emailInput ) {
 							setFieldError( emailInput, '', false );
+						}
+						if ( phoneInput ) {
+							setFieldError( phoneInput, '', false );
 						}
 						if ( passInput ) {
 							setFieldError( passInput, '', false );
@@ -359,15 +626,28 @@
 					}
 
 					var fieldErrors = data.field_errors || {};
-					if ( emailInput && fieldErrors.reg_email ) {
+					if ( firstInput && fieldErrors.reg_first_name ) {
+						setFieldError( firstInput, fieldErrors.reg_first_name, false );
+						firstInput.focus();
+					} else if ( lastInput && fieldErrors.reg_last_name ) {
+						setFieldError( lastInput, fieldErrors.reg_last_name, false );
+						lastInput.focus();
+					} else if ( emailInput && fieldErrors.reg_email ) {
 						setFieldError( emailInput, fieldErrors.reg_email, false );
 						emailInput.focus();
+					} else if ( phoneInput && fieldErrors.reg_phone ) {
+						setFieldError( phoneInput, fieldErrors.reg_phone, false );
+						phoneInput.focus();
 					} else if ( passInput && fieldErrors.reg_password ) {
 						setFieldError( passInput, fieldErrors.reg_password, false );
 						passInput.focus();
 					} else if ( termsInput && fieldErrors.reg_accept_terms ) {
 						setFieldError( termsInput, fieldErrors.reg_accept_terms, false );
 						termsInput.focus();
+					}
+
+					if ( data.code === 'pending_exists' ) {
+						enableResendMode( form );
 					}
 
 					if ( data.message ) {
@@ -384,7 +664,7 @@
 						submitBtn.classList.remove( 'is-submitting' );
 						submitBtn.removeAttribute( 'aria-busy' );
 						var textSpan = submitBtn.querySelector( '.elementor-button-text' );
-						if ( textSpan && originalBtnText ) {
+						if ( textSpan && originalBtnText && form.dataset.damenaMode !== 'resend' ) {
 							textSpan.textContent = originalBtnText;
 						}
 					}
@@ -464,6 +744,12 @@
 		for ( var i = 0; i < forms.length; i++ ) {
 			bindForm( forms[ i ] );
 		}
+		var pwForms = root.querySelectorAll( 'form.damena-register-password-form' );
+		for ( var j = 0; j < pwForms.length; j++ ) {
+			bindPasswordForm( pwForms[ j ] );
+		}
+		initPhoneCodeSelects( root );
+		initMagicAutoSubmit( root );
 		propagateRedirectContext( root );
 	}
 

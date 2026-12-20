@@ -1,6 +1,7 @@
 <?php
 namespace Damena_Elementor_Widgets\Widgets;
 
+use Damena_Elementor_Widgets\Accounts\Damena_Magic_Link;
 use Damena_Elementor_Widgets\Accounts\Damena_Register_Handler;
 use Damena_Elementor_Widgets\Security\Damena_Form_Guard;
 use Elementor\Controls_Manager;
@@ -94,6 +95,8 @@ class Damena_Register_Form extends Widget_Base {
 		$this->register_content_button_controls();
 		$this->register_content_after_submissions_controls();
 		$this->register_content_confirmation_email_controls();
+		$this->register_content_magic_email_controls();
+		$this->register_content_create_password_controls();
 		$this->register_content_admin_email_controls();
 		$this->register_content_additional_options_controls();
 		$this->register_content_editor_preview_controls();
@@ -107,6 +110,7 @@ class Damena_Register_Form extends Widget_Base {
 		$this->register_style_tertiary_button_controls();
 		$this->register_style_messages_controls();
 		$this->register_style_logged_in_controls();
+		$this->register_style_create_password_controls();
 	}
 
 	/**
@@ -118,6 +122,20 @@ class Damena_Register_Form extends Widget_Base {
 			[
 				'label' => esc_html__( 'Form Fields', 'custom-damena-elementor-plugin' ),
 				'tab'   => Controls_Manager::TAB_CONTENT,
+			]
+		);
+
+		$this->add_control(
+			'registration_mode',
+			[
+				'label'       => esc_html__( 'Registration Flow', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'one_time_link',
+				'options'     => [
+					'one_time_link' => esc_html__( 'One-Time Login Link (email confirmation)', 'custom-damena-elementor-plugin' ),
+					'password'      => esc_html__( 'Password on Registration (legacy)', 'custom-damena-elementor-plugin' ),
+				],
+				'description' => esc_html__( 'One-time link: the buyer enters their details, receives a login link by email, then creates a password. Legacy: email + password immediately.', 'custom-damena-elementor-plugin' ),
 			]
 		);
 
@@ -145,6 +163,72 @@ class Damena_Register_Form extends Widget_Base {
 					'xl' => esc_html__( 'Extra Large', 'custom-damena-elementor-plugin' ),
 				],
 				'default' => 'lg',
+			]
+		);
+
+		$this->add_control(
+			'first_name_label',
+			[
+				'label'     => esc_html__( 'First Name Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'First name', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [ 'registration_mode' => 'one_time_link' ],
+			]
+		);
+
+		$this->add_control(
+			'first_name_placeholder',
+			[
+				'label'     => esc_html__( 'First Name Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Jane', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [ 'registration_mode' => 'one_time_link' ],
+			]
+		);
+
+		$this->add_control(
+			'last_name_label',
+			[
+				'label'     => esc_html__( 'Last Name Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Last name', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [ 'registration_mode' => 'one_time_link' ],
+			]
+		);
+
+		$this->add_control(
+			'last_name_placeholder',
+			[
+				'label'     => esc_html__( 'Last Name Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Doe', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [ 'registration_mode' => 'one_time_link' ],
+			]
+		);
+
+		$this->add_control(
+			'phone_label',
+			[
+				'label'     => esc_html__( 'Phone Label', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( 'Phone number', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [ 'registration_mode' => 'one_time_link' ],
+			]
+		);
+
+		$this->add_control(
+			'phone_placeholder',
+			[
+				'label'     => esc_html__( 'Phone Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::TEXT,
+				'default'   => esc_html__( '812 3456 7890', 'custom-damena-elementor-plugin' ),
+				'dynamic'   => [ 'active' => true ],
+				'condition' => [ 'registration_mode' => 'one_time_link' ],
 			]
 		);
 
@@ -503,7 +587,8 @@ class Damena_Register_Form extends Widget_Base {
 				'label'     => esc_html__( 'Confirmation Email', 'custom-damena-elementor-plugin' ),
 				'tab'       => Controls_Manager::TAB_CONTENT,
 				'condition' => [
-					'submit_actions' => 'confirmation_email',
+					'submit_actions'    => 'confirmation_email',
+					'registration_mode' => 'password',
 				],
 			]
 		);
@@ -657,6 +742,259 @@ class Damena_Register_Form extends Widget_Base {
 	}
 
 	/**
+	 * Content: One-Time Login Email settings (one-time-link flow).
+	 */
+	private function register_content_magic_email_controls() {
+		$this->start_controls_section(
+			'section_magic_email',
+			[
+				'label'     => esc_html__( 'One-Time Login Email', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_CONTENT,
+				'condition' => [
+					'registration_mode' => 'one_time_link',
+				],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_notice',
+			[
+				'type'            => Controls_Manager::RAW_HTML,
+				'raw'             => '<div style="padding:10px 12px;border-left:3px solid #14415F;background:#F5EFE2;color:#10273C;font-size:12px;line-height:1.5;border-radius:4px;"><strong>'
+					. esc_html__( 'Recipient:', 'custom-damena-elementor-plugin' )
+					. '</strong> '
+					. esc_html__( 'Sent automatically to the email address entered in the registration form. It contains the one-time login link the buyer needs to create their password.', 'custom-damena-elementor-plugin' )
+					. '</div>',
+				'content_classes' => 'damena-elementor-notice',
+			]
+		);
+
+		$this->add_control(
+			'magic_email_subject',
+			[
+				'label'       => esc_html__( 'Subject', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => esc_html__( 'Finish creating your Damena account', 'custom-damena-elementor-plugin' ),
+				'placeholder' => esc_html__( 'Finish creating your Damena account', 'custom-damena-elementor-plugin' ),
+				'label_block' => true,
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_content_type',
+			[
+				'label'       => esc_html__( 'Send As', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => 'html',
+				'render_type' => 'none',
+				'options'     => [
+					'html'  => esc_html__( 'HTML', 'custom-damena-elementor-plugin' ),
+					'plain' => esc_html__( 'Plain Text', 'custom-damena-elementor-plugin' ),
+				],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_logo',
+			[
+				'label'       => esc_html__( 'Email Header Logo (Optional)', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::MEDIA,
+				'default'     => [ 'url' => '' ],
+				'render_type' => 'none',
+				'condition'   => [
+					'magic_email_content_type' => 'html',
+				],
+				'description' => esc_html__( 'Used for {logo_url} and {logo_html}. Leave empty to fall back to the site custom logo or a clean text wordmark.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'magic_email_html',
+			[
+				'label'       => esc_html__( 'Email HTML Content', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::CODE,
+				'language'    => 'html',
+				'rows'        => 18,
+				'default'     => Damena_Register_Handler::get_default_magic_email_html(),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'magic_email_content_type' => 'html',
+				],
+				'description' => esc_html__( 'Available tokens: {one_time_login_url}, {create_password_url}, {first_name}, {last_name}, {display_name}, {email}, {phone}, {expires_in}, {site_name}, {site_url}, {login_url}, {logo_url}, {logo_html}, {year}.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'magic_email_plain',
+			[
+				'label'       => esc_html__( 'Plain Text Content', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 10,
+				'default'     => Damena_Register_Handler::get_default_magic_email_plain(),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'magic_email_content_type' => 'plain',
+				],
+				'description' => esc_html__( 'Available tokens: {one_time_login_url}, {create_password_url}, {first_name}, {last_name}, {display_name}, {email}, {phone}, {expires_in}, {site_name}, {site_url}, {login_url}, {year}.', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'magic_email_from',
+			[
+				'label'       => esc_html__( 'From Email', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => Damena_Register_Handler::get_default_from_email(),
+				'render_type' => 'none',
+				'separator'   => 'before',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_from_name',
+			[
+				'label'       => esc_html__( 'From Name', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_reply_to',
+			[
+				'label'       => esc_html__( 'Reply-To', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => (string) get_option( 'admin_email' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_cc',
+			[
+				'label'       => esc_html__( 'Cc', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'title'       => esc_html__( 'Separate emails with commas', 'custom-damena-elementor-plugin' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'magic_email_bcc',
+			[
+				'label'       => esc_html__( 'Bcc', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXT,
+				'default'     => '',
+				'title'       => esc_html__( 'Separate emails with commas', 'custom-damena-elementor-plugin' ),
+				'render_type' => 'none',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
+	 * Content: Create Password state (shown after the one-time login link).
+	 */
+	private function register_content_create_password_controls() {
+		$this->start_controls_section(
+			'section_create_password',
+			[
+				'label'     => esc_html__( 'Create Password', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_CONTENT,
+				'condition' => [
+					'registration_mode' => 'one_time_link',
+				],
+			]
+		);
+
+		$this->add_control(
+			'create_password_title',
+			[
+				'label'   => esc_html__( 'Title', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Create your password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_description',
+			[
+				'label'       => esc_html__( 'Description', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 2,
+				'default'     => esc_html__( 'Choose a password for {email} to finish setting up your account.', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Use {email} to show the account email address.', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_new_label',
+			[
+				'label'   => esc_html__( 'New Password Label', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'New password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_new_placeholder',
+			[
+				'label'   => esc_html__( 'New Password Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Create a password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_confirm_label',
+			[
+				'label'   => esc_html__( 'Confirm Password Label', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Repeat password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_confirm_placeholder',
+			[
+				'label'   => esc_html__( 'Confirm Password Placeholder', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Repeat your password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_button_text',
+			[
+				'label'   => esc_html__( 'Button Text', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Save password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
 	 * Content: Optional Admin Notification Email settings.
 	 */
 	private function register_content_admin_email_controls() {
@@ -780,6 +1118,23 @@ class Damena_Register_Form extends Widget_Base {
 				'dynamic'     => [ 'active' => true ],
 				'condition'   => [
 					'redirect_after_register' => 'yes',
+				],
+			]
+		);
+
+		$this->add_control(
+			'check_email_redirect',
+			[
+				'label'       => esc_html__( 'Redirect After Sending Login Email', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::URL,
+				'show_label'  => true,
+				'options'     => false,
+				'default'     => [ 'url' => '' ],
+				'placeholder' => '/check-your-email/',
+				'description' => esc_html__( 'Optional. Leave empty to show the "check your email" card on this page. Only used by the one-time login link flow.', 'custom-damena-elementor-plugin' ),
+				'dynamic'     => [ 'active' => true ],
+				'condition'   => [
+					'registration_mode' => 'one_time_link',
 				],
 			]
 		);
@@ -1166,10 +1521,13 @@ class Damena_Register_Form extends Widget_Base {
 				'type'        => Controls_Manager::SELECT,
 				'default'     => 'guest',
 				'options'     => [
-					'guest'     => esc_html__( 'Guest (Registration Form)', 'custom-damena-elementor-plugin' ),
-					'logged_in' => esc_html__( 'Logged In (Member Card)', 'custom-damena-elementor-plugin' ),
-					'success'   => esc_html__( 'Form + Success Banner', 'custom-damena-elementor-plugin' ),
-					'error'     => esc_html__( 'Form + Validation Error Banner', 'custom-damena-elementor-plugin' ),
+					'guest'           => esc_html__( 'Guest (Registration Form)', 'custom-damena-elementor-plugin' ),
+					'logged_in'       => esc_html__( 'Logged In (Member Card)', 'custom-damena-elementor-plugin' ),
+					'success'         => esc_html__( 'Form + Success Banner', 'custom-damena-elementor-plugin' ),
+					'error'           => esc_html__( 'Form + Validation Error Banner', 'custom-damena-elementor-plugin' ),
+					'sent'            => esc_html__( 'Check Email Card', 'custom-damena-elementor-plugin' ),
+					'confirm'         => esc_html__( 'One-Time Link Confirm Card', 'custom-damena-elementor-plugin' ),
+					'create_password' => esc_html__( 'Create Password Card', 'custom-damena-elementor-plugin' ),
 				],
 				'description' => esc_html__( 'Editor canvas only: pick which state to style. Visitors on the front end always see the live state.', 'custom-damena-elementor-plugin' ),
 			]
@@ -2299,6 +2657,368 @@ class Damena_Register_Form extends Widget_Base {
 	}
 
 	/**
+	 * Style: Create Password card (shown after the one-time login link).
+	 */
+	private function register_style_create_password_controls() {
+		$this->start_controls_section(
+			'section_style_create_password',
+			[
+				'label'     => esc_html__( 'Create Password', 'custom-damena-elementor-plugin' ),
+				'tab'       => Controls_Manager::TAB_STYLE,
+				'condition' => [
+					'registration_mode' => 'one_time_link',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_card_heading',
+			[
+				'label' => esc_html__( 'Card', 'custom-damena-elementor-plugin' ),
+				'type'  => Controls_Manager::HEADING,
+			]
+		);
+
+		$this->add_control(
+			'cp_card_background',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__card' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_card_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#D8CDB6',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__card' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'cp_card_border_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'top'      => '16',
+					'right'    => '16',
+					'bottom'   => '16',
+					'left'     => '16',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-password-form__card' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'cp_card_padding',
+			[
+				'label'      => esc_html__( 'Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'top'      => '28',
+					'right'    => '28',
+					'bottom'   => '28',
+					'left'     => '28',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-password-form__card' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_title_heading',
+			[
+				'label'     => esc_html__( 'Title', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'cp_title_color',
+			[
+				'label'     => esc_html__( 'Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__title' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'cp_title_typography',
+				'selector' => '{{WRAPPER}} .damena-register-password-form__title',
+			]
+		);
+
+		$this->add_control(
+			'cp_text_heading',
+			[
+				'label'     => esc_html__( 'Description', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'cp_text_color',
+			[
+				'label'     => esc_html__( 'Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495D',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__text' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'cp_text_typography',
+				'selector' => '{{WRAPPER}} .damena-register-password-form__text',
+			]
+		);
+
+		$this->add_control(
+			'cp_labels_heading',
+			[
+				'label'     => esc_html__( 'Labels', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'cp_label_color',
+			[
+				'label'     => esc_html__( 'Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__label' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'     => 'cp_label_typography',
+				'selector' => '{{WRAPPER}} .damena-register-password-form__label',
+			]
+		);
+
+		$this->add_control(
+			'cp_inputs_heading',
+			[
+				'label'     => esc_html__( 'Inputs', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_control(
+			'cp_input_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#34495D',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__input' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_input_background',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__input' => 'background-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_input_border_color',
+			[
+				'label'     => esc_html__( 'Border Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#8C826E',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__input' => 'border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'cp_input_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-password-form__input' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_button_heading',
+			[
+				'label'     => esc_html__( 'Button', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::HEADING,
+				'separator' => 'before',
+			]
+		);
+
+		$this->start_controls_tabs( 'cp_button_tabs' );
+
+		$this->start_controls_tab(
+			'cp_button_normal',
+			[
+				'label' => esc_html__( 'Normal', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'cp_button_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__btn' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_button_background',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#10273C',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__btn' => 'background-color: {{VALUE}}; border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->start_controls_tab(
+			'cp_button_hover',
+			[
+				'label' => esc_html__( 'Hover', 'custom-damena-elementor-plugin' ),
+			]
+		);
+
+		$this->add_control(
+			'cp_button_hover_text_color',
+			[
+				'label'     => esc_html__( 'Text Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#FFFFFF',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__btn:hover, {{WRAPPER}} .damena-register-password-form__btn:focus-visible' => 'color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->add_control(
+			'cp_button_hover_background',
+			[
+				'label'     => esc_html__( 'Background Color', 'custom-damena-elementor-plugin' ),
+				'type'      => Controls_Manager::COLOR,
+				'default'   => '#14415F',
+				'selectors' => [
+					'{{WRAPPER}} .damena-register-password-form__btn:hover, {{WRAPPER}} .damena-register-password-form__btn:focus-visible' => 'background-color: {{VALUE}}; border-color: {{VALUE}};',
+				],
+			]
+		);
+
+		$this->end_controls_tab();
+
+		$this->end_controls_tabs();
+
+		$this->add_group_control(
+			Group_Control_Typography::get_type(),
+			[
+				'name'      => 'cp_button_typography',
+				'selector'  => '{{WRAPPER}} .damena-register-password-form__btn',
+				'separator' => 'before',
+			]
+		);
+
+		$this->add_responsive_control(
+			'cp_button_radius',
+			[
+				'label'      => esc_html__( 'Border Radius', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'default'    => [
+					'top'      => '8',
+					'right'    => '8',
+					'bottom'   => '8',
+					'left'     => '8',
+					'unit'     => 'px',
+					'isLinked' => true,
+				],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-password-form__btn' => 'border-radius: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->add_responsive_control(
+			'cp_button_padding',
+			[
+				'label'      => esc_html__( 'Padding', 'custom-damena-elementor-plugin' ),
+				'type'       => Controls_Manager::DIMENSIONS,
+				'size_units' => [ 'px', 'em', 'rem', 'custom' ],
+				'selectors'  => [
+					'{{WRAPPER}} .damena-register-password-form__btn' => 'padding: {{TOP}}{{UNIT}} {{RIGHT}}{{UNIT}} {{BOTTOM}}{{UNIT}} {{LEFT}}{{UNIT}};',
+				],
+			]
+		);
+
+		$this->end_controls_section();
+	}
+
+	/**
 	 * Resolve Elementor URL control to an actionable href/target pair.
 	 *
 	 * @param array  $url_control URL control array.
@@ -2381,14 +3101,60 @@ class Damena_Register_Form extends Widget_Base {
 		$button_size = $settings['button_size'] ?: 'md';
 		$widget_id   = $this->get_id();
 
-		if ( ! $is_editor && is_user_logged_in() ) {
-			$this->render_logged_in_card( $settings );
-			return;
-		}
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
 
-		if ( $is_editor && 'logged_in' === $preview ) {
-			$this->render_logged_in_card( $settings );
-			return;
+		if ( $is_editor ) {
+			if ( 'logged_in' === $preview ) {
+				$this->render_logged_in_card( $settings );
+				return;
+			}
+			if ( 'sent' === $preview ) {
+				$this->render_sent_state( $settings, true );
+				return;
+			}
+			if ( 'confirm' === $preview ) {
+				$this->render_magic_confirm_state( $settings, true );
+				return;
+			}
+			if ( 'create_password' === $preview ) {
+				$this->render_create_password_state( $settings, true );
+				return;
+			}
+		} else {
+			$request_method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+
+			// 1. Create-password step (only for a signed-in pending buyer).
+			if ( isset( $_GET[ Damena_Magic_Link::QUERY_CREATE_PASSWORD ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				if ( is_user_logged_in() && Damena_Magic_Link::is_pending( get_current_user_id() ) ) {
+					$this->render_create_password_state( $settings );
+					return;
+				}
+				if ( ! is_user_logged_in() ) {
+					$this->render_notice_state(
+						__( 'Open your login link first', 'custom-damena-elementor-plugin' ),
+						__( 'This page is only available after you open the one-time login link from your email.', 'custom-damena-elementor-plugin' )
+					);
+					return;
+				}
+			}
+
+			// 2. One-time link confirmation (GET shows a confirm button; POST consumes the token).
+			if ( isset( $_GET[ Damena_Magic_Link::QUERY_CONFIRM ] ) && 'POST' !== $request_method ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$this->render_magic_confirm_state( $settings );
+				return;
+			}
+
+			// 3. "Check your email" state.
+			if ( isset( $_GET[ Damena_Magic_Link::QUERY_SENT ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$this->render_sent_state( $settings );
+				return;
+			}
+
+			// 4. Logged-in buyers see the member card.
+			if ( is_user_logged_in() ) {
+				$this->render_logged_in_card( $settings );
+				return;
+			}
 		}
 
 		$banner_type = '';
@@ -2413,10 +3179,26 @@ class Damena_Register_Form extends Widget_Base {
 			}
 		}
 
+		$is_magic      = 'one_time_link' === ( $settings['registration_mode'] ?? 'one_time_link' );
+		$prefill       = $this->resolve_prefill_values();
+
+		$first_id      = 'damena-reg-first-' . $widget_id;
+		$first_err_id  = 'damena-reg-first-error-' . $widget_id;
+		$last_id       = 'damena-reg-last-' . $widget_id;
+		$last_err_id   = 'damena-reg-last-error-' . $widget_id;
+		$phone_id      = 'damena-reg-phone-' . $widget_id;
+		$phone_err_id  = 'damena-reg-phone-error-' . $widget_id;
 		$email_id      = 'damena-reg-email-' . $widget_id;
 		$email_err_id  = 'damena-reg-email-error-' . $widget_id;
 		$pass_id       = 'damena-reg-pass-' . $widget_id;
 		$pass_err_id   = 'damena-reg-pass-error-' . $widget_id;
+		$first_label   = $settings['first_name_label'] ?: esc_html__( 'First name', 'custom-damena-elementor-plugin' );
+		$first_ph      = (string) ( $settings['first_name_placeholder'] ?? '' );
+		$last_label    = $settings['last_name_label'] ?: esc_html__( 'Last name', 'custom-damena-elementor-plugin' );
+		$last_ph       = (string) ( $settings['last_name_placeholder'] ?? '' );
+		$phone_label   = $settings['phone_label'] ?: esc_html__( 'Phone number', 'custom-damena-elementor-plugin' );
+		$phone_ph      = ! empty( $settings['phone_placeholder'] ) ? (string) $settings['phone_placeholder'] : '812 3456 7890';
+		$phone_parts   = $this->split_phone_for_display( $prefill['phone'] ?? '' );
 		$email_label   = $settings['email_label'] ?: esc_html__( 'Email', 'custom-damena-elementor-plugin' );
 		$email_ph      = ( 'yes' === ( $settings['custom_labels'] ?? '' ) ) ? (string) ( $settings['email_placeholder'] ?? '' ) : '';
 		$pass_label    = $settings['password_label'] ?: esc_html__( 'Password (at least 8 characters)', 'custom-damena-elementor-plugin' );
@@ -2427,10 +3209,14 @@ class Damena_Register_Form extends Widget_Base {
 		$queried_id    = is_singular() ? absint( get_queried_object_id() ) : 0;
 
 		$client_messages = [
-			'invalid_email'  => $handler->get_configured_message( 'invalid_email', $settings, $min_length ),
-			'short_password' => $handler->get_configured_message( 'short_password', $settings, $min_length ),
-			'terms_required' => $handler->get_configured_message( 'terms_required', $settings, $min_length ),
-			'failed'         => $handler->get_configured_message( 'failed', $settings, $min_length ),
+			'invalid_email'      => $handler->get_configured_message( 'invalid_email', $settings, $min_length ),
+			'invalid_first_name' => $handler->get_configured_message( 'invalid_first_name', $settings, $min_length ),
+			'invalid_last_name'  => $handler->get_configured_message( 'invalid_last_name', $settings, $min_length ),
+			'invalid_phone'      => $handler->get_configured_message( 'invalid_phone', $settings, $min_length ),
+			'short_password'     => $handler->get_configured_message( 'short_password', $settings, $min_length ),
+			'password_mismatch'  => $handler->get_configured_message( 'password_mismatch', $settings, $min_length ),
+			'terms_required'     => $handler->get_configured_message( 'terms_required', $settings, $min_length ),
+			'failed'             => $handler->get_configured_message( 'failed', $settings, $min_length ),
 		];
 
 		$show_terms      = 'yes' === ( $settings['show_terms_checkbox'] ?? 'yes' );
@@ -2459,7 +3245,7 @@ class Damena_Register_Form extends Widget_Base {
 			[
 				'class'              => 'damena-register-form elementor-form',
 				'method'             => 'post',
-				'action'             => esc_url( remove_query_arg( [ 'damena_reg_error', 'damena_reg_success', 'damena_reg_email_warn' ] ) ),
+				'action'             => esc_url( remove_query_arg( [ 'damena_reg_error', 'damena_reg_success', 'damena_reg_email_warn', 'damena_reg_sent', 'damena_magic', 'uid', 'token', 'create-password', 'damena_magic_error', 'damena_pw_error' ] ) ),
 				'aria-label'         => esc_attr__( 'Registration form', 'custom-damena-elementor-plugin' ),
 				'data-min-length'    => (string) $min_length,
 				'data-messages'      => wp_json_encode( $client_messages ),
@@ -2500,11 +3286,15 @@ class Damena_Register_Form extends Widget_Base {
 				require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
 				echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				wp_nonce_field( Damena_Register_Handler::NONCE_ACTION, Damena_Register_Handler::NONCE_FIELD );
+				wp_nonce_field( 'damena_resend_email', '_damena_resend_nonce' );
 				?>
 				<input type="hidden" name="<?php echo esc_attr( Damena_Register_Handler::POST_SUBMIT_KEY ); ?>" value="1" />
 				<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
 				<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
 				<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+				<?php if ( ! empty( $prefill['token'] ) ) : ?>
+					<input type="hidden" name="damena_prefill_token" value="<?php echo esc_attr( $prefill['token'] ); ?>" />
+				<?php endif; ?>
 				<?php if ( '' !== $redirect_to ) : ?>
 					<input type="hidden" name="redirect_to" value="<?php echo esc_attr( $redirect_to ); ?>" />
 				<?php endif; ?>
@@ -2518,6 +3308,66 @@ class Damena_Register_Form extends Widget_Base {
 				</div>
 
 				<div class="elementor-form-fields-wrapper elementor-labels-above">
+					<?php if ( ! empty( $prefill ) ) : ?>
+						<div class="damena-register-form__prefill-notice" role="status">
+							<?php esc_html_e( 'We pre-filled your details from your quote request. You can edit them before creating your account.', 'custom-damena-elementor-plugin' ); ?>
+						</div>
+					<?php endif; ?>
+					<?php if ( ! empty( $prefill['email'] ) && email_exists( $prefill['email'] ) ) : ?>
+						<div class="damena-register-form__prefill-notice" role="status">
+							<?php esc_html_e( 'You already have an account with this email.', 'custom-damena-elementor-plugin' ); ?>
+							<a href="<?php echo esc_url( add_query_arg( 'redirect_to', home_url( '/my-account/' ), home_url( '/login/' ) ) ); ?>"><?php esc_html_e( 'Log in to view your quote progress', 'custom-damena-elementor-plugin' ); ?></a>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( $is_magic ) : ?>
+						<div class="elementor-field-type-text elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+							<label for="<?php echo esc_attr( $first_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
+								<?php echo esc_html( $first_label ); ?>
+							</label>
+							<input
+								id="<?php echo esc_attr( $first_id ); ?>"
+								name="reg_first_name"
+								type="text"
+								required
+								autocomplete="given-name"
+								enterkeyhint="next"
+								aria-invalid="false"
+								data-error="<?php echo esc_attr( $first_err_id ); ?>"
+								value="<?php echo esc_attr( $prefill['first_name'] ?? '' ); ?>"
+								placeholder="<?php echo esc_attr( $first_ph ); ?>"
+								class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>"
+							/>
+							<div id="<?php echo esc_attr( $first_err_id ); ?>" class="damena-register-field-error" hidden>
+								<span class="damena-register-error-badge" aria-hidden="true">!</span>
+								<span class="damena-register-field-error-text"></span>
+							</div>
+						</div>
+
+						<div class="elementor-field-type-text elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+							<label for="<?php echo esc_attr( $last_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
+								<?php echo esc_html( $last_label ); ?>
+							</label>
+							<input
+								id="<?php echo esc_attr( $last_id ); ?>"
+								name="reg_last_name"
+								type="text"
+								required
+								autocomplete="family-name"
+								enterkeyhint="next"
+								aria-invalid="false"
+								data-error="<?php echo esc_attr( $last_err_id ); ?>"
+								value="<?php echo esc_attr( $prefill['last_name'] ?? '' ); ?>"
+								placeholder="<?php echo esc_attr( $last_ph ); ?>"
+								class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>"
+							/>
+							<div id="<?php echo esc_attr( $last_err_id ); ?>" class="damena-register-field-error" hidden>
+								<span class="damena-register-error-badge" aria-hidden="true">!</span>
+								<span class="damena-register-field-error-text"></span>
+							</div>
+						</div>
+					<?php endif; ?>
+
 					<div class="elementor-field-type-email elementor-field-group elementor-column elementor-col-100 elementor-field-required">
 						<label for="<?php echo esc_attr( $email_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
 							<?php echo esc_html( $email_label ); ?>
@@ -2532,6 +3382,7 @@ class Damena_Register_Form extends Widget_Base {
 							enterkeyhint="next"
 							aria-invalid="false"
 							data-error="<?php echo esc_attr( $email_err_id ); ?>"
+							value="<?php echo esc_attr( $prefill['email'] ?? '' ); ?>"
 							placeholder="<?php echo esc_attr( $email_ph ); ?>"
 							class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>"
 						/>
@@ -2541,6 +3392,39 @@ class Damena_Register_Form extends Widget_Base {
 						</div>
 					</div>
 
+					<?php if ( $is_magic ) : ?>
+						<div class="elementor-field-type-tel elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+							<label for="<?php echo esc_attr( $phone_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
+								<?php echo esc_html( $phone_label ); ?>
+							</label>
+							<div class="damena-phone-control">
+								<div class="damena-phone-code-wrap">
+									<?php $this->render_phone_dial_select( 'damena_phone_code[reg_phone]', 'damena-reg-phone-code-' . $widget_id, $phone_parts['dial'] ); ?>
+								</div>
+								<input
+									id="<?php echo esc_attr( $phone_id ); ?>"
+									name="reg_phone"
+									type="tel"
+									required
+									inputmode="tel"
+									autocomplete="tel-national"
+									enterkeyhint="next"
+									aria-invalid="false"
+									data-error="<?php echo esc_attr( $phone_err_id ); ?>"
+									data-damena-phone-local="1"
+									value="<?php echo esc_attr( $phone_parts['national'] ); ?>"
+									placeholder="<?php echo esc_attr( $phone_ph ); ?>"
+									class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?> damena-phone-local"
+								/>
+							</div>
+							<div id="<?php echo esc_attr( $phone_err_id ); ?>" class="damena-register-field-error" hidden>
+								<span class="damena-register-error-badge" aria-hidden="true">!</span>
+								<span class="damena-register-field-error-text"></span>
+							</div>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( ! $is_magic ) : ?>
 					<div class="elementor-field-type-password elementor-field-group elementor-column elementor-col-100 elementor-field-required">
 						<label for="<?php echo esc_attr( $pass_id ); ?>" class="elementor-field-label<?php echo $show_labels ? '' : ' elementor-screen-only'; ?>">
 							<?php echo esc_html( $pass_label ); ?>
@@ -2585,6 +3469,7 @@ class Damena_Register_Form extends Widget_Base {
 							<span class="damena-register-field-error-text"></span>
 						</div>
 					</div>
+					<?php endif; ?>
 
 					<?php if ( $show_terms ) : ?>
 						<div class="elementor-field-type-acceptance elementor-field-group elementor-column elementor-col-100 elementor-field-required damena-register-consent-group">
@@ -2664,8 +3549,410 @@ class Damena_Register_Form extends Widget_Base {
 					<?php endif; ?>
 				</div>
 			</form>
+
+			<template class="damena-register-sent-template">
+				<div class="damena-register-form__state-card" role="status">
+					<h2 class="damena-register-form__state-title"><?php esc_html_e( 'Check your email', 'custom-damena-elementor-plugin' ); ?></h2>
+					<p class="damena-register-form__state-text"><?php esc_html_e( 'We sent you a one-time login link. Open it from your inbox to create your password. It can take a minute to arrive, and it may land in spam.', 'custom-damena-elementor-plugin' ); ?></p>
+					<form method="post" class="damena-register-form__resend-form" action="<?php echo esc_url( home_url( '/register/' ) ); ?>">
+						<?php
+						require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+						echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						wp_nonce_field( 'damena_resend_email', '_damena_resend_nonce' );
+						?>
+						<input type="hidden" name="damena_resend_email" value="1" />
+						<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
+						<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
+						<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+						<label for="damena-resend-email-<?php echo esc_attr( $widget_id ); ?>" class="elementor-field-label"><?php esc_html_e( 'Email', 'custom-damena-elementor-plugin' ); ?></label>
+						<input id="damena-resend-email-<?php echo esc_attr( $widget_id ); ?>" name="resend_email" type="email" required autocomplete="email" class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>" />
+						<button type="submit" class="damena-register-form__state-btn"><?php esc_html_e( 'Resend the login link', 'custom-damena-elementor-plugin' ); ?></button>
+					</form>
+				</div>
+			</template>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Resolve prefilled values from a quote-register token (?damena_prefill).
+	 *
+	 * @return array<string, string>
+	 */
+	private function resolve_prefill_values() {
+		$token = isset( $_GET['damena_prefill'] ) ? sanitize_text_field( wp_unslash( $_GET['damena_prefill'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $token || ! preg_match( '/^[a-f0-9]{32}$/', $token ) ) {
+			return [];
+		}
+
+		$payload = get_transient( 'damena_qp_' . $token );
+		if ( ! is_array( $payload ) ) {
+			return [];
+		}
+
+		$values = [ 'token' => $token ];
+
+		if ( ! empty( $payload['first_name'] ) ) {
+			$values['first_name'] = sanitize_text_field( (string) $payload['first_name'] );
+		}
+		if ( ! empty( $payload['last_name'] ) ) {
+			$values['last_name'] = sanitize_text_field( (string) $payload['last_name'] );
+		}
+		if ( ! empty( $payload['email'] ) && is_email( $payload['email'] ) ) {
+			$values['email'] = sanitize_email( (string) $payload['email'] );
+		}
+		if ( ! empty( $payload['phone'] ) ) {
+			$values['phone'] = sanitize_text_field( (string) $payload['phone'] );
+		}
+
+		return $values;
+	}
+
+	/**
+	 * Split an E.164 phone into dial code + national number for the paired control.
+	 *
+	 * @param string $phone E.164 or raw phone.
+	 * @return array{dial: string, national: string}
+	 */
+	private function split_phone_for_display( $phone ) {
+		$phone = trim( (string) $phone );
+		$out   = [
+			'dial'     => '+62',
+			'national' => $phone,
+		];
+
+		if ( '' === $phone || 0 !== strpos( $phone, '+' ) ) {
+			return $out;
+		}
+
+		if ( ! class_exists( '\\Damena_Elementor_Widgets\\Forms\\Damena_Contact_Forms' ) && file_exists( DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php';
+		}
+		if ( ! class_exists( '\\Damena_Elementor_Widgets\\Forms\\Damena_Contact_Forms' ) ) {
+			return $out;
+		}
+
+		$catalog = \Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::get_country_dial_codes();
+		$codes   = [];
+		foreach ( array_merge( $catalog['featured'], $catalog['all'] ) as $country ) {
+			$codes[ $country['dial_code'] ] = true;
+		}
+		$codes = array_keys( $codes );
+		usort(
+			$codes,
+			static function ( $a, $b ) {
+				return strlen( $b ) - strlen( $a );
+			}
+		);
+
+		foreach ( $codes as $code ) {
+			if ( 0 === strpos( $phone, $code ) ) {
+				return [
+					'dial'     => $code,
+					'national' => substr( $phone, strlen( $code ) ),
+				];
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Render the country dial-code <select> matching the Request a Quote form.
+	 *
+	 * @param string $name          Field name (e.g. damena_phone_code[reg_phone]).
+	 * @param string $select_id     Element ID.
+	 * @param string $selected_code Currently selected dial code.
+	 */
+	private function render_phone_dial_select( $name, $select_id, $selected_code ) {
+		if ( ! class_exists( '\\Damena_Elementor_Widgets\\Forms\\Damena_Contact_Forms' ) && file_exists( DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php';
+		}
+		if ( ! class_exists( '\\Damena_Elementor_Widgets\\Forms\\Damena_Contact_Forms' ) ) {
+			return;
+		}
+
+		$catalog       = \Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::get_country_dial_codes();
+		$selected_code = '' !== (string) $selected_code ? (string) $selected_code : '+62';
+
+		$print_option = static function ( $country ) use ( $selected_code ) {
+			$short       = $country['iso'] . ' ' . $country['dial_code'];
+			$full        = $short . ' (' . $country['name'] . ')';
+			$is_selected = ( $country['dial_code'] === $selected_code );
+			printf(
+				'<option value="%1$s" data-iso="%2$s" data-trunk-zero="%3$s" data-min="%4$s" data-max="%5$s" data-short-label="%6$s" data-full-label="%7$s"%8$s>%9$s</option>',
+				esc_attr( $country['dial_code'] ),
+				esc_attr( $country['iso'] ),
+				! empty( $country['trunk_zero'] ) ? '1' : '0',
+				esc_attr( (string) $country['min'] ),
+				esc_attr( (string) $country['max'] ),
+				esc_attr( $short ),
+				esc_attr( $full ),
+				$is_selected ? ' selected' : '',
+				esc_html( $is_selected ? $short : $full )
+			);
+		};
+		?>
+		<select
+			id="<?php echo esc_attr( $select_id ); ?>"
+			name="<?php echo esc_attr( $name ); ?>"
+			class="damena-phone-code"
+			aria-label="<?php echo esc_attr__( 'Country dial code', 'custom-damena-elementor-plugin' ); ?>"
+			data-damena-phone-code="1"
+		>
+			<optgroup label="<?php echo esc_attr__( 'Indonesia &amp; Key Markets', 'custom-damena-elementor-plugin' ); ?>">
+				<?php foreach ( $catalog['featured'] as $country ) : ?>
+					<?php $print_option( $country ); ?>
+				<?php endforeach; ?>
+			</optgroup>
+			<optgroup label="<?php echo esc_attr__( 'All Countries &amp; Regions', 'custom-damena-elementor-plugin' ); ?>">
+				<?php foreach ( $catalog['all'] as $country ) : ?>
+					<?php $print_option( $country ); ?>
+				<?php endforeach; ?>
+			</optgroup>
+		</select>
+		<?php
+	}
+
+	/**
+	 * Simple notice card (e.g. create-password opened without a session).
+	 *
+	 * @param string $title Heading.
+	 * @param string $text  Body text.
+	 */
+	private function render_notice_state( $title, $text ) {
+		?>
+		<div class="damena-register-form-wrap">
+			<div class="damena-register-form__state-card">
+				<h2 class="damena-register-form__state-title"><?php echo esc_html( $title ); ?></h2>
+				<p class="damena-register-form__state-text"><?php echo esc_html( $text ); ?></p>
+				<p class="damena-register-form__state-actions">
+					<a class="damena-register-form__alt-btn damena-register-form__alt-btn--secondary" href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php esc_html_e( 'Back to registration', 'custom-damena-elementor-plugin' ); ?></a>
+					<a class="damena-register-form__alt-btn damena-register-form__alt-btn--tertiary" href="<?php echo esc_url( home_url( '/login/' ) ); ?>"><?php esc_html_e( 'Log in', 'custom-damena-elementor-plugin' ); ?></a>
+				</p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the "check your email" card (after registration or resend).
+	 *
+	 * @param array $settings   Widget settings.
+	 * @param bool  $is_preview Editor preview.
+	 */
+	private function render_sent_state( array $settings, $is_preview = false ) {
+		$widget_id   = $this->get_id();
+		$document_id = $this->resolve_document_id();
+		$queried_id  = is_singular() ? absint( get_queried_object_id() ) : 0;
+		$input_size  = $settings['input_size'] ?: 'lg';
+		?>
+		<div class="damena-register-form-wrap">
+			<div class="damena-register-form__state-card" role="status">
+				<h2 class="damena-register-form__state-title"><?php esc_html_e( 'Check your email', 'custom-damena-elementor-plugin' ); ?></h2>
+				<p class="damena-register-form__state-text"><?php esc_html_e( 'We sent you a one-time login link. Open it from your inbox to create your password. It can take a minute to arrive, and it may land in spam.', 'custom-damena-elementor-plugin' ); ?></p>
+				<?php if ( ! $is_preview ) : ?>
+					<form method="post" class="damena-register-form__resend-form" action="<?php echo esc_url( home_url( '/register/' ) ); ?>">
+						<?php
+						require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+						echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						wp_nonce_field( 'damena_resend_email', '_damena_resend_nonce' );
+						?>
+						<input type="hidden" name="damena_resend_email" value="1" />
+						<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
+						<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
+						<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+						<label for="damena-resend-email-<?php echo esc_attr( $widget_id ); ?>" class="elementor-field-label"><?php esc_html_e( 'Email', 'custom-damena-elementor-plugin' ); ?></label>
+						<input id="damena-resend-email-<?php echo esc_attr( $widget_id ); ?>" name="resend_email" type="email" required autocomplete="email" class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>" />
+						<button type="submit" class="damena-register-form__state-btn"><?php esc_html_e( 'Resend the login link', 'custom-damena-elementor-plugin' ); ?></button>
+					</form>
+				<?php endif; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the one-time link confirmation card (GET) or editor preview.
+	 *
+	 * @param array $settings   Widget settings.
+	 * @param bool  $is_preview Editor preview.
+	 */
+	private function render_magic_confirm_state( array $settings, $is_preview = false ) {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$handler     = Damena_Register_Handler::instance();
+		$widget_id   = $this->get_id();
+		$document_id = $this->resolve_document_id();
+		$queried_id  = is_singular() ? absint( get_queried_object_id() ) : 0;
+		$min_length  = max( 8, absint( $settings['min_password_length'] ?? 8 ) );
+		$input_size  = $settings['input_size'] ?: 'lg';
+
+		$uid   = $is_preview ? 0 : ( isset( $_GET[ Damena_Magic_Link::QUERY_UID ] ) ? absint( $_GET[ Damena_Magic_Link::QUERY_UID ] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$token = $is_preview ? '' : ( isset( $_GET[ Damena_Magic_Link::QUERY_TOKEN ] ) ? sanitize_text_field( wp_unslash( $_GET[ Damena_Magic_Link::QUERY_TOKEN ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		$result       = $is_preview ? null : Damena_Magic_Link::instance()->validate( $uid, $token );
+		$error_code   = is_wp_error( $result ) ? $result->get_error_code() : '';
+		$target_user  = $result instanceof \WP_User ? $result : ( $uid ? get_user_by( 'id', $uid ) : null );
+		$is_other     = is_user_logged_in() && $uid && ( get_current_user_id() !== $uid );
+		$error_message = '';
+		if ( '' !== $error_code ) {
+			$error_message = $handler->get_configured_message( 'expired' === $error_code ? 'magic_expired' : 'magic_invalid', $settings, $min_length );
+		}
+		?>
+		<div class="damena-register-form-wrap">
+			<div class="damena-register-form__state-card">
+				<h2 class="damena-register-form__state-title"><?php esc_html_e( 'One more step', 'custom-damena-elementor-plugin' ); ?></h2>
+
+				<?php if ( '' !== $error_message ) : ?>
+					<p class="damena-register-form__banner damena-register-form__banner--error" role="alert"><?php echo esc_html( $error_message ); ?></p>
+				<?php elseif ( $is_preview || $target_user ) : ?>
+					<p class="damena-register-form__state-text">
+						<?php
+						printf(
+							/* translators: %s: Email address being signed in. */
+							esc_html__( 'Continue to sign in%s and create your password.', 'custom-damena-elementor-plugin' ),
+							$target_user ? ' <strong>' . esc_html( $target_user->user_email ) . '</strong>' : ''
+						);
+						?>
+					</p>
+					<?php if ( $is_other ) : ?>
+						<p class="damena-register-form__banner damena-register-form__banner--error" role="alert"><?php esc_html_e( 'You are already signed in with a different account. Log out first, or continue to switch to this account.', 'custom-damena-elementor-plugin' ); ?></p>
+						<p><a href="<?php echo esc_url( wp_logout_url( home_url( '/register/' ) ) ); ?>"><?php esc_html_e( 'Log out first', 'custom-damena-elementor-plugin' ); ?></a></p>
+					<?php endif; ?>
+					<form method="post" action="<?php echo esc_url( home_url( '/register/' ) ); ?>"<?php echo ( ! $is_preview && ! $is_other && '' === $error_code ) ? ' data-damena-magic-auto-submit="1"' : ''; ?>>
+						<?php if ( ! $is_preview ) : ?>
+							<?php
+							require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+							echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+							wp_nonce_field( 'damena_magic_confirm', '_damena_magic_nonce' );
+							?>
+							<input type="hidden" name="<?php echo esc_attr( Damena_Magic_Link::POST_CONFIRM ); ?>" value="1" />
+							<input type="hidden" name="<?php echo esc_attr( Damena_Magic_Link::QUERY_UID ); ?>" value="<?php echo esc_attr( (string) $uid ); ?>" />
+							<input type="hidden" name="<?php echo esc_attr( Damena_Magic_Link::QUERY_TOKEN ); ?>" value="<?php echo esc_attr( $token ); ?>" />
+						<?php endif; ?>
+						<button type="submit" class="damena-register-form__state-btn"><?php esc_html_e( 'Continue', 'custom-damena-elementor-plugin' ); ?></button>
+					</form>
+				<?php endif; ?>
+
+				<?php if ( ! $is_preview && ( '' !== $error_code ) ) : ?>
+					<form method="post" class="damena-register-form__resend-form" action="<?php echo esc_url( home_url( '/register/' ) ); ?>">
+						<?php
+						require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+						echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						wp_nonce_field( 'damena_resend_email', '_damena_resend_nonce' );
+						?>
+						<input type="hidden" name="damena_resend_email" value="1" />
+						<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
+						<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
+						<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+						<label for="damena-resend-email-<?php echo esc_attr( $widget_id ); ?>" class="elementor-field-label"><?php esc_html_e( 'Email', 'custom-damena-elementor-plugin' ); ?></label>
+						<input id="damena-resend-email-<?php echo esc_attr( $widget_id ); ?>" name="resend_email" type="email" required autocomplete="email" value="<?php echo esc_attr( $target_user ? $target_user->user_email : '' ); ?>" class="elementor-field elementor-field-textual elementor-size-<?php echo esc_attr( $input_size ); ?>" />
+						<button type="submit" class="damena-register-form__state-btn"><?php esc_html_e( 'Send me a new link', 'custom-damena-elementor-plugin' ); ?></button>
+					</form>
+				<?php endif; ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render the create-password card for a signed-in pending buyer.
+	 *
+	 * @param array $settings   Widget settings.
+	 * @param bool  $is_preview Editor preview.
+	 */
+	private function render_create_password_state( array $settings, $is_preview = false ) {
+		$handler     = Damena_Register_Handler::instance();
+		$widget_id   = $this->get_id();
+		$document_id = $this->resolve_document_id();
+		$queried_id  = is_singular() ? absint( get_queried_object_id() ) : 0;
+		$min_length  = max( 8, absint( $settings['min_password_length'] ?? 8 ) );
+		$show_toggle = 'yes' === ( $settings['show_password_toggle'] ?? 'yes' );
+		$error_key   = isset( $_GET['damena_pw_error'] ) ? sanitize_key( wp_unslash( $_GET['damena_pw_error'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$error_msg   = '' !== $error_key ? $handler->get_configured_message( $error_key, $settings, $min_length ) : '';
+		$user        = $is_preview ? null : wp_get_current_user();
+		$pass_id     = 'damena-new-pass-' . $widget_id;
+		$confirm_id  = 'damena-confirm-pass-' . $widget_id;
+
+		$title         = ! empty( $settings['create_password_title'] ) ? (string) $settings['create_password_title'] : __( 'Create your password', 'custom-damena-elementor-plugin' );
+		$description   = ! empty( $settings['create_password_description'] ) ? (string) $settings['create_password_description'] : __( 'Choose a password for {email} to finish setting up your account.', 'custom-damena-elementor-plugin' );
+		$new_label     = ! empty( $settings['create_password_new_label'] ) ? (string) $settings['create_password_new_label'] : __( 'New password', 'custom-damena-elementor-plugin' );
+		$new_ph        = ! empty( $settings['create_password_new_placeholder'] ) ? (string) $settings['create_password_new_placeholder'] : __( 'Create a password', 'custom-damena-elementor-plugin' );
+		$confirm_label = ! empty( $settings['create_password_confirm_label'] ) ? (string) $settings['create_password_confirm_label'] : __( 'Repeat password', 'custom-damena-elementor-plugin' );
+		$confirm_ph    = ! empty( $settings['create_password_confirm_placeholder'] ) ? (string) $settings['create_password_confirm_placeholder'] : __( 'Repeat your password', 'custom-damena-elementor-plugin' );
+		$button_text   = ! empty( $settings['create_password_button_text'] ) ? (string) $settings['create_password_button_text'] : __( 'Save password', 'custom-damena-elementor-plugin' );
+
+		$email_html = ( $user && $user->exists() )
+			? '<strong>' . esc_html( $user->user_email ) . '</strong>'
+			: '<strong>' . esc_html__( 'your account', 'custom-damena-elementor-plugin' ) . '</strong>';
+		$description = str_replace( '{email}', $email_html, esc_html( $description ) );
+		?>
+		<div class="damena-register-form-wrap">
+			<div class="damena-register-password-form__card">
+				<h2 class="damena-register-password-form__title"><?php echo esc_html( $title ); ?></h2>
+				<p class="damena-register-password-form__text"><?php echo wp_kses_post( $description ); ?></p>
+
+				<?php if ( '' !== $error_msg ) : ?>
+					<p class="damena-register-password-form__error" role="alert"><?php echo esc_html( $error_msg ); ?></p>
+				<?php endif; ?>
+
+				<form method="post" action="<?php echo esc_url( home_url( '/register/' ) ); ?>" class="damena-register-password-form" data-min-length="<?php echo esc_attr( (string) $min_length ); ?>" data-editor-mode="<?php echo $is_preview ? '1' : '0'; ?>">
+					<?php if ( ! $is_preview ) : ?>
+						<?php
+						require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+						echo Damena_Form_Guard::render_fields(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						wp_nonce_field( 'damena_set_password', '_damena_pw_nonce' );
+						?>
+						<input type="hidden" name="damena_set_password" value="1" />
+						<input type="hidden" name="damena_post_id" value="<?php echo esc_attr( (string) $document_id ); ?>" />
+						<input type="hidden" name="damena_widget_id" value="<?php echo esc_attr( $widget_id ); ?>" />
+						<input type="hidden" name="damena_queried_id" value="<?php echo esc_attr( (string) $queried_id ); ?>" />
+					<?php endif; ?>
+
+					<label for="<?php echo esc_attr( $pass_id ); ?>" class="damena-register-password-form__label"><?php echo esc_html( $new_label ); ?></label>
+					<?php echo $this->get_password_input_html( $pass_id, 'new_password', 'new-password', $show_toggle, $min_length, $new_ph, 'damena-register-password-form__input' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
+					<label for="<?php echo esc_attr( $confirm_id ); ?>" class="damena-register-password-form__label"><?php echo esc_html( $confirm_label ); ?></label>
+					<?php echo $this->get_password_input_html( $confirm_id, 'confirm_password', 'new-password', $show_toggle, 0, $confirm_ph, 'damena-register-password-form__input' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
+					<button type="submit" class="damena-register-password-form__btn"><?php echo esc_html( $button_text ); ?></button>
+				</form>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Password input with the Show/Hide icon toggle.
+	 *
+	 * @param string $id           Input ID.
+	 * @param string $name         Input name.
+	 * @param string $autocomplete Autocomplete token.
+	 * @param bool   $show_toggle  Whether to render the toggle button.
+	 * @param int    $min_length   Optional minlength.
+	 * @param string $placeholder  Optional placeholder.
+	 * @param string $extra_class  Optional extra input class.
+	 * @return string
+	 */
+	private function get_password_input_html( $id, $name, $autocomplete, $show_toggle, $min_length = 0, $placeholder = '', $extra_class = '' ) {
+		$min_attr = $min_length > 0 ? ' minlength="' . esc_attr( (string) $min_length ) . '"' : '';
+		$err_id   = $id . '-error';
+		$ph_attr  = '' !== (string) $placeholder ? ' placeholder="' . esc_attr( $placeholder ) . '"' : '';
+		$class    = 'elementor-field elementor-field-textual elementor-size-lg' . ( '' !== (string) $extra_class ? ' ' . $extra_class : '' );
+		$html     = '<div class="damena-register-input-wrap' . ( $show_toggle ? ' has-toggle' : '' ) . '">';
+		$html    .= '<input id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" type="password" required' . $min_attr . ' autocomplete="' . esc_attr( $autocomplete ) . '"' . $ph_attr . ' data-error="' . esc_attr( $err_id ) . '" class="' . esc_attr( $class ) . '" />';
+
+		if ( $show_toggle ) {
+			$html .= '<button type="button" class="damena-register-pw-toggle" aria-pressed="false" aria-label="' . esc_attr__( 'Show password', 'custom-damena-elementor-plugin' ) . '" data-show-label="' . esc_attr__( 'Show password', 'custom-damena-elementor-plugin' ) . '" data-hide-label="' . esc_attr__( 'Hide password', 'custom-damena-elementor-plugin' ) . '">';
+			$html .= '<svg class="damena-register-pw-icon damena-register-pw-icon--show" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+			$html .= '<svg class="damena-register-pw-icon damena-register-pw-icon--hide" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+			$html .= '</button>';
+		}
+
+		$html .= '</div>';
+		$html .= '<div id="' . esc_attr( $err_id ) . '" class="damena-register-field-error" hidden><span class="damena-register-error-badge" aria-hidden="true">!</span><span class="damena-register-field-error-text"></span></div>';
+		return $html;
 	}
 
 	/**
@@ -2714,6 +4001,13 @@ class Damena_Register_Form extends Widget_Base {
 		var showTertiaryBtn = 'yes' === settings.show_tertiary_button;
 		var tertiaryBtnText = settings.tertiary_button_text || '<?php echo esc_js( __( 'Back to the catalogue', 'custom-damena-elementor-plugin' ) ); ?>';
 		var tertiaryBtnUrl = ( settings.tertiary_button_url && settings.tertiary_button_url.url ) ? settings.tertiary_button_url.url : '/products/';
+		var isMagic = 'one_time_link' === settings.registration_mode;
+		var firstNameLabel = settings.first_name_label || '<?php echo esc_js( __( 'First name', 'custom-damena-elementor-plugin' ) ); ?>';
+		var firstNamePlaceholder = settings.first_name_placeholder || '';
+		var lastNameLabel = settings.last_name_label || '<?php echo esc_js( __( 'Last name', 'custom-damena-elementor-plugin' ) ); ?>';
+		var lastNamePlaceholder = settings.last_name_placeholder || '';
+		var phoneLabel = settings.phone_label || '<?php echo esc_js( __( 'Phone number', 'custom-damena-elementor-plugin' ) ); ?>';
+		var phonePlaceholder = settings.phone_placeholder || '';
 		#>
 		<div class="damena-register-form-wrap">
 			<# if ( 'logged_in' === preview ) { #>
@@ -2727,6 +4021,26 @@ class Damena_Register_Form extends Widget_Base {
 						</div>
 					</div>
 				<# } #>
+			<# } else if ( 'sent' === preview ) { #>
+				<div class="damena-register-form__state-card">
+					<h2 class="damena-register-form__state-title"><?php echo esc_js( __( 'Check your email', 'custom-damena-elementor-plugin' ) ); ?></h2>
+					<p class="damena-register-form__state-text"><?php echo esc_js( __( 'We sent you a one-time login link. Open it from your inbox to create your password.', 'custom-damena-elementor-plugin' ) ); ?></p>
+				</div>
+			<# } else if ( 'confirm' === preview ) { #>
+				<div class="damena-register-form__state-card">
+					<h2 class="damena-register-form__state-title"><?php echo esc_js( __( 'One more step', 'custom-damena-elementor-plugin' ) ); ?></h2>
+					<p class="damena-register-form__state-text"><?php echo esc_js( __( 'Continue to sign in and create your password.', 'custom-damena-elementor-plugin' ) ); ?></p>
+					<button type="button" class="damena-register-form__state-btn"><?php echo esc_js( __( 'Continue', 'custom-damena-elementor-plugin' ) ); ?></button>
+				</div>
+			<# } else if ( 'create_password' === preview ) { #>
+				<div class="damena-register-form__state-card">
+					<h2 class="damena-register-form__state-title"><?php echo esc_js( __( 'Create your password', 'custom-damena-elementor-plugin' ) ); ?></h2>
+					<label class="elementor-field-label"><?php echo esc_js( __( 'New password', 'custom-damena-elementor-plugin' ) ); ?></label>
+					<input type="password" class="elementor-field elementor-field-textual elementor-size-lg" />
+					<label class="elementor-field-label"><?php echo esc_js( __( 'Repeat password', 'custom-damena-elementor-plugin' ) ); ?></label>
+					<input type="password" class="elementor-field elementor-field-textual elementor-size-lg" />
+					<button type="button" class="damena-register-form__state-btn"><?php echo esc_js( __( 'Save password', 'custom-damena-elementor-plugin' ) ); ?></button>
+				</div>
 			<# } else { #>
 				<div class="damena-register-form elementor-form" aria-label="<?php echo esc_attr__( 'Registration form', 'custom-damena-elementor-plugin' ); ?>">
 					<# if ( 'success' === preview ) { #>
@@ -2740,6 +4054,16 @@ class Damena_Register_Form extends Widget_Base {
 					<# } #>
 
 					<div class="elementor-form-fields-wrapper elementor-labels-above">
+						<# if ( isMagic ) { #>
+							<div class="elementor-field-type-text elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+								<label class="{{ labelClass }}">{{ firstNameLabel }}</label>
+								<input type="text" placeholder="{{ firstNamePlaceholder }}" class="elementor-field elementor-field-textual elementor-size-{{ inputSize }}" />
+							</div>
+							<div class="elementor-field-type-text elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+								<label class="{{ labelClass }}">{{ lastNameLabel }}</label>
+								<input type="text" placeholder="{{ lastNamePlaceholder }}" class="elementor-field elementor-field-textual elementor-size-{{ inputSize }}" />
+							</div>
+						<# } #>
 						<div class="elementor-field-type-email elementor-field-group elementor-column elementor-col-100 elementor-field-required">
 							<label class="{{ labelClass }}">{{ emailLabel }}</label>
 							<input
@@ -2755,6 +4079,14 @@ class Damena_Register_Form extends Widget_Base {
 							<# } #>
 						</div>
 
+						<# if ( isMagic ) { #>
+							<div class="elementor-field-type-tel elementor-field-group elementor-column elementor-col-100 elementor-field-required">
+								<label class="{{ labelClass }}">{{ phoneLabel }}</label>
+								<input type="tel" placeholder="{{ phonePlaceholder }}" class="elementor-field elementor-field-textual elementor-size-{{ inputSize }}" />
+							</div>
+						<# } #>
+
+						<# if ( ! isMagic ) { #>
 						<div class="elementor-field-type-password elementor-field-group elementor-column elementor-col-100 elementor-field-required">
 							<label class="{{ labelClass }}">{{ passLabel }}</label>
 							<div class="damena-register-input-wrap<# if ( showPwToggle ) { #> has-toggle<# } #>">
@@ -2773,6 +4105,7 @@ class Damena_Register_Form extends Widget_Base {
 								<# } #>
 							</div>
 						</div>
+						<# } #>
 
 						<# if ( showTerms ) { #>
 							<div class="elementor-field-type-acceptance elementor-field-group elementor-column elementor-col-100 elementor-field-required damena-register-consent-group">

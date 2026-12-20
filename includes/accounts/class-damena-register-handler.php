@@ -93,11 +93,22 @@ class Damena_Register_Handler {
 			'invalid_form'      => __( 'This registration form could not be verified. Please refresh and try again.', 'custom-damena-elementor-plugin' ),
 			'already_logged_in' => __( 'You are already logged in with an active account.', 'custom-damena-elementor-plugin' ),
 			'invalid_email'     => __( 'Please enter a valid email address, such as name@company.com.', 'custom-damena-elementor-plugin' ),
+			'invalid_first_name' => __( 'Please enter your first name.', 'custom-damena-elementor-plugin' ),
+			'invalid_last_name' => __( 'Please enter your last name.', 'custom-damena-elementor-plugin' ),
+			'invalid_phone'     => __( 'Please enter a valid phone number, such as +62 812 3456 7890.', 'custom-damena-elementor-plugin' ),
 			'email_used'        => __( 'An account with that email already exists. Try logging in instead.', 'custom-damena-elementor-plugin' ),
+			'phone_used'        => __( 'That phone number is already registered. Try logging in instead.', 'custom-damena-elementor-plugin' ),
+			'pending_exists'    => __( 'You already started registering with this email. Check your inbox or resend the login link below.', 'custom-damena-elementor-plugin' ),
 			/* translators: %d: Minimum required password character count. */
 			'short_password'    => __( 'The password must be at least %d characters.', 'custom-damena-elementor-plugin' ),
+			'password_mismatch' => __( 'The passwords do not match.', 'custom-damena-elementor-plugin' ),
 			'terms_required'    => __( 'Please accept the Terms and Conditions and Privacy Policy to create an account.', 'custom-damena-elementor-plugin' ),
 			'failed'            => __( 'We could not create the account. Please try again.', 'custom-damena-elementor-plugin' ),
+			'check_email'       => __( 'Check your inbox: we sent a one-time login link to {email}. Open it to create your password.', 'custom-damena-elementor-plugin' ),
+			'email_failed'      => __( 'Your details were saved, but we could not send the login email right now. Please use the resend link or contact us.', 'custom-damena-elementor-plugin' ),
+			'magic_invalid'     => __( 'That login link is invalid. Please request a new one below.', 'custom-damena-elementor-plugin' ),
+			'magic_expired'     => __( 'That login link has expired. Please request a new one below.', 'custom-damena-elementor-plugin' ),
+			'busy'              => __( 'Another registration is being processed. Please wait a moment and try again.', 'custom-damena-elementor-plugin' ),
 			'success'           => __( 'Your buyer account is ready. You are now logged in and a confirmation email has been sent.', 'custom-damena-elementor-plugin' ),
 			'email_warning'     => __( 'Your buyer account was created and logged in, though the confirmation email could not be delivered right now.', 'custom-damena-elementor-plugin' ),
 		];
@@ -229,6 +240,100 @@ HTML;
 	}
 
 	/**
+	 * Default one-time login email used by the magic-link registration flow.
+	 *
+	 * @return string
+	 */
+	public static function get_default_magic_email_html() {
+		return <<<'HTML'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Finish creating your account at {site_name}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F5EFE2;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#34495D;">
+  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#F5EFE2;padding:32px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#FFFFFF;border:1px solid #D8CDB6;border-radius:12px;overflow:hidden;border-collapse:separate;">
+          <tr>
+            <td align="center" bgcolor="#10273C" style="background-color:#10273C;padding:28px 24px;border-bottom:3px solid #E4BE21;">
+              {logo_html}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 28px;color:#34495D;font-size:15px;line-height:1.65;">
+              <h1 style="margin:0 0 14px 0;color:#10273C;font-size:22px;line-height:1.3;font-weight:700;">
+                Finish creating your account
+              </h1>
+              <p style="margin:0 0 16px 0;">
+                Hello <strong>{first_name}</strong>,
+              </p>
+              <p style="margin:0 0 20px 0;">
+                Thanks for registering with <strong>{site_name}</strong>. Click the button below to log in and choose your password.
+              </p>
+
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0;">
+                <tr>
+                  <td align="center" bgcolor="#10273C" style="background-color:#10273C;border-radius:8px;">
+                    <a href="{one_time_login_url}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">
+                      Create my password
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 20px 0;font-size:13px;color:#53606E;word-break:break-all;">
+                Button not working? Copy this link into your browser:<br />
+                <a href="{one_time_login_url}" style="color:#14415F;">{one_time_login_url}</a>
+              </p>
+
+              <p style="margin:0;font-size:14px;color:#53606E;">
+                This link expires in {expires_in} and can only be used once. If you did not request it, you can safely ignore this email.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#0D2D45" style="background-color:#0D2D45;padding:26px 28px;color:#C9D6E2;font-size:12px;line-height:1.6;">
+              <div style="font-size:14px;font-weight:700;color:#FFFFFF;margin:0 0 4px 0;">
+                PT. Damena Sumber Rejeki
+              </div>
+              <div style="margin:0 0 14px 0;">
+                Gg. Mina Utama, Jl Pesanggaran No 8, Bypass Ngurah Rai, Sesetan, Denpasar Selatan 80222
+              </div>
+              <div style="border-top:1px solid #1E3A54;padding-top:14px;">
+                General: <a href="tel:+623617204488" style="color:#FFFFFF;text-decoration:none;">+62 361 7204488</a> &middot; <a href="mailto:info@damenabali.com" style="color:#E4BE21;text-decoration:none;">info@damenabali.com</a>
+              </div>
+              <div style="margin-top:14px;color:#C9D6E2;">
+                &copy; {year} {site_name}. This is an automated login email.
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+HTML;
+	}
+
+	/**
+	 * Default plain-text one-time login email.
+	 *
+	 * @return string
+	 */
+	public static function get_default_magic_email_plain() {
+		return "Hello {first_name},\n\n"
+			. "Thanks for registering with {site_name}. Open this link to log in and choose your password:\n\n"
+			. "{one_time_login_url}\n\n"
+			. "The link expires in {expires_in} and can only be used once. If you did not request it, ignore this email.\n\n"
+			. "{site_name}";
+	}
+
+	/**
 	 * Default HTML template for optional Admin Notification action.
 	 *
 	 * @return string
@@ -285,6 +390,22 @@ HTML;
 		if ( 'POST' !== $method || wp_doing_ajax() ) {
 			return;
 		}
+
+		// One-time-link flow endpoints (confirm, resend, create password).
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+		if ( isset( $_POST[ Damena_Magic_Link::POST_CONFIRM ] ) ) {
+			$this->handle_magic_confirm();
+			return;
+		}
+		if ( isset( $_POST['damena_resend_email'] ) ) {
+			$this->handle_magic_resend();
+			return;
+		}
+		if ( isset( $_POST['damena_set_password'] ) ) {
+			$this->handle_set_password();
+			return;
+		}
+
 		if ( ! isset( $_POST[ self::POST_SUBMIT_KEY ] ) ) {
 			return;
 		}
@@ -321,6 +442,11 @@ HTML;
 
 		if ( ! empty( $result['redirect_url'] ) ) {
 			wp_safe_redirect( $result['redirect_url'] );
+			exit;
+		}
+
+		if ( 'check_email' === ( $result['code'] ?? '' ) ) {
+			wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_SENT, '1', $back ) );
 			exit;
 		}
 
@@ -380,9 +506,9 @@ HTML;
 
 		wp_send_json_success(
 			[
-				'code'         => 'success',
+				'code'         => $result['code'] ?? 'success',
 				'message'      => $result['message'],
-				'email_sent'   => $result['email_sent'],
+				'email_sent'   => $result['email_sent'] ?? null,
 				'redirect_url' => $result['redirect_url'],
 				'logged_in'    => is_user_logged_in(),
 			]
@@ -430,8 +556,12 @@ HTML;
 			];
 		}
 
+		$is_magic   = $this->is_magic_mode( $settings );
 		$email      = isset( $raw_input['reg_email'] ) ? sanitize_email( wp_unslash( $raw_input['reg_email'] ) ) : '';
 		$password   = isset( $raw_input['reg_password'] ) ? (string) wp_unslash( $raw_input['reg_password'] ) : '';
+		$first_name = isset( $raw_input['reg_first_name'] ) ? sanitize_text_field( wp_unslash( $raw_input['reg_first_name'] ) ) : '';
+		$last_name  = isset( $raw_input['reg_last_name'] ) ? sanitize_text_field( wp_unslash( $raw_input['reg_last_name'] ) ) : '';
+		$phone_raw  = isset( $raw_input['reg_phone'] ) ? sanitize_text_field( wp_unslash( $raw_input['reg_phone'] ) ) : '';
 		$min_length = max( 8, absint( $settings['min_password_length'] ?? 8 ) );
 
 		if ( ! $email || ! is_email( $email ) ) {
@@ -445,7 +575,67 @@ HTML;
 			];
 		}
 
-		if ( email_exists( $email ) ) {
+		$phone = '';
+		if ( $is_magic ) {
+			if ( '' === $first_name || mb_strlen( $first_name, 'UTF-8' ) > 100 ) {
+				$msg = $this->get_configured_message( 'invalid_first_name', $settings );
+				return [
+					'success'      => false,
+					'code'         => 'invalid_first_name',
+					'message'      => $msg,
+					'field_errors' => [ 'reg_first_name' => $msg ],
+					'redirect_url' => '',
+				];
+			}
+
+			if ( '' === $last_name || mb_strlen( $last_name, 'UTF-8' ) > 100 ) {
+				$msg = $this->get_configured_message( 'invalid_last_name', $settings );
+				return [
+					'success'      => false,
+					'code'         => 'invalid_last_name',
+					'message'      => $msg,
+					'field_errors' => [ 'reg_last_name' => $msg ],
+					'redirect_url' => '',
+				];
+			}
+
+			$dial_code = '+62';
+			if ( isset( $raw_input['damena_phone_code'] ) && is_array( $raw_input['damena_phone_code'] ) ) {
+				$posted_dial = $raw_input['damena_phone_code']['reg_phone'] ?? '';
+				if ( is_string( $posted_dial ) ) {
+					$dial_code = sanitize_text_field( wp_unslash( $posted_dial ) );
+				}
+			}
+
+			$phone_result = $this->normalize_phone( $phone_raw, $dial_code );
+			if ( is_wp_error( $phone_result ) ) {
+				$msg = $this->get_configured_message( 'invalid_phone', $settings );
+				return [
+					'success'      => false,
+					'code'         => 'invalid_phone',
+					'message'      => $msg,
+					'field_errors' => [ 'reg_phone' => $msg ],
+					'redirect_url' => '',
+				];
+			}
+			$phone = $phone_result;
+		}
+
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$existing = get_user_by( 'email', $email );
+		if ( $existing ) {
+			if ( $is_magic && Damena_Magic_Link::is_pending( $existing->ID ) ) {
+				$msg = $this->get_configured_message( 'pending_exists', $settings );
+				return [
+					'success'      => false,
+					'code'         => 'pending_exists',
+					'message'      => $msg,
+					'field_errors' => [ 'reg_email' => $msg ],
+					'redirect_url' => '',
+				];
+			}
+
 			$msg = $this->get_configured_message( 'email_used', $settings );
 			return [
 				'success'      => false,
@@ -456,7 +646,22 @@ HTML;
 			];
 		}
 
-		if ( mb_strlen( $password, 'UTF-8' ) < $min_length ) {
+		if ( $is_magic ) {
+			$phone_owner = $this->find_phone_owner( $phone );
+			if ( $phone_owner ) {
+				$code = Damena_Magic_Link::is_pending( $phone_owner->ID ) ? 'pending_exists' : 'phone_used';
+				$msg  = $this->get_configured_message( $code, $settings );
+				return [
+					'success'      => false,
+					'code'         => $code,
+					'message'      => $msg,
+					'field_errors' => [ 'reg_phone' => $msg ],
+					'redirect_url' => '',
+				];
+			}
+		}
+
+		if ( ! $is_magic && mb_strlen( $password, 'UTF-8' ) < $min_length ) {
 			$msg = $this->get_configured_message( 'short_password', $settings, $min_length );
 			return [
 				'success'      => false,
@@ -493,13 +698,15 @@ HTML;
 			$i++;
 		}
 
-		$user_id = wp_create_user( $username, $password, $email );
+		$generated_password = $is_magic ? wp_generate_password( 32, true, true ) : $password;
+		$user_id            = wp_create_user( $username, $generated_password, $email );
 		if ( is_wp_error( $user_id ) || ! $user_id ) {
+			$code = ( is_wp_error( $user_id ) && 'existing_user_email' === $user_id->get_error_code() ) ? 'email_used' : 'failed';
 			return [
 				'success'      => false,
-				'code'         => 'failed',
-				'message'      => $this->get_configured_message( 'failed', $settings ),
-				'field_errors' => [],
+				'code'         => $code,
+				'message'      => $this->get_configured_message( $code, $settings ),
+				'field_errors' => 'email_used' === $code ? [ 'reg_email' => $this->get_configured_message( $code, $settings ) ] : [],
 				'redirect_url' => '',
 			];
 		}
@@ -507,18 +714,80 @@ HTML;
 		$user = new \WP_User( $user_id );
 		$user->set_role( 'subscriber' );
 
+		if ( $is_magic ) {
+			$display_name = trim( $first_name . ' ' . $last_name );
+			wp_update_user(
+				[
+					'ID'           => $user_id,
+					'first_name'   => $first_name,
+					'last_name'    => $last_name,
+					'display_name' => '' !== $display_name ? $display_name : $username,
+				]
+			);
+			update_user_meta( $user_id, 'damena_phone', $phone );
+			Damena_Magic_Link::mark_pending( $user_id );
+		}
+
 		if ( $terms_enabled ) {
 			update_user_meta( $user_id, 'damena_terms_accepted_at', gmdate( 'c' ) );
+		}
+
+		$submit_actions = isset( $settings['submit_actions'] ) && is_array( $settings['submit_actions'] )
+			? $settings['submit_actions']
+			: [ 'confirmation_email' ];
+
+		if ( $is_magic ) {
+			$redirect_target = $this->resolve_requested_redirect( $raw_input );
+			$prefill_payload = $this->link_quote_prefill( $user_id, $raw_input );
+
+			if ( '' === $redirect_target && is_array( $prefill_payload ) && ! empty( $prefill_payload['redirect_to'] ) && class_exists( '\\Damena_Elementor_Widgets\\Accounts\\Damena_Buyer_Accounts' ) ) {
+				$redirect_target = Damena_Buyer_Accounts::sanitize_safe_frontend_redirect( (string) $prefill_payload['redirect_to'] );
+			}
+
+			$token      = Damena_Magic_Link::instance()->issue( $user_id, $redirect_target );
+			$email_sent = is_wp_error( $token ) ? false : $this->send_magic_link_email( $user, $settings, $token );
+
+			if ( in_array( 'admin_email', $submit_actions, true ) ) {
+				$this->send_admin_notification( $user, $settings );
+			}
+
+			/**
+			 * Fires after a buyer registers through the Damena Register Form widget.
+			 *
+			 * @param int       $user_id    Created WordPress user ID.
+			 * @param array     $settings   Resolved Elementor widget settings.
+			 * @param bool|null $email_sent Whether the login email was dispatched.
+			 */
+			do_action( 'damena_register_form/user_registered', $user_id, $settings, $email_sent );
+			do_action( 'damena_register_form/magic_link_sent', $user_id, $email_sent );
+
+			if ( false === $email_sent ) {
+				return [
+					'success'      => true,
+					'user_id'      => $user_id,
+					'email_sent'   => false,
+					'redirect_url' => '',
+					'message'      => $this->get_configured_message( 'email_failed', $settings ),
+					'code'         => 'email_failed',
+					'field_errors' => [],
+				];
+			}
+
+			return [
+				'success'      => true,
+				'user_id'      => $user_id,
+				'email_sent'   => true,
+				'redirect_url' => $this->resolve_check_email_redirect( $settings ),
+				'message'      => str_replace( '{email}', $email, $this->get_configured_message( 'check_email', $settings ) ),
+				'code'         => 'check_email',
+				'field_errors' => [],
+			];
 		}
 
 		if ( 'yes' === ( $settings['auto_login'] ?? 'yes' ) ) {
 			wp_set_current_user( $user_id );
 			wp_set_auth_cookie( $user_id, true );
 		}
-
-		$submit_actions = isset( $settings['submit_actions'] ) && is_array( $settings['submit_actions'] )
-			? $settings['submit_actions']
-			: [ 'confirmation_email' ];
 
 		$email_sent = null;
 		if ( in_array( 'confirmation_email', $submit_actions, true ) ) {
@@ -554,6 +823,342 @@ HTML;
 			'code'         => 'success',
 			'field_errors' => [],
 		];
+	}
+
+	/**
+	 * Link a quote prefill token to a newly registered user and consume it.
+	 *
+	 * @param int   $user_id   New user ID.
+	 * @param array $raw_input Submitted POST input.
+	 * @return array<string, mixed>|null Prefill payload when valid.
+	 */
+	private function link_quote_prefill( $user_id, array $raw_input ) {
+		$token = isset( $raw_input['damena_prefill_token'] ) ? sanitize_text_field( wp_unslash( $raw_input['damena_prefill_token'] ) ) : '';
+		if ( '' === $token || ! preg_match( '/^[a-f0-9]{32}$/', $token ) ) {
+			return null;
+		}
+
+		$payload = get_transient( 'damena_qp_' . $token );
+		if ( ! is_array( $payload ) ) {
+			return null;
+		}
+
+		update_user_meta( $user_id, 'damena_quote_ref', $token );
+		update_user_meta( $user_id, 'damena_quote_snapshot', wp_json_encode( $payload ) );
+		delete_transient( 'damena_qp_' . $token );
+
+		return $payload;
+	}
+
+	/**
+	 * Whether the widget runs the one-time-link registration flow.
+	 *
+	 * @param array $settings Widget settings.
+	 * @return bool
+	 */
+	private function is_magic_mode( array $settings ) {
+		return 'one_time_link' === ( $settings['registration_mode'] ?? 'one_time_link' );
+	}
+
+	/**
+	 * Normalize a phone number to E.164, reusing the contact form validator.
+	 *
+	 * @param string $raw       Raw national/full input.
+	 * @param string $dial_code Selected country dial code.
+	 * @return string|\WP_Error
+	 */
+	private function normalize_phone( $raw, $dial_code = '+62' ) {
+		$raw = trim( (string) $raw );
+		if ( '' === $raw ) {
+			return new \WP_Error( 'phone_empty', __( 'Please enter your phone number.', 'custom-damena-elementor-plugin' ) );
+		}
+
+		if ( ! class_exists( '\\Damena_Elementor_Widgets\\Forms\\Damena_Contact_Forms' ) && file_exists( DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php';
+		}
+
+		$dial_code = preg_replace( '/[^0-9+]/', '', (string) $dial_code );
+		if ( class_exists( '\\Damena_Elementor_Widgets\\Forms\\Damena_Contact_Forms' ) ) {
+			$catalog = \Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::get_country_dial_codes();
+			$valid   = [];
+			foreach ( array_merge( $catalog['featured'], $catalog['all'] ) as $country ) {
+				$valid[ $country['dial_code'] ] = true;
+			}
+			if ( ! isset( $valid[ $dial_code ] ) ) {
+				$dial_code = '+62';
+			}
+
+			return \Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::validate_and_normalize_phone( $raw, $dial_code );
+		}
+
+		if ( 0 === strpos( $dial_code, '+' ) ) {
+			$raw = $dial_code . ltrim( $raw, '0' );
+		}
+
+		$compact = preg_replace( '/[^\d+]/', '', $raw );
+		if ( 0 === strpos( $compact, '0' ) ) {
+			$compact = '+62' . substr( $compact, 1 );
+		} elseif ( 0 === strpos( $compact, '62' ) ) {
+			$compact = '+' . $compact;
+		} elseif ( 0 !== strpos( $compact, '+' ) ) {
+			$compact = '+62' . $compact;
+		}
+
+		$digits = strlen( preg_replace( '/\D/', '', $compact ) );
+		if ( $digits < 7 || $digits > 15 ) {
+			return new \WP_Error( 'phone_length', __( 'Please enter a valid phone number.', 'custom-damena-elementor-plugin' ) );
+		}
+
+		return $compact;
+	}
+
+	/**
+	 * Find an existing user by canonical phone number.
+	 *
+	 * @param string $phone E.164 phone.
+	 * @return \WP_User|null
+	 */
+	private function find_phone_owner( $phone ) {
+		if ( '' === (string) $phone ) {
+			return null;
+		}
+
+		$users = get_users(
+			[
+				'meta_key'   => 'damena_phone', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => $phone, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'number'     => 1,
+			]
+		);
+
+		return ! empty( $users ) ? $users[0] : null;
+	}
+
+	/**
+	 * Resolve a safe requested redirect from the submitted form.
+	 *
+	 * @param array $raw_input Submitted POST input.
+	 * @return string
+	 */
+	private function resolve_requested_redirect( array $raw_input ) {
+		$raw = isset( $raw_input['redirect_to'] ) ? sanitize_text_field( wp_unslash( $raw_input['redirect_to'] ) ) : '';
+		if ( '' === $raw || ! class_exists( '\\Damena_Elementor_Widgets\\Accounts\\Damena_Buyer_Accounts' ) ) {
+			return '';
+		}
+
+		return Damena_Buyer_Accounts::sanitize_safe_frontend_redirect( $raw );
+	}
+
+	/**
+	 * Resolve the optional redirect shown after the registration email is sent.
+	 *
+	 * @param array $settings Widget settings.
+	 * @return string
+	 */
+	private function resolve_check_email_redirect( array $settings ) {
+		$raw_url = isset( $settings['check_email_redirect']['url'] ) ? trim( (string) $settings['check_email_redirect']['url'] ) : '';
+		if ( '' === $raw_url ) {
+			return '';
+		}
+
+		if ( 0 === strpos( $raw_url, '/' ) && 0 !== strpos( $raw_url, '//' ) ) {
+			$candidate = home_url( $raw_url );
+		} else {
+			$candidate = esc_url_raw( $raw_url );
+		}
+
+		return wp_validate_redirect( $candidate, '' );
+	}
+
+	/**
+	 * Send the one-time login email.
+	 *
+	 * @param \WP_User $user     Registered user.
+	 * @param array    $settings Widget settings.
+	 * @param string   $token    Raw one-time token.
+	 * @return bool
+	 */
+	private function send_magic_link_email( \WP_User $user, array $settings, $token ) {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$url          = Damena_Magic_Link::magic_url( $user->ID, $token );
+		$content_type = ( 'plain' === ( $settings['magic_email_content_type'] ?? 'html' ) ) ? 'plain' : 'html';
+		$is_html      = ( 'html' === $content_type );
+		$body         = $is_html
+			? (string) ( $settings['magic_email_html'] ?? '' )
+			: (string) ( $settings['magic_email_plain'] ?? '' );
+
+		if ( '' === trim( $body ) ) {
+			$body = $is_html ? self::get_default_magic_email_html() : self::get_default_magic_email_plain();
+		}
+
+		// A saved template from the password flow may not contain the magic token:
+		// make sure the link is always present.
+		if ( false === strpos( $body, '{one_time_login_url}' ) ) {
+			$body .= $is_html
+				? '<p style="margin:24px 0 0 0;font-size:14px;color:#53606E;">Log in and create your password: <a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a></p>'
+				: "\n\nLog in and create your password: " . $url;
+		}
+
+		$subject = ! empty( $settings['magic_email_subject'] )
+			? (string) $settings['magic_email_subject']
+			: __( 'Finish creating your Damena account', 'custom-damena-elementor-plugin' );
+
+		$display_name = trim( (string) $user->first_name . ' ' . (string) $user->last_name );
+
+		$extra = [
+			'{one_time_login_url}' => $is_html ? esc_url( $url ) : $url,
+			'{create_password_url}' => $is_html ? esc_url( add_query_arg( Damena_Magic_Link::QUERY_CREATE_PASSWORD, '1', home_url( '/register/' ) ) ) : add_query_arg( Damena_Magic_Link::QUERY_CREATE_PASSWORD, '1', home_url( '/register/' ) ),
+			'{first_name}'         => $is_html ? esc_html( $user->first_name ) : $user->first_name,
+			'{last_name}'          => $is_html ? esc_html( $user->last_name ) : $user->last_name,
+			'{display_name}'       => $is_html ? esc_html( '' !== $display_name ? $display_name : $user->display_name ) : ( '' !== $display_name ? $display_name : $user->display_name ),
+			'{expires_in}'         => human_time_diff( time(), time() + Damena_Magic_Link::ttl() ),
+		];
+
+		return $this->send_configured_email(
+			[
+				'to'           => $user->user_email,
+				'subject'      => $subject,
+				'body'         => $body,
+				'content_type' => $content_type,
+				'from_name'    => (string) ( $settings['magic_email_from_name'] ?? $settings['confirmation_email_from_name'] ?? get_bloginfo( 'name' ) ),
+				'from_email'   => (string) ( $settings['magic_email_from'] ?? $settings['confirmation_email_from'] ?? self::get_default_from_email() ),
+				'reply_to'     => (string) ( $settings['magic_email_reply_to'] ?? $settings['confirmation_email_reply_to'] ?? get_option( 'admin_email' ) ),
+				'cc'           => (string) ( $settings['magic_email_cc'] ?? '' ),
+				'bcc'          => (string) ( $settings['magic_email_bcc'] ?? '' ),
+			],
+			$user,
+			$settings,
+			$extra
+		);
+	}
+
+	/**
+	 * Confirm a one-time login link (POST) and sign the buyer in.
+	 */
+	private function handle_magic_confirm() {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$uid   = isset( $_POST[ Damena_Magic_Link::QUERY_UID ] ) ? absint( $_POST[ Damena_Magic_Link::QUERY_UID ] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$token = isset( $_POST[ Damena_Magic_Link::QUERY_TOKEN ] ) ? sanitize_text_field( wp_unslash( $_POST[ Damena_Magic_Link::QUERY_TOKEN ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$nonce = isset( $_POST['_damena_magic_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_damena_magic_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+		if ( ! wp_verify_nonce( $nonce, 'damena_magic_confirm' ) ) {
+			wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_ERROR, 'invalid', home_url( '/register/' ) ) );
+			exit;
+		}
+
+		$result = Damena_Magic_Link::instance()->consume( $uid, $token );
+		if ( is_wp_error( $result ) ) {
+			wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_ERROR, $result->get_error_code(), home_url( '/register/' ) ) );
+			exit;
+		}
+
+		wp_set_current_user( $result->ID );
+		wp_set_auth_cookie( $result->ID, true );
+
+		wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_CREATE_PASSWORD, '1', home_url( '/register/' ) ) );
+		exit;
+	}
+
+	/**
+	 * Resend a one-time login link (generic response, rate limited).
+	 */
+	private function handle_magic_resend() {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$back  = home_url( '/register/' );
+		$nonce = isset( $_POST['_damena_resend_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_damena_resend_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$email = isset( $_POST['resend_email'] ) ? sanitize_email( wp_unslash( $_POST['resend_email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+		if ( ! wp_verify_nonce( $nonce, 'damena_resend_email' ) || ! $email || ! is_email( $email ) ) {
+			wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_SENT, '1', $back ) );
+			exit;
+		}
+
+		if ( Damena_Magic_Link::is_rate_limited( $email ) ) {
+			wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_SENT, '1', $back ) );
+			exit;
+		}
+
+		$user = get_user_by( 'email', $email );
+		if ( $user && Damena_Magic_Link::is_pending( $user->ID ) ) {
+			$post_id    = isset( $_POST['damena_post_id'] ) ? absint( $_POST['damena_post_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$widget_id  = isset( $_POST['damena_widget_id'] ) ? sanitize_text_field( wp_unslash( $_POST['damena_widget_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$queried_id = isset( $_POST['damena_queried_id'] ) ? absint( $_POST['damena_queried_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$settings   = $this->resolve_widget_settings( $post_id, $widget_id, $queried_id );
+			$settings   = is_array( $settings ) ? $settings : [];
+
+			$token = Damena_Magic_Link::instance()->issue( $user->ID );
+			if ( ! is_wp_error( $token ) ) {
+				$this->send_magic_link_email( $user, $settings, $token );
+				Damena_Magic_Link::record_send( $email );
+			}
+		}
+
+		wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_SENT, '1', $back ) );
+		exit;
+	}
+
+	/**
+	 * Set the password for a pending buyer (POST) and finish the flow.
+	 */
+	private function handle_set_password() {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$back = add_query_arg( Damena_Magic_Link::QUERY_CREATE_PASSWORD, '1', home_url( '/register/' ) );
+
+		if ( ! is_user_logged_in() ) {
+			wp_safe_redirect( home_url( '/register/' ) );
+			exit;
+		}
+
+		$user_id = get_current_user_id();
+		if ( ! Damena_Magic_Link::is_pending( $user_id ) ) {
+			wp_safe_redirect( home_url( '/my-account/' ) );
+			exit;
+		}
+
+		$nonce = isset( $_POST['_damena_pw_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_damena_pw_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		if ( ! wp_verify_nonce( $nonce, 'damena_set_password' ) ) {
+			wp_safe_redirect( add_query_arg( 'damena_pw_error', 'nonce', $back ) );
+			exit;
+		}
+
+		$password = isset( $_POST['new_password'] ) ? (string) wp_unslash( $_POST['new_password'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$confirm  = isset( $_POST['confirm_password'] ) ? (string) wp_unslash( $_POST['confirm_password'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+		$min_length = 8;
+		$post_id    = isset( $_POST['damena_post_id'] ) ? absint( $_POST['damena_post_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$widget_id  = isset( $_POST['damena_widget_id'] ) ? sanitize_text_field( wp_unslash( $_POST['damena_widget_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$queried_id = isset( $_POST['damena_queried_id'] ) ? absint( $_POST['damena_queried_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$settings   = $this->resolve_widget_settings( $post_id, $widget_id, $queried_id );
+		if ( is_array( $settings ) ) {
+			$min_length = max( 8, absint( $settings['min_password_length'] ?? 8 ) );
+		}
+
+		if ( mb_strlen( $password, 'UTF-8' ) < $min_length ) {
+			wp_safe_redirect( add_query_arg( 'damena_pw_error', 'short_password', $back ) );
+			exit;
+		}
+
+		if ( $password !== $confirm ) {
+			wp_safe_redirect( add_query_arg( 'damena_pw_error', 'password_mismatch', $back ) );
+			exit;
+		}
+
+		$target = Damena_Magic_Link::get_stored_redirect( $user_id );
+
+		wp_set_password( $password, $user_id );
+		wp_set_current_user( $user_id );
+		wp_set_auth_cookie( $user_id, true );
+
+		Damena_Magic_Link::instance()->complete( $user_id );
+
+		do_action( 'damena_register_form/password_created', $user_id );
+
+		wp_safe_redirect( '' !== $target ? $target : home_url( '/products/' ) );
+		exit;
 	}
 
 	/**
@@ -714,7 +1319,7 @@ HTML;
 	 * @param array    $settings Widget settings.
 	 * @return bool
 	 */
-	private function send_configured_email( array $config, \WP_User $user, array $settings ) {
+	private function send_configured_email( array $config, \WP_User $user, array $settings, array $extra = [] ) {
 		$recipients = $this->parse_email_list( $config['to'] );
 		if ( empty( $recipients ) ) {
 			return false;
@@ -722,10 +1327,10 @@ HTML;
 
 		$is_html = ( 'html' === $config['content_type'] );
 
-		$subject = $this->replace_placeholders( $config['subject'], $user, $settings, false );
+		$subject = $this->replace_placeholders( $config['subject'], $user, $settings, false, $extra );
 		$subject = $this->sanitize_header_value( wp_strip_all_tags( $subject ) );
 
-		$body = $this->replace_placeholders( $config['body'], $user, $settings, $is_html );
+		$body = $this->replace_placeholders( $config['body'], $user, $settings, $is_html, $extra );
 		if ( $is_html ) {
 			$body = str_replace( [ "\r\n", "\r" ], "\n", $body );
 		} else {
@@ -733,7 +1338,7 @@ HTML;
 		}
 
 		$from_name = $this->sanitize_header_value(
-			$this->replace_placeholders( $config['from_name'], $user, $settings, false )
+			$this->replace_placeholders( $config['from_name'], $user, $settings, false, $extra )
 		);
 		$from_name = str_replace( [ '<', '>', '"' ], '', $from_name );
 		if ( '' === $from_name ) {
@@ -791,7 +1396,7 @@ HTML;
 	 * @param bool     $is_html  Whether HTML escaping applies.
 	 * @return string
 	 */
-	private function replace_placeholders( $template, \WP_User $user, array $settings, $is_html ) {
+	private function replace_placeholders( $template, \WP_User $user, array $settings, $is_html, array $extra = [] ) {
 		$site_name = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$logo_url  = $this->resolve_logo_url( $settings );
 
@@ -829,7 +1434,14 @@ HTML;
 			'{reset_password_url}' => $escape_url( home_url( '/reset-password/' ) ),
 			'{logo_url}'           => $escape_url( $logo_url ),
 			'{logo_html}'          => $logo_html,
+			'{first_name}'         => $escape_text( $user->first_name ),
+			'{last_name}'          => $escape_text( $user->last_name ),
+			'{phone}'              => $escape_text( (string) get_user_meta( $user->ID, 'damena_phone', true ) ),
 		];
+
+		if ( ! empty( $extra ) ) {
+			$replacements = array_merge( $replacements, $extra );
+		}
 
 		return strtr( (string) $template, $replacements );
 	}
@@ -841,15 +1453,17 @@ HTML;
 	 * @return string
 	 */
 	private function resolve_logo_url( array $settings ) {
-		if ( ! empty( $settings['confirmation_email_logo']['id'] ) ) {
-			$attachment_url = wp_get_attachment_image_url( absint( $settings['confirmation_email_logo']['id'] ), 'medium' );
+		$logo = ! empty( $settings['magic_email_logo'] ) ? $settings['magic_email_logo'] : ( $settings['confirmation_email_logo'] ?? [] );
+
+		if ( ! empty( $logo['id'] ) ) {
+			$attachment_url = wp_get_attachment_image_url( absint( $logo['id'] ), 'medium' );
 			if ( $attachment_url ) {
 				return $attachment_url;
 			}
 		}
 
-		if ( ! empty( $settings['confirmation_email_logo']['url'] ) ) {
-			return (string) $settings['confirmation_email_logo']['url'];
+		if ( ! empty( $logo['url'] ) ) {
+			return (string) $logo['url'];
 		}
 
 		$custom_logo_id = get_theme_mod( 'custom_logo' );

@@ -97,6 +97,7 @@ final class Plugin {
 		// Load Registration Form Handler (AJAX + POST fallback + dynamic cache opt-out)
 		if ( self::is_feature_enabled( 'widget_register_form' ) ) {
 			require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
+			require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
 			require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-register-handler.php';
 			\Damena_Elementor_Widgets\Accounts\Damena_Register_Handler::instance();
 		}
@@ -117,6 +118,12 @@ final class Plugin {
 		if ( self::is_feature_enabled( 'feature_contact_forms' ) ) {
 			require_once DAMENA_EWE_PATH . 'includes/forms/class-damena-contact-forms.php';
 			\Damena_Elementor_Widgets\Forms\Damena_Contact_Forms::instance();
+		}
+
+		// Load Quote -> Register bridge (prefill link + quote email disclaimer)
+		if ( self::is_feature_enabled( 'feature_contact_forms' ) && self::is_feature_enabled( 'widget_register_form' ) ) {
+			require_once DAMENA_EWE_PATH . 'includes/forms/class-damena-quote-register-bridge.php';
+			\Damena_Elementor_Widgets\Forms\Damena_Quote_Register_Bridge::instance();
 		}
 
 		// Register custom Elementor Category
@@ -353,6 +360,7 @@ final class Plugin {
 					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
 					'ajaxAction'      => \Damena_Elementor_Widgets\Accounts\Damena_Register_Handler::AJAX_ACTION,
 					'submittingLabel' => __( 'Creating account...', 'custom-damena-elementor-plugin' ),
+					'resendLabel'     => __( 'Resend login link', 'custom-damena-elementor-plugin' ),
 					'messages'        => \Damena_Elementor_Widgets\Accounts\Damena_Register_Handler::get_default_messages(),
 				]
 			);
