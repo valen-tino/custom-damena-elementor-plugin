@@ -932,15 +932,11 @@ class Damena_Buyer_Accounts {
 	 */
 	private function reset_error_codes() {
 		return [
-			'nonce'         => 'Your session timed out. Please try again.',
-			'invalid_email' => 'Please enter a valid email address.',
-			'noaccount'     => 'There is no account with that email address.',
-			'noaccount_cap' => 'That account cannot be reset here. Please contact us.',
-			'mailfailed'    => 'The reset email could not be sent. Please contact us so we can reset it for you.',
-			'failed'        => 'We could not start the reset. Please try again.',
-			'invalidkey'    => 'That reset link is invalid or has expired. Request a new one below.',
+			'nonce'          => 'Your session timed out. Please try again.',
+			'invalid_email'  => 'Please enter a valid email address.',
+			'invalidkey'     => 'That reset link is invalid or has expired. Request a new one below.',
 			'short_password' => 'The new password must be at least 8 characters.',
-			'mismatch'      => 'The new passwords do not match.',
+			'mismatch'       => 'The new passwords do not match.',
 		];
 	}
 
@@ -997,7 +993,9 @@ class Damena_Buyer_Accounts {
 
 		// Step 1: request a reset link.
 		if ( isset( $_POST['damena_reset_request'] ) ) {
-			$back = wp_get_referer() ? wp_get_referer() : home_url( '/reset-password/' );
+			$raw_back = wp_get_referer();
+			$back     = $raw_back ? wp_validate_redirect( $raw_back, home_url( '/reset-password/' ) ) : home_url( '/reset-password/' );
+			$back     = remove_query_arg( [ 'damena_reset_error', 'damena_reset_sent', 'action', 'key', 'login' ], $back );
 
 			// Honeypot guard before the account lookup.
 			if ( ! \Damena_Elementor_Widgets\Security\Damena_Form_Guard::check( 'reset_request' ) ) {
@@ -1011,27 +1009,48 @@ class Damena_Buyer_Accounts {
 				exit;
 			}
 
-			$email = isset( $_POST['reset_email'] ) ? sanitize_email( wp_unslash( $_POST['reset_email'] ) ) : '';
-			if ( ! $email || ! is_email( $email ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'invalid_email', remove_query_arg( 'damena_reset_sent', $back ) ) );
+			$raw_email = ( isset( $_POST['reset_email'] ) && is_string( $_POST['reset_email'] ) ) ? trim( (string) wp_unslash( $_POST['reset_email'] ) ) : '';
+			$email     = sanitize_email( $raw_email );
+			if ( '' === $raw_email || ! is_email( $raw_email ) || strtolower( $email ) !== strtolower( $raw_email ) ) {
+				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'invalid_email', $back ) );
 				exit;
 			}
 
-			// Anti-enumeration: non-existent or ineligible accounts redirect with the same
-			// neutral confirmation banner as valid email addresses.
+			$sent_redirect = add_query_arg( 'damena_reset_sent', '1', $back );
+
+			// Anti-enumeration: never generate a key or send mail when no eligible user/email
+			// exists (including unfinished magic-link accounts); always return the neutral notice.
 			$user = get_user_by( 'email', $email );
-			if ( ! $user ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', remove_query_arg( 'damena_reset_error', $back ) ) );
+			if (
+				! ( $user instanceof \WP_User )
+				|| ! $user->exists()
+				|| empty( $user->user_email )
+				|| ! is_email( $user->user_email )
+				|| empty( $user->user_login )
+				|| ( is_multisite() && ! is_user_member_of_blog( $user->ID ) )
+			) {
+				wp_safe_redirect( $sent_redirect );
 				exit;
 			}
-			if ( is_multisite() && ! is_user_member_of_blog( $user->ID ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', remove_query_arg( 'damena_reset_error', $back ) ) );
+
+			if ( ! class_exists( Damena_Magic_Link::class ) && file_exists( __DIR__ . '/class-damena-magic-link.php' ) ) {
+				require_once __DIR__ . '/class-damena-magic-link.php';
+			}
+			if ( class_exists( Damena_Magic_Link::class ) && Damena_Magic_Link::is_pending( $user->ID ) ) {
+				wp_safe_redirect( $sent_redirect );
 				exit;
 			}
 
 			$key = get_password_reset_key( $user );
 			if ( is_wp_error( $key ) ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'failed', remove_query_arg( 'damena_reset_sent', $back ) ) );
+				error_log(
+					sprintf(
+						'[Damena Buyer Accounts] get_password_reset_key() failed for user ID %d (%s).',
+						(int) $user->ID,
+						$key->get_error_code()
+					)
+				);
+				wp_safe_redirect( $sent_redirect );
 				exit;
 			}
 
@@ -1044,19 +1063,23 @@ class Damena_Buyer_Accounts {
 				home_url( '/reset-password/' )
 			);
 
-			$site   = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-			$body   = "Someone requested a password reset for your account at {$site}.\n\n"
+			$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+			$body = "Someone requested a password reset for your account at {$site}.\n\n"
 				. "To set a new password, open this link:\n{$reset_url}\n\n"
 				. "The link expires in 24 hours. If you did not request this, you can ignore this email and your password stays unchanged.\n\n"
 				. $site;
-			$sent   = wp_mail( $user->user_email, "Password reset request for {$site}", $body );
+			$sent = wp_mail( $user->user_email, "Password reset request for {$site}", $body );
 
 			if ( ! $sent ) {
-				wp_safe_redirect( add_query_arg( 'damena_reset_error', 'mailfailed', remove_query_arg( 'damena_reset_sent', $back ) ) );
-				exit;
+				error_log(
+					sprintf(
+						'[Damena Buyer Accounts] Password reset wp_mail() failed for user ID %d.',
+						(int) $user->ID
+					)
+				);
 			}
 
-			wp_safe_redirect( add_query_arg( 'damena_reset_sent', '1', remove_query_arg( 'damena_reset_error', $back ) ) );
+			wp_safe_redirect( $sent_redirect );
 			exit;
 		}
 	}
