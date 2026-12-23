@@ -61,9 +61,29 @@ class Damena_Register_Handler {
 	 */
 	private function __construct() {
 		add_action( 'init', [ $this, 'handle_post_fallback' ], 20 );
+		add_action( 'init', [ $this, 'schedule_pending_cleanup' ], 30 );
+		add_action( Damena_Magic_Link::CRON_PURGE_HOOK, [ $this, 'run_pending_cleanup' ] );
+		add_action( 'template_redirect', [ $this, 'enforce_pending_user_logout' ], 5 );
 		add_action( 'wp_ajax_nopriv_' . self::AJAX_ACTION, [ $this, 'handle_ajax_submit' ] );
 		add_action( 'wp_ajax_' . self::AJAX_ACTION, [ $this, 'handle_ajax_submit' ] );
 		add_filter( 'elementor/element/is_dynamic_content', [ $this, 'mark_widget_dynamic' ], 10, 3 );
+	}
+
+	/**
+	 * Ensure the daily cleanup cron for expired pending magic-link accounts is scheduled.
+	 */
+	public function schedule_pending_cleanup() {
+		if ( ! wp_next_scheduled( Damena_Magic_Link::CRON_PURGE_HOOK ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', Damena_Magic_Link::CRON_PURGE_HOOK );
+		}
+	}
+
+	/**
+	 * Cron callback: delete expired pending magic-link accounts in batches.
+	 */
+	public function run_pending_cleanup() {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+		Damena_Magic_Link::instance()->purge_expired_pending_users( 50 );
 	}
 
 	/**
@@ -107,7 +127,7 @@ class Damena_Register_Handler {
 			'check_email'       => __( 'Check your inbox: we sent a one-time login link to {email}. Open it to create your password.', 'custom-damena-elementor-plugin' ),
 			'email_failed'      => __( 'Your details were saved, but we could not send the login email right now. Please use the resend link or contact us.', 'custom-damena-elementor-plugin' ),
 			'magic_invalid'     => __( 'That login link is invalid. Please request a new one below.', 'custom-damena-elementor-plugin' ),
-			'magic_expired'     => __( 'That login link has expired. Please request a new one below.', 'custom-damena-elementor-plugin' ),
+			'magic_expired'     => __( 'That login link has expired after 24 hours. Please register again to create your account.', 'custom-damena-elementor-plugin' ),
 			'busy'              => __( 'Another registration is being processed. Please wait a moment and try again.', 'custom-damena-elementor-plugin' ),
 			'success'           => __( 'Your buyer account is ready. You are now logged in and a confirmation email has been sent.', 'custom-damena-elementor-plugin' ),
 			'email_warning'     => __( 'Your buyer account was created and logged in, though the confirmation email could not be delivered right now.', 'custom-damena-elementor-plugin' ),
@@ -405,6 +425,10 @@ HTML;
 			$this->handle_set_password();
 			return;
 		}
+		if ( isset( $_POST[ Damena_Magic_Link::POST_LOGOUT ] ) ) {
+			$this->handle_pending_logout();
+			return;
+		}
 
 		if ( ! isset( $_POST[ self::POST_SUBMIT_KEY ] ) ) {
 			return;
@@ -624,6 +648,9 @@ HTML;
 		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
 
 		$existing = get_user_by( 'email', $email );
+		if ( $existing && Damena_Magic_Link::is_pending( $existing->ID ) && Damena_Magic_Link::instance()->purge_if_expired( $existing->ID ) ) {
+			$existing = false;
+		}
 		if ( $existing ) {
 			if ( $is_magic && Damena_Magic_Link::is_pending( $existing->ID ) ) {
 				$msg = $this->get_configured_message( 'pending_exists', $settings );
@@ -648,6 +675,9 @@ HTML;
 
 		if ( $is_magic ) {
 			$phone_owner = $this->find_phone_owner( $phone );
+			if ( $phone_owner && Damena_Magic_Link::is_pending( $phone_owner->ID ) && Damena_Magic_Link::instance()->purge_if_expired( $phone_owner->ID ) ) {
+				$phone_owner = null;
+			}
 			if ( $phone_owner ) {
 				$code = Damena_Magic_Link::is_pending( $phone_owner->ID ) ? 'pending_exists' : 'phone_used';
 				$msg  = $this->get_configured_message( $code, $settings );
@@ -1034,7 +1064,8 @@ HTML;
 	}
 
 	/**
-	 * Confirm a one-time login link (POST) and sign the buyer in.
+	 * Confirm a magic login link (POST) and sign the buyer in with a session cookie.
+	 * Token stays valid until password creation completes or the 24h expiry passes.
 	 */
 	private function handle_magic_confirm() {
 		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
@@ -1048,14 +1079,26 @@ HTML;
 			exit;
 		}
 
-		$result = Damena_Magic_Link::instance()->consume( $uid, $token );
+		$result = Damena_Magic_Link::instance()->validate( $uid, $token );
 		if ( is_wp_error( $result ) ) {
+			if ( 'expired' === $result->get_error_code() ) {
+				wp_safe_redirect(
+					add_query_arg(
+						[
+							Damena_Magic_Link::QUERY_CREATE_PASSWORD => '1',
+							'damena_pw_state'                        => 'expired',
+						],
+						home_url( '/register/' )
+					)
+				);
+				exit;
+			}
 			wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_ERROR, $result->get_error_code(), home_url( '/register/' ) ) );
 			exit;
 		}
 
 		wp_set_current_user( $result->ID );
-		wp_set_auth_cookie( $result->ID, true );
+		wp_set_auth_cookie( $result->ID, false );
 
 		wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_CREATE_PASSWORD, '1', home_url( '/register/' ) ) );
 		exit;
@@ -1083,6 +1126,11 @@ HTML;
 
 		$user = get_user_by( 'email', $email );
 		if ( $user && Damena_Magic_Link::is_pending( $user->ID ) ) {
+			if ( Damena_Magic_Link::instance()->purge_if_expired( $user->ID ) ) {
+				wp_safe_redirect( add_query_arg( Damena_Magic_Link::QUERY_SENT, '1', $back ) );
+				exit;
+			}
+
 			$post_id    = isset( $_POST['damena_post_id'] ) ? absint( $_POST['damena_post_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$widget_id  = isset( $_POST['damena_widget_id'] ) ? sanitize_text_field( wp_unslash( $_POST['damena_widget_id'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			$queried_id = isset( $_POST['damena_queried_id'] ) ? absint( $_POST['damena_queried_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -1101,6 +1149,162 @@ HTML;
 	}
 
 	/**
+	 * Explicitly log out a pending buyer leaving the create-password step.
+	 */
+	private function handle_pending_logout() {
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+
+		$nonce   = isset( $_POST['_damena_leave_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_damena_leave_nonce'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$is_ajax = isset( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && 'fetch' === strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_REQUESTED_WITH'] ) ) );
+
+		if ( wp_verify_nonce( $nonce, 'damena_pending_logout' ) && is_user_logged_in() && Damena_Magic_Link::is_pending( get_current_user_id() ) ) {
+			$user_id = get_current_user_id();
+			if ( class_exists( '\WP_Session_Tokens' ) ) {
+				\WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+			}
+			wp_clear_auth_cookie();
+			wp_set_current_user( 0 );
+		}
+
+		if ( $is_ajax ) {
+			status_header( 204 );
+			exit;
+		}
+
+		$redirect = isset( $_POST['redirect_to'] ) ? sanitize_text_field( wp_unslash( $_POST['redirect_to'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$safe     = '' !== $redirect ? wp_validate_redirect( $redirect, home_url( '/register/' ) ) : home_url( '/register/' );
+		wp_safe_redirect( $safe );
+		exit;
+	}
+
+	/**
+	 * Prevent pending magic-link buyers from browsing other pages before saving
+	 * their password. Purges expired pending accounts immediately.
+	 */
+	public function enforce_pending_user_logout() {
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		if ( is_feed() || is_robots() || is_favicon() || is_404() ) {
+			return;
+		}
+		if ( $this->is_prefetch_request() || $this->is_editor_or_preview() ) {
+			return;
+		}
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+
+		require_once DAMENA_EWE_PATH . 'includes/accounts/class-damena-magic-link.php';
+		$user_id = get_current_user_id();
+		if ( ! Damena_Magic_Link::is_pending( $user_id ) ) {
+			return;
+		}
+
+		$is_flow_page = $this->is_register_pending_flow_request();
+
+		if ( Damena_Magic_Link::instance()->purge_if_expired( $user_id ) ) {
+			if ( $is_flow_page ) {
+				wp_safe_redirect(
+					add_query_arg(
+						[
+							Damena_Magic_Link::QUERY_CREATE_PASSWORD => '1',
+							'damena_pw_state'                        => 'expired',
+						],
+						home_url( '/register/' )
+					)
+				);
+				exit;
+			}
+			$this->maybe_redirect_as_guest();
+			return;
+		}
+
+		if ( $is_flow_page ) {
+			return;
+		}
+
+		if ( class_exists( '\WP_Session_Tokens' ) ) {
+			\WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+		}
+		wp_clear_auth_cookie();
+		wp_set_current_user( 0 );
+
+		$this->maybe_redirect_as_guest();
+	}
+
+	/**
+	 * Re-issue GET navigations cleanly so hooks earlier than template_redirect render guest state.
+	 */
+	private function maybe_redirect_as_guest() {
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( (string) $_SERVER['REQUEST_METHOD'] ) : 'GET';
+		if ( 'GET' === $method && isset( $_SERVER['REQUEST_URI'] ) ) {
+			$current = home_url( wp_unslash( $_SERVER['REQUEST_URI'] ) );
+			$safe    = wp_validate_redirect( $current, home_url( '/' ) );
+			wp_safe_redirect( $safe );
+			exit;
+		}
+	}
+
+	/**
+	 * Whether the current request is a browser prefetch or non-document subresource request.
+	 *
+	 * @return bool
+	 */
+	private function is_prefetch_request() {
+		$headers = [
+			$_SERVER['HTTP_SEC_PURPOSE'] ?? '',
+			$_SERVER['HTTP_PURPOSE'] ?? '',
+			$_SERVER['HTTP_X_PURPOSE'] ?? '',
+			$_SERVER['HTTP_X_MOZ'] ?? '',
+		];
+		foreach ( $headers as $val ) {
+			if ( is_string( $val ) && ( false !== stripos( $val, 'prefetch' ) || false !== stripos( $val, 'preview' ) ) ) {
+				return true;
+			}
+		}
+		$fetch_dest = isset( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ? strtolower( (string) $_SERVER['HTTP_SEC_FETCH_DEST'] ) : '';
+		if ( '' !== $fetch_dest && 'document' !== $fetch_dest ) {
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the current request targets the active create-password or magic-link confirm screen.
+	 *
+	 * @return bool
+	 */
+	private function is_register_pending_flow_request() {
+		if ( ! is_page( 'register' ) ) {
+			return false;
+		}
+		return isset( $_GET[ Damena_Magic_Link::QUERY_CREATE_PASSWORD ] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			|| isset( $_GET[ Damena_Magic_Link::QUERY_CONFIRM ] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
+
+	/**
+	 * Whether the current request is inside Elementor or WordPress preview.
+	 *
+	 * @return bool
+	 */
+	private function is_editor_or_preview() {
+		if ( isset( $_GET['preview'] ) || isset( $_GET['elementor-preview'] ) || is_preview() || is_customize_preview() ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return true;
+		}
+		if ( did_action( 'elementor/loaded' ) && class_exists( '\\Elementor\\Plugin' ) ) {
+			$el = \Elementor\Plugin::$instance;
+			if ( isset( $el->editor ) && method_exists( $el->editor, 'is_edit_mode' ) && $el->editor->is_edit_mode() ) {
+				return true;
+			}
+			if ( isset( $el->preview ) && method_exists( $el->preview, 'is_preview_mode' ) && $el->preview->is_preview_mode() ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Set the password for a pending buyer (POST) and finish the flow.
 	 */
 	private function handle_set_password() {
@@ -1109,13 +1313,18 @@ HTML;
 		$back = add_query_arg( Damena_Magic_Link::QUERY_CREATE_PASSWORD, '1', home_url( '/register/' ) );
 
 		if ( ! is_user_logged_in() ) {
-			wp_safe_redirect( home_url( '/register/' ) );
+			wp_safe_redirect( $back );
 			exit;
 		}
 
 		$user_id = get_current_user_id();
 		if ( ! Damena_Magic_Link::is_pending( $user_id ) ) {
 			wp_safe_redirect( home_url( '/my-account/' ) );
+			exit;
+		}
+
+		if ( Damena_Magic_Link::instance()->purge_if_expired( $user_id ) ) {
+			wp_safe_redirect( add_query_arg( 'damena_pw_state', 'expired', $back ) );
 			exit;
 		}
 

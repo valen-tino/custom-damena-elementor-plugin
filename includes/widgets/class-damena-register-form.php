@@ -991,6 +991,60 @@ class Damena_Register_Form extends Widget_Base {
 			]
 		);
 
+		$this->add_control(
+			'create_password_warning_text',
+			[
+				'label'       => esc_html__( 'Leave Warning Notice', 'custom-damena-elementor-plugin' ),
+				'type'        => Controls_Manager::TEXTAREA,
+				'rows'        => 3,
+				'default'     => esc_html__( 'Please finish creating your password before leaving this page or closing your browser. If you leave now, you will be logged out and will need to reopen the same login link from your email. If the link is past its 24-hour expiry, you will need to register again from the beginning.', 'custom-damena-elementor-plugin' ),
+				'description' => esc_html__( 'Shown inline above the password form so buyers see the rule before leaving or closing their browser.', 'custom-damena-elementor-plugin' ),
+				'separator'   => 'before',
+				'dynamic'     => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_leave_title',
+			[
+				'label'   => esc_html__( 'Leave Dialog Title', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Leave without creating your password?', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_leave_message',
+			[
+				'label'   => esc_html__( 'Leave Dialog Message', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXTAREA,
+				'rows'    => 3,
+				'default' => esc_html__( 'If you move to another page or close your browser before saving your password, you will be logged out. You can return using the same login link from your email, as long as it has not expired after 24 hours. If it has expired, you will need to register again from the beginning.', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_leave_stay_text',
+			[
+				'label'   => esc_html__( 'Leave Dialog Stay Button', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Stay and create password', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
+		$this->add_control(
+			'create_password_leave_confirm_text',
+			[
+				'label'   => esc_html__( 'Leave Dialog Confirm Button', 'custom-damena-elementor-plugin' ),
+				'type'    => Controls_Manager::TEXT,
+				'default' => esc_html__( 'Leave and log out', 'custom-damena-elementor-plugin' ),
+				'dynamic' => [ 'active' => true ],
+			]
+		);
+
 		$this->end_controls_section();
 	}
 
@@ -3130,9 +3184,18 @@ class Damena_Register_Form extends Widget_Base {
 					return;
 				}
 				if ( ! is_user_logged_in() ) {
+					$pw_state = isset( $_GET['damena_pw_state'] ) ? sanitize_key( wp_unslash( $_GET['damena_pw_state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					if ( 'expired' === $pw_state ) {
+						$this->render_notice_state(
+							__( 'Login link expired', 'custom-damena-elementor-plugin' ),
+							__( 'That login link has expired after 24 hours. Please register again from the beginning to create your account.', 'custom-damena-elementor-plugin' ),
+							__( 'Register again', 'custom-damena-elementor-plugin' )
+						);
+						return;
+					}
 					$this->render_notice_state(
 						__( 'Open your login link first', 'custom-damena-elementor-plugin' ),
-						__( 'This page is only available after you open the one-time login link from your email.', 'custom-damena-elementor-plugin' )
+						__( 'This page is only available after you open the login link from your email. If you left before creating a password, reopen the same login link from your email, or register again if it has expired after 24 hours.', 'custom-damena-elementor-plugin' )
 					);
 					return;
 				}
@@ -3715,19 +3778,23 @@ class Damena_Register_Form extends Widget_Base {
 	}
 
 	/**
-	 * Simple notice card (e.g. create-password opened without a session).
+	 * Simple notice card (e.g. create-password opened without a session or expired link).
 	 *
-	 * @param string $title Heading.
-	 * @param string $text  Body text.
+	 * @param string $title         Heading.
+	 * @param string $text          Body text.
+	 * @param string $primary_label Optional primary button label.
 	 */
-	private function render_notice_state( $title, $text ) {
+	private function render_notice_state( $title, $text, $primary_label = '' ) {
+		$btn_label = '' !== (string) $primary_label
+			? (string) $primary_label
+			: __( 'Back to registration', 'custom-damena-elementor-plugin' );
 		?>
 		<div class="damena-register-form-wrap">
 			<div class="damena-register-form__state-card">
 				<h2 class="damena-register-form__state-title"><?php echo esc_html( $title ); ?></h2>
 				<p class="damena-register-form__state-text"><?php echo esc_html( $text ); ?></p>
 				<p class="damena-register-form__state-actions">
-					<a class="damena-register-form__alt-btn damena-register-form__alt-btn--secondary" href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php esc_html_e( 'Back to registration', 'custom-damena-elementor-plugin' ); ?></a>
+					<a class="damena-register-form__alt-btn damena-register-form__alt-btn--secondary" href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php echo esc_html( $btn_label ); ?></a>
 					<a class="damena-register-form__alt-btn damena-register-form__alt-btn--tertiary" href="<?php echo esc_url( home_url( '/login/' ) ); ?>"><?php esc_html_e( 'Log in', 'custom-damena-elementor-plugin' ); ?></a>
 				</p>
 			</div>
@@ -3835,7 +3902,11 @@ class Damena_Register_Form extends Widget_Base {
 					</form>
 				<?php endif; ?>
 
-				<?php if ( ! $is_preview && ( '' !== $error_code ) ) : ?>
+				<?php if ( ! $is_preview && 'expired' === $error_code ) : ?>
+					<p class="damena-register-form__state-actions">
+						<a class="damena-register-form__state-btn" href="<?php echo esc_url( home_url( '/register/' ) ); ?>"><?php esc_html_e( 'Register again', 'custom-damena-elementor-plugin' ); ?></a>
+					</p>
+				<?php elseif ( ! $is_preview && ( '' !== $error_code ) ) : ?>
 					<form method="post" class="damena-register-form__resend-form" action="<?php echo esc_url( home_url( '/register/' ) ); ?>">
 						<?php
 						require_once DAMENA_EWE_PATH . 'includes/security/class-damena-form-guard.php';
@@ -3882,6 +3953,11 @@ class Damena_Register_Form extends Widget_Base {
 		$confirm_label = ! empty( $settings['create_password_confirm_label'] ) ? (string) $settings['create_password_confirm_label'] : __( 'Repeat password', 'custom-damena-elementor-plugin' );
 		$confirm_ph    = ! empty( $settings['create_password_confirm_placeholder'] ) ? (string) $settings['create_password_confirm_placeholder'] : __( 'Repeat your password', 'custom-damena-elementor-plugin' );
 		$button_text   = ! empty( $settings['create_password_button_text'] ) ? (string) $settings['create_password_button_text'] : __( 'Save password', 'custom-damena-elementor-plugin' );
+		$warning_text  = ! empty( $settings['create_password_warning_text'] ) ? (string) $settings['create_password_warning_text'] : __( 'Please finish creating your password before leaving this page or closing your browser. If you leave now, you will be logged out and will need to reopen the same login link from your email. If the link is past its 24-hour expiry, you will need to register again from the beginning.', 'custom-damena-elementor-plugin' );
+		$leave_title   = ! empty( $settings['create_password_leave_title'] ) ? (string) $settings['create_password_leave_title'] : __( 'Leave without creating your password?', 'custom-damena-elementor-plugin' );
+		$leave_message = ! empty( $settings['create_password_leave_message'] ) ? (string) $settings['create_password_leave_message'] : __( 'If you move to another page or close your browser before saving your password, you will be logged out. You can return using the same login link from your email, as long as it has not expired after 24 hours. If it has expired, you will need to register again from the beginning.', 'custom-damena-elementor-plugin' );
+		$leave_stay    = ! empty( $settings['create_password_leave_stay_text'] ) ? (string) $settings['create_password_leave_stay_text'] : __( 'Stay and create password', 'custom-damena-elementor-plugin' );
+		$leave_confirm = ! empty( $settings['create_password_leave_confirm_text'] ) ? (string) $settings['create_password_leave_confirm_text'] : __( 'Leave and log out', 'custom-damena-elementor-plugin' );
 
 		$email_html = ( $user && $user->exists() )
 			? '<strong>' . esc_html( $user->user_email ) . '</strong>'
@@ -3892,6 +3968,9 @@ class Damena_Register_Form extends Widget_Base {
 			<div class="damena-register-password-form__card">
 				<h2 class="damena-register-password-form__title"><?php echo esc_html( $title ); ?></h2>
 				<p class="damena-register-password-form__text"><?php echo wp_kses_post( $description ); ?></p>
+				<?php if ( '' !== trim( $warning_text ) ) : ?>
+					<p class="damena-register-password-form__warning" role="note"><?php echo esc_html( $warning_text ); ?></p>
+				<?php endif; ?>
 
 				<?php if ( '' !== $error_msg ) : ?>
 					<p class="damena-register-password-form__error" role="alert"><?php echo esc_html( $error_msg ); ?></p>
@@ -3919,6 +3998,24 @@ class Damena_Register_Form extends Widget_Base {
 					<button type="submit" class="damena-register-password-form__btn"><?php echo esc_html( $button_text ); ?></button>
 				</form>
 			</div>
+			<?php if ( ! $is_preview ) : ?>
+				<dialog
+					id="damena-leave-guard-<?php echo esc_attr( $widget_id ); ?>"
+					class="damena-leave-guard-dialog"
+					closedby="closerequest"
+					aria-labelledby="damena-leave-guard-title-<?php echo esc_attr( $widget_id ); ?>"
+					data-logout-url="<?php echo esc_url( home_url( '/register/' ) ); ?>"
+					data-logout-nonce="<?php echo esc_attr( wp_create_nonce( 'damena_pending_logout' ) ); ?>"
+					data-logout-field="<?php echo esc_attr( Damena_Magic_Link::POST_LOGOUT ); ?>"
+				>
+					<h1 id="damena-leave-guard-title-<?php echo esc_attr( $widget_id ); ?>" class="damena-leave-guard-dialog__title"><?php echo esc_html( $leave_title ); ?></h1>
+					<p class="damena-leave-guard-dialog__text"><?php echo esc_html( $leave_message ); ?></p>
+					<form method="dialog" class="damena-leave-guard-dialog__actions">
+						<button type="submit" value="leave" class="damena-leave-guard-dialog__btn damena-leave-guard-dialog__btn--leave"><?php echo esc_html( $leave_confirm ); ?></button>
+						<button type="submit" value="stay" class="damena-leave-guard-dialog__btn damena-leave-guard-dialog__btn--stay" autofocus><?php echo esc_html( $leave_stay ); ?></button>
+					</form>
+				</dialog>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -4034,12 +4131,15 @@ class Damena_Register_Form extends Widget_Base {
 				</div>
 			<# } else if ( 'create_password' === preview ) { #>
 				<div class="damena-register-form__state-card">
-					<h2 class="damena-register-form__state-title"><?php echo esc_js( __( 'Create your password', 'custom-damena-elementor-plugin' ) ); ?></h2>
-					<label class="elementor-field-label"><?php echo esc_js( __( 'New password', 'custom-damena-elementor-plugin' ) ); ?></label>
+					<h2 class="damena-register-form__state-title">{{ settings.create_password_title || '<?php echo esc_js( __( 'Create your password', 'custom-damena-elementor-plugin' ) ); ?>' }}</h2>
+					<# if ( settings.create_password_warning_text ) { #>
+						<p class="damena-register-password-form__warning" role="note">{{ settings.create_password_warning_text }}</p>
+					<# } #>
+					<label class="elementor-field-label">{{ settings.create_password_new_label || '<?php echo esc_js( __( 'New password', 'custom-damena-elementor-plugin' ) ); ?>' }}</label>
 					<input type="password" class="elementor-field elementor-field-textual elementor-size-lg" />
-					<label class="elementor-field-label"><?php echo esc_js( __( 'Repeat password', 'custom-damena-elementor-plugin' ) ); ?></label>
+					<label class="elementor-field-label">{{ settings.create_password_confirm_label || '<?php echo esc_js( __( 'Repeat password', 'custom-damena-elementor-plugin' ) ); ?>' }}</label>
 					<input type="password" class="elementor-field elementor-field-textual elementor-size-lg" />
-					<button type="button" class="damena-register-form__state-btn"><?php echo esc_js( __( 'Save password', 'custom-damena-elementor-plugin' ) ); ?></button>
+					<button type="button" class="damena-register-form__state-btn">{{ settings.create_password_button_text || '<?php echo esc_js( __( 'Save password', 'custom-damena-elementor-plugin' ) ); ?>' }}</button>
 				</div>
 			<# } else { #>
 				<div class="damena-register-form elementor-form" aria-label="<?php echo esc_attr__( 'Registration form', 'custom-damena-elementor-plugin' ); ?>">

@@ -8,9 +8,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Damena Magic Link (one-time login link) token service.
  *
- * Issues single-use tokens for the one-time-link registration flow, stores
- * only a SHA-256 hash in user meta, and validates expiry + hash in constant
- * time. Raw tokens exist only inside the emailed URL.
+ * Issues reusable-until-completion tokens for the magic-link registration flow,
+ * stores only a SHA-256 hash in user meta, and validates expiry + hash in
+ * constant time. Raw tokens exist only inside the emailed URL. Tokens remain
+ * valid until the buyer saves their password or the 24h TTL expires, at which
+ * point the expired pending user account is deleted.
  */
 class Damena_Magic_Link {
 
@@ -30,10 +32,16 @@ class Damena_Magic_Link {
 	const QUERY_UID             = 'uid';
 	const QUERY_TOKEN           = 'token';
 	const POST_CONFIRM          = 'damena_magic_confirm';
+	const POST_LOGOUT           = 'damena_pending_logout';
 	const QUERY_CREATE_PASSWORD = 'create-password';
 	// phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing -- single value.
 	const QUERY_SENT            = 'damena_reg_sent';
 	const QUERY_ERROR           = 'damena_magic_error';
+
+	/**
+	 * WP-Cron hook for removing expired pending magic-link accounts.
+	 */
+	const CRON_PURGE_HOOK = 'damena_purge_expired_pending_users';
 
 	/**
 	 * Default token lifetime in seconds.
@@ -136,7 +144,7 @@ class Damena_Magic_Link {
 	}
 
 	/**
-	 * Validate a token without consuming it (scanner-safe GET).
+	 * Validate a token without consuming it (remains usable until password creation or expiry).
 	 *
 	 * @param int    $user_id User ID.
 	 * @param string $token   Raw token from the URL.
@@ -150,6 +158,11 @@ class Damena_Magic_Link {
 			return new \WP_Error( 'invalid', __( 'That login link is invalid. Please request a new one.', 'custom-damena-elementor-plugin' ) );
 		}
 
+		if ( self::is_expired( $user_id ) ) {
+			$this->purge_if_expired( $user_id );
+			return new \WP_Error( 'expired', __( 'That login link has expired after 24 hours. Please register again to create your account.', 'custom-damena-elementor-plugin' ) );
+		}
+
 		$stored  = (string) get_user_meta( $user_id, self::META_TOKEN_HASH, true );
 		$expires = (int) get_user_meta( $user_id, self::META_TOKEN_EXPIRES, true );
 
@@ -159,7 +172,7 @@ class Damena_Magic_Link {
 
 		if ( $expires > 0 && $expires < time() ) {
 			$this->revoke( $user_id );
-			return new \WP_Error( 'expired', __( 'That login link has expired. Please request a new one.', 'custom-damena-elementor-plugin' ) );
+			return new \WP_Error( 'expired', __( 'That login link has expired after 24 hours. Please register again to create your account.', 'custom-damena-elementor-plugin' ) );
 		}
 
 		if ( ! hash_equals( $stored, hash( 'sha256', $token ) ) ) {
@@ -172,6 +185,109 @@ class Damena_Magic_Link {
 		}
 
 		return $user;
+	}
+
+	/**
+	 * Whether a pending magic-link user has passed the link expiry window.
+	 *
+	 * @param int $user_id User ID.
+	 * @return bool
+	 */
+	public static function is_expired( $user_id ) {
+		$user_id = (int) $user_id;
+		if ( $user_id <= 0 || ! self::is_pending( $user_id ) ) {
+			return false;
+		}
+
+		$expires = (int) get_user_meta( $user_id, self::META_TOKEN_EXPIRES, true );
+		if ( $expires > 0 ) {
+			return $expires < time();
+		}
+
+		$created = (int) get_user_meta( $user_id, self::META_TOKEN_CREATED, true );
+		if ( $created > 0 ) {
+			return ( $created + self::ttl() ) < time();
+		}
+
+		$user = get_user_by( 'id', $user_id );
+		if ( $user && ! empty( $user->user_registered ) && '0000-00-00 00:00:00' !== $user->user_registered ) {
+			$registered_ts = strtotime( $user->user_registered . ' UTC' );
+			if ( false !== $registered_ts ) {
+				return ( $registered_ts + self::ttl() ) < time();
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Permanently delete an expired pending magic-link user and all user meta.
+	 * Never deletes completed accounts or administrators.
+	 *
+	 * @param int $user_id User ID.
+	 * @return bool True when the expired pending user was deleted.
+	 */
+	public function purge_if_expired( $user_id ) {
+		$user_id = (int) $user_id;
+		if ( $user_id <= 0 || ! self::is_pending( $user_id ) || ! self::is_expired( $user_id ) ) {
+			return false;
+		}
+
+		if ( user_can( $user_id, 'manage_options' ) ) {
+			return false;
+		}
+
+		if ( class_exists( '\WP_Session_Tokens' ) ) {
+			\WP_Session_Tokens::get_instance( $user_id )->destroy_all();
+		}
+
+		if ( get_current_user_id() === $user_id ) {
+			wp_clear_auth_cookie();
+			wp_set_current_user( 0 );
+		}
+
+		if ( ! function_exists( 'wp_delete_user' ) && defined( 'ABSPATH' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/user.php';
+		}
+
+		$deleted = function_exists( 'wp_delete_user' ) ? (bool) wp_delete_user( $user_id ) : false;
+		if ( $deleted ) {
+			error_log( sprintf( '[Damena Magic Link] Deleted expired pending user ID %d.', $user_id ) );
+		}
+
+		return $deleted;
+	}
+
+	/**
+	 * Delete expired pending magic-link users in bounded batches.
+	 *
+	 * @param int $batch Maximum number of pending users to inspect per run.
+	 * @return int Number of deleted users.
+	 */
+	public function purge_expired_pending_users( $batch = 50 ) {
+		if ( ! function_exists( 'get_users' ) ) {
+			return 0;
+		}
+
+		$users = get_users(
+			[
+				'meta_key'   => self::META_PENDING,
+				'meta_value' => '1',
+				'number'     => max( 1, (int) $batch ),
+				'fields'     => 'ID',
+				'orderby'    => 'registered',
+				'order'      => 'ASC',
+			]
+		);
+
+		$deleted = 0;
+		foreach ( (array) $users as $uid ) {
+			if ( $this->purge_if_expired( (int) $uid ) ) {
+				$deleted++;
+			}
+		}
+
+		return $deleted;
 	}
 
 	/**

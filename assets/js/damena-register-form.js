@@ -394,6 +394,133 @@
 			form.setAttribute( 'novalidate', 'novalidate' );
 		}
 
+		var wrap = form.closest( '.damena-register-form-wrap' );
+		var leaveDialog = wrap ? wrap.querySelector( 'dialog.damena-leave-guard-dialog' ) : null;
+		var allowExit = false;
+		var pendingHref = '';
+
+		function logoutAndNavigate( dest ) {
+			allowExit = true;
+			window.removeEventListener( 'beforeunload', onBeforeUnload );
+
+			var logoutUrl = leaveDialog ? leaveDialog.getAttribute( 'data-logout-url' ) : '';
+			var logoutNonce = leaveDialog ? leaveDialog.getAttribute( 'data-logout-nonce' ) : '';
+			var logoutField = ( leaveDialog && leaveDialog.getAttribute( 'data-logout-field' ) ) || 'damena_pending_logout';
+
+			if ( logoutUrl && logoutNonce && window.fetch && window.FormData ) {
+				var fd = new FormData();
+				fd.append( logoutField, '1' );
+				fd.append( '_damena_leave_nonce', logoutNonce );
+
+				fetch( logoutUrl, {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'X-Requested-With': 'fetch' },
+					body: fd,
+				} )
+					.catch( function () {
+						// Server-side pending guard also logs out on navigation.
+					} )
+					.finally( function () {
+						window.location.assign( dest );
+					} );
+				return;
+			}
+
+			window.location.assign( dest );
+		}
+
+		function onBeforeUnload( e ) {
+			if ( allowExit ) {
+				return;
+			}
+			e.preventDefault();
+			e.returnValue = '';
+		}
+
+		if ( leaveDialog && ! window.__damenaLeaveGuardBound ) {
+			window.__damenaLeaveGuardBound = true;
+			window.addEventListener( 'beforeunload', onBeforeUnload );
+
+			if ( typeof leaveDialog.showModal === 'function' ) {
+				leaveDialog.addEventListener( 'close', function () {
+					var choice = leaveDialog.returnValue;
+					leaveDialog.returnValue = '';
+
+					if ( choice === 'leave' && pendingHref ) {
+						var dest = pendingHref;
+						pendingHref = '';
+						logoutAndNavigate( dest );
+						return;
+					}
+
+					pendingHref = '';
+				} );
+			}
+
+			document.addEventListener(
+				'click',
+				function ( e ) {
+					if ( allowExit || ( leaveDialog.open ) ) {
+						return;
+					}
+					if ( e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ) {
+						return;
+					}
+
+					var anchor = e.target && e.target.closest ? e.target.closest( 'a[href]' ) : null;
+					if ( ! anchor || leaveDialog.contains( anchor ) || anchor.hasAttribute( 'download' ) ) {
+						return;
+					}
+
+					var targetAttr = ( anchor.getAttribute( 'target' ) || '' ).toLowerCase();
+					if ( targetAttr === '_blank' ) {
+						return;
+					}
+
+					var rawHref = ( anchor.getAttribute( 'href' ) || '' ).trim();
+					if ( ! rawHref || rawHref.charAt( 0 ) === '#' ) {
+						return;
+					}
+
+					var parsed;
+					try {
+						parsed = new URL( anchor.href, window.location.href );
+					} catch ( err ) {
+						return;
+					}
+
+					if ( parsed.protocol !== 'http:' && parsed.protocol !== 'https:' ) {
+						return;
+					}
+					if (
+						parsed.origin === window.location.origin &&
+						parsed.pathname === window.location.pathname &&
+						parsed.search === window.location.search &&
+						parsed.hash
+					) {
+						return;
+					}
+
+					e.preventDefault();
+					e.stopPropagation();
+
+					if ( typeof leaveDialog.showModal === 'function' ) {
+						pendingHref = parsed.href;
+						leaveDialog.showModal();
+						return;
+					}
+
+					var msgEl = leaveDialog.querySelector( '.damena-leave-guard-dialog__text' );
+					var fallbackMsg = msgEl ? msgEl.textContent : 'If you leave now, you will be logged out.';
+					if ( window.confirm( fallbackMsg ) ) {
+						logoutAndNavigate( parsed.href );
+					}
+				},
+				true
+			);
+		}
+
 		form.addEventListener( 'submit', function ( e ) {
 			var ok = true;
 
@@ -422,7 +549,11 @@
 				if ( invalid ) {
 					invalid.focus();
 				}
+				return;
 			}
+
+			allowExit = true;
+			window.removeEventListener( 'beforeunload', onBeforeUnload );
 		} );
 	}
 
