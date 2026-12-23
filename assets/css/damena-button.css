@@ -1,0 +1,153 @@
+/**
+ * Damena Button Widget Stylesheet
+ *
+ * Scoped strictly under .damena-btn-tooltip-wrap so native Elementor button
+ * rules and Style tab controls remain intact across Free and Pro/PRO Elements.
+ */
+
+.damena-btn-tooltip-wrap {
+	--damena-btn-tip-bg: #10273C;
+	--damena-btn-tip-color: #FFFFFF;
+	--damena-btn-tip-border: rgba(255, 255, 255, 0.24);
+	--damena-btn-tip-offset: 10px;
+	--damena-btn-tip-max-width: 280px;
+
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	vertical-align: top;
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip[hidden] {
+	display: none;
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip {
+	position: absolute;
+	left: 0;
+	z-index: 30;
+	width: max-content;
+	max-width: min(var(--damena-btn-tip-max-width), calc(100vw - 32px));
+	padding: 6px 10px;
+	border: 1px solid var(--damena-btn-tip-border);
+	border-radius: 8px;
+	background-color: var(--damena-btn-tip-bg);
+	color: var(--damena-btn-tip-color);
+	font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 16px;
+	text-align: left;
+	white-space: normal;
+	box-shadow: 0 8px 24px rgba(16, 39, 60, 0.28);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition: opacity 0.22s ease-in-out, transform 0.22s ease-in-out, visibility 0s linear 0.22s;
+}
+
+/* Top placement (default) and bottom-flipped-to-top */
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top:not(.is-flipped-bottom),
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom.is-flipped-top {
+	top: auto;
+	bottom: calc(100% + var(--damena-btn-tip-offset));
+	transform: translateY(4px);
+}
+
+/* Bottom placement and top-flipped-to-bottom */
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom:not(.is-flipped-top),
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top.is-flipped-bottom {
+	bottom: auto;
+	top: calc(100% + var(--damena-btn-tip-offset));
+	transform: translateY(-4px);
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-align-end {
+	left: auto;
+	right: 0;
+}
+
+/* Invisible hover bridge so moving pointer onto the tooltip keeps it open */
+.damena-btn-tooltip-wrap .damena-btn-tooltip::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: calc(var(--damena-btn-tip-offset) + 4px);
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top:not(.is-flipped-bottom)::before,
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom.is-flipped-top::before {
+	top: 100%;
+	bottom: auto;
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom:not(.is-flipped-top)::before,
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top.is-flipped-bottom::before {
+	bottom: 100%;
+	top: auto;
+}
+
+/* Caret pointer synced to tooltip background and border variables */
+.damena-btn-tooltip-wrap .damena-btn-tooltip::after {
+	content: "";
+	position: absolute;
+	left: 20px;
+	width: 8px;
+	height: 8px;
+	background-color: var(--damena-btn-tip-bg);
+	transform: rotate(45deg);
+	pointer-events: none;
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top:not(.is-flipped-bottom)::after,
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom.is-flipped-top::after {
+	top: auto;
+	bottom: -5px;
+	border-right: 1px solid var(--damena-btn-tip-border);
+	border-bottom: 1px solid var(--damena-btn-tip-border);
+	border-left: 0;
+	border-top: 0;
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom:not(.is-flipped-top)::after,
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top.is-flipped-bottom::after {
+	bottom: auto;
+	top: -5px;
+	border-left: 1px solid var(--damena-btn-tip-border);
+	border-top: 1px solid var(--damena-btn-tip-border);
+	border-right: 0;
+	border-bottom: 0;
+}
+
+.damena-btn-tooltip-wrap .damena-btn-tooltip.is-align-end::after {
+	left: auto;
+	right: 20px;
+}
+
+.damena-btn-tooltip-wrap:not(.is-tooltip-dismissed):hover .damena-btn-tooltip,
+.damena-btn-tooltip-wrap:not(.is-tooltip-dismissed) .elementor-button:focus-visible + .damena-btn-tooltip {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: translateY(0);
+	transition: opacity 0.22s ease-in-out, transform 0.22s ease-in-out, visibility 0s linear 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.damena-btn-tooltip-wrap .damena-btn-tooltip,
+	.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top:not(.is-flipped-bottom),
+	.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom:not(.is-flipped-top),
+	.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-top.is-flipped-bottom,
+	.damena-btn-tooltip-wrap .damena-btn-tooltip.is-pos-bottom.is-flipped-top {
+		transform: none;
+		transition: opacity 0.1s ease-in-out, visibility 0s linear 0.1s;
+	}
+
+	.damena-btn-tooltip-wrap:not(.is-tooltip-dismissed):hover .damena-btn-tooltip,
+	.damena-btn-tooltip-wrap:not(.is-tooltip-dismissed) .elementor-button:focus-visible + .damena-btn-tooltip {
+		transform: none;
+		transition: opacity 0.1s ease-in-out, visibility 0s linear 0s;
+	}
+}

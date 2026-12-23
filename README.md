@@ -32,8 +32,11 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Configurable in **Damena Elements > Settings & Features** and fully compliant with accessibility `prefers-reduced-motion` standards.
 - **Damena Hero Section Widget** (`includes/widgets/class-damena-hero-section.php`):
   - Full-bleed seafood hero carousel built strictly with Elementor Free APIs (`Widget_Base`, `Repeater`, Group Controls, Dynamic Tags, and Underscore `content_template()`).
-  - Matches Damena's responsive gradient scrim (`270deg` to `#10273C` at `65%` on desktop/tablet; `180deg` to `#10273C` at `77%` with bottom-aligned copy on mobile), dual pill CTAs (Primary + Secondary), and circular `<` / `>` stepper rail with tabular `01/03` slide counter.
+  - Matches Damena's responsive gradient scrim (`270deg` to `#10273C` at `65%` on desktop/tablet; `180deg` to `#10273C` at `77%` with bottom-aligned copy on mobile), dual pill CTAs (Primary + Secondary) with concise destination tooltips (plain page title without `"Click to"` / `"page"`, `"{Anchor} section"`, and automatic suppression of Elementor Pro action hashes), and circular `<` / `>` stepper rail with tabular `01/03` slide counter.
   - Preserves optional subcategory/tag, progress bar, and right-column preview card controls, with accessible `44x44px` touch targets, WCAG 2.2.2 Pause/Play control, keyboard navigation, touch swipe, preloader autoplay synchronization (`damena:preloader:done`), and `prefers-reduced-motion` support.
+- **Damena Button Widget** (`includes/widgets/class-damena-button.php`):
+  - Built on Elementor's `Button_Trait` with full native Button parity (Type, dynamic Text/Link including ACF/SCF tags, Icon, alignment, Typography, Normal/Hover styling, Border, Radius, Padding, Button ID, and Elementor Pro Link Custom Attributes) plus the shared dynamic tooltip system (`trait-damena-link-tooltip.php`, `damena-link-tooltip.js`).
+  - Adds configurable **Tooltip** controls: Auto vs Custom Text (dynamic), Top/Bottom placement (with automatic viewport edge flipping), **Hide If Same as Button Text** toggle, editable per-scheme templates (`Internal Page`, `Section Anchor`, `External Link`, `Email`, `Phone`, and empty fallbacks), and full Tooltip Style controls. Marked `is_dynamic_content() => true` for safe use inside single-page templates, Loop Grids, and Popups. Toggleable in **Damena Elements > Settings & Features** (`widget_button`).
 - **Damena Process Timeline Widget**:
   - **Animated Route Spine**: Vertical timeline with continuous connection line that animates downwards on scroll, connected to pulsing circular waypoint dots.
   - **Dual-Variant Process Switcher**: Interactive pill tab switcher (`Skin-On` vs `Skin-Off` or custom labels) with full Normal/Hover/Active styling controls, configurable primary (`Skin-On`) and secondary (`Skin Off Only`) step pill labels beside step numbers (auto-displayed only on steps with a custom secondary variant, excluding image-only overrides), and responsive sticky scroll behavior (`>= 48px` below the site sticky header on desktop; floating at the bottom of the screen until the widget ends on tablet and mobile).
@@ -120,8 +123,10 @@ custom-damena-elementor-plugin/
 │   ├── templates/
 │   │   └── class-damena-template-gating.php  # Login-state display conditions for single fish products
 │   └── widgets/
+│       ├── trait-damena-link-tooltip.php        # Shared URL destination tooltip resolver
 │       ├── trait-damena-mobile-menu-button.php  # Shared Open/Close Mobile Menu button helpers
 │       ├── class-damena-auth-bar.php            # Damena Auth Bar Widget Class
+│       ├── class-damena-button.php              # Damena Button Widget Class (Button_Trait + Tooltip)
 │       ├── class-damena-fish-gallery.php        # Damena Fish Gallery Widget Class
 │       ├── class-damena-hero-section.php        # Damena Hero Section Carousel Widget Class
 │       ├── class-damena-mobile-menu.php         # Mobile Menu Open Trigger & Top-Layer Drawer
@@ -132,6 +137,7 @@ custom-damena-elementor-plugin/
     ├── css/
     │   ├── damena-admin-settings.css     # Options page admin styles
     │   ├── damena-auth-bar.css           # Scoped Auth Bar styles
+    │   ├── damena-button.css             # Scoped Damena Button tooltip styles
     │   ├── damena-contact-forms.css      # Scoped contact & quote form validation/phone styles
     │   ├── damena-fish-gallery.css       # Scoped Fish Gallery styles
     │   ├── damena-fish-tags.css          # Scoped pill tags stylesheet
@@ -145,9 +151,11 @@ custom-damena-elementor-plugin/
     │   └── damena-sticky-header.css      # Scoped Sticky Header Scroll Safeguard styles
     ├── js/
     │   ├── damena-auth-bar.js            # Auth Bar dropdown controller
+    │   ├── damena-button.js              # Damena Button tooltip preview & alignment controller
     │   ├── damena-contact-forms.js       # Contact & quote form validation + dial-code controller
     │   ├── damena-fish-gallery.js        # Fish Gallery carousel & touch swipe controller
     │   ├── damena-hero-section.js        # Hero Section slider, pause, keyboard & swipe controller
+    │   ├── damena-link-tooltip.js        # Shared tooltip derivation, alignment & Escape helper
     │   ├── damena-login-enhance.js       # /login/ validation, redirect_to tracker & universal password toggle
     │   ├── damena-mobile-menu.js         # Touch-safe Top-Layer <dialog> drawer controller
     │   ├── damena-preloader.js           # Preloader client controller, lifecycle & post-unlock hash scroll

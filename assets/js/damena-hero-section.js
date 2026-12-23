@@ -8,96 +8,33 @@
 (function ($) {
 	'use strict';
 
+	var tooltipHelper = window.DamenaLinkTooltip || null;
 	var tooltipUidCounter = 0;
 
 	/**
-	 * Convert a URL slug or hash fragment into a readable title-case label.
-	 *
-	 * @param {string} slug Raw slug value.
-	 * @return {string}
-	 */
-	function humanizeUrlSlug(slug) {
-		var text = String(slug || '');
-		try {
-			text = decodeURIComponent(text);
-		} catch (e) {
-			// Keep raw slug if malformed percent encoding.
-		}
-		text = text.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
-		if (!text) {
-			return '';
-		}
-		return text.toLowerCase().replace(/\b\w/g, function (ch) {
-			return ch.toUpperCase();
-		});
-	}
-
-	/**
-	 * Client-side fallback tooltip resolver for editor previews or unresolved URLs.
+	 * Client-side fallback tooltip resolver delegating to shared helper.
 	 *
 	 * @param {string} rawUrl Destination URL string.
 	 * @return {string}
 	 */
 	function deriveLinkTooltip(rawUrl) {
-		var url = String(rawUrl || '').trim();
-		if (!url || url === '#') {
-			return '';
-		}
-		if (/^mailto:/i.test(url)) {
-			var email = url.slice(7).split('?')[0].trim();
-			return email ? 'Send email to ' + email : 'Send an email';
-		}
-		if (/^tel:/i.test(url)) {
-			var phone = url.slice(4).trim();
-			return phone ? 'Call ' + phone : 'Make a call';
-		}
-		if (url.charAt(0) === '#') {
-			var anchor = humanizeUrlSlug(url.slice(1));
-			return anchor ? 'Click to ' + anchor + ' section' : '';
-		}
-
-		var parsed;
-		try {
-			parsed = new URL(url, window.location.origin);
-		} catch (e) {
-			return '';
-		}
-
-		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-			return '';
-		}
-
-		var urlHost = parsed.hostname.toLowerCase().replace(/^www\./, '');
-		var homeHost = window.location.hostname.toLowerCase().replace(/^www\./, '');
-		if (urlHost && homeHost && urlHost !== homeHost) {
-			return 'Visit ' + urlHost;
-		}
-
-		var trimmedPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
-		var label = '';
-		if (!trimmedPath) {
-			label = 'Home';
-		} else {
-			var segments = trimmedPath.split('/');
-			label = humanizeUrlSlug(segments[segments.length - 1]);
-		}
-		if (!label) {
-			return '';
-		}
-		if (/\bpage$/i.test(label)) {
-			return 'Click to ' + label;
-		}
-		return 'Click to ' + label + ' page';
+		return tooltipHelper ? tooltipHelper.deriveLinkTooltip(rawUrl) : '';
 	}
 
 	/**
-	 * Normalize whitespace for accessible name comparisons.
+	 * Check whether resolved tooltip should be rendered for the given label.
 	 *
-	 * @param {string} str Raw string.
-	 * @return {string}
+	 * @param {string} tooltip Resolved tooltip text.
+	 * @param {string} label Button text label.
+	 * @return {boolean}
 	 */
-	function normalizeText(str) {
-		return String(str || '').replace(/\s+/g, ' ').trim().toLowerCase();
+	function shouldShowTooltip(tooltip, label) {
+		if (tooltipHelper) {
+			return tooltipHelper.shouldShowTooltip(tooltip, label, true);
+		}
+		var cleanTip = String(tooltip == null ? '' : tooltip).trim();
+		var cleanLabel = String(label == null ? '' : label).trim();
+		return Boolean(cleanTip && cleanTip.toLowerCase() !== cleanLabel.toLowerCase());
 	}
 
 	/**
@@ -201,8 +138,12 @@
 		tooltipWraps.forEach(function (wrapEl, idx) {
 			var tipEl = wrapEl.querySelector('.damena-hero-btn-tooltip');
 			if (tipEl && !tipEl.id) {
-				tooltipUidCounter += 1;
-				tipEl.id = 'damena-hero-cta-tip-' + tooltipUidCounter + '-' + idx;
+				if (tooltipHelper) {
+					tipEl.id = tooltipHelper.nextTooltipId('damena-hero-cta-tip') + '-' + idx;
+				} else {
+					tooltipUidCounter += 1;
+					tipEl.id = 'damena-hero-cta-tip-' + tooltipUidCounter + '-' + idx;
+				}
 			}
 		});
 
@@ -382,6 +323,10 @@
 			if (!wrapEl) {
 				return;
 			}
+			if (tooltipHelper) {
+				tooltipHelper.alignTooltip(wrapEl, '.damena-hero-btn-tooltip', { boundaryEl: wrapper });
+				return;
+			}
 			var tipEl = wrapEl.querySelector('.damena-hero-btn-tooltip');
 			if (!tipEl || tipEl.hidden) {
 				return;
@@ -445,8 +390,7 @@
 
 			if (tooltipEl) {
 				var resolvedTip = (tooltipText == null ? '' : String(tooltipText).trim()) || deriveLinkTooltip(url);
-				var repeatsName = resolvedTip && normalizeText(resolvedTip) === normalizeText(label);
-				var hasTip = Boolean(resolvedTip && !repeatsName);
+				var hasTip = shouldShowTooltip(resolvedTip, label);
 				tooltipEl.textContent = hasTip ? resolvedTip : '';
 				tooltipEl.hidden = !hasTip;
 				tooltipEl.classList.remove('is-align-end');
@@ -777,6 +721,15 @@
 		}
 		var tooltipCleanupListeners = [];
 		tooltipWraps.forEach(function (wrapEl) {
+			if (tooltipHelper) {
+				tooltipCleanupListeners.push(
+					tooltipHelper.bindTooltipEvents(wrapEl, '.damena-hero-btn-tooltip', {
+						boundaryEl: wrapper,
+						bindEscape: false
+					})
+				);
+				return;
+			}
 			var onWrapEnter = function () {
 				alignTooltip(wrapEl);
 			};

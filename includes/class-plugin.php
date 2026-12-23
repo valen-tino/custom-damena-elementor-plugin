@@ -200,6 +200,10 @@ final class Plugin {
 			$widgets['Damena_Hero_Section'] = 'class-damena-hero-section.php';
 		}
 
+		if ( self::is_feature_enabled( 'widget_button' ) && trait_exists( '\Elementor\Includes\Widgets\Traits\Button_Trait' ) ) {
+			$widgets['Damena_Button'] = 'class-damena-button.php';
+		}
+
 		return $widgets;
 	}
 
@@ -384,6 +388,17 @@ final class Plugin {
 			);
 		}
 
+		// Shared Link Tooltip Utility (Hero Section & Damena Button)
+		if ( self::is_feature_enabled( 'widget_hero_section' ) || self::is_feature_enabled( 'widget_button' ) ) {
+			wp_register_script(
+				'damena-link-tooltip',
+				DAMENA_EWE_URL . 'assets/js/damena-link-tooltip.js',
+				[],
+				$this->get_asset_version( 'assets/js/damena-link-tooltip.js' ),
+				true
+			);
+		}
+
 		// Hero Section Styles & Scripts (if widget is enabled)
 		if ( self::is_feature_enabled( 'widget_hero_section' ) ) {
 			wp_register_style(
@@ -396,17 +411,35 @@ final class Plugin {
 			wp_register_script(
 				'damena-hero-section',
 				DAMENA_EWE_URL . 'assets/js/damena-hero-section.js',
-				[ 'jquery' ],
+				[ 'jquery', 'damena-link-tooltip' ],
 				$this->get_asset_version( 'assets/js/damena-hero-section.js' ),
 				true
 			);
 		}
 
-		// Font Awesome for widget icons (Hero Section, Auth Bar, and Mobile Menu Open/Close).
+		// Damena Button Styles & Scripts (if widget is enabled)
+		if ( self::is_feature_enabled( 'widget_button' ) ) {
+			wp_register_style(
+				'damena-button',
+				DAMENA_EWE_URL . 'assets/css/damena-button.css',
+				[ 'damena-google-fonts' ],
+				$this->get_asset_version( 'assets/css/damena-button.css' )
+			);
+
+			wp_register_script(
+				'damena-button',
+				DAMENA_EWE_URL . 'assets/js/damena-button.js',
+				[ 'jquery', 'damena-link-tooltip' ],
+				$this->get_asset_version( 'assets/js/damena-button.js' ),
+				true
+			);
+		}
+
+		// Font Awesome for widget icons (Hero Section, Button, Auth Bar, and Mobile Menu Open/Close).
 		// The site never loads FA by itself, and Elementor only registers its icon
 		// styles through icon machinery these widgets bypass, so the styles are
 		// registered here (the same files Elementor ships) and enqueued on the front end.
-		if ( self::is_feature_enabled( 'widget_hero_section' ) || self::is_feature_enabled( 'widget_auth_bar' ) || self::is_feature_enabled( 'widget_mobile_menu' ) ) {
+		if ( self::is_feature_enabled( 'widget_hero_section' ) || self::is_feature_enabled( 'widget_button' ) || self::is_feature_enabled( 'widget_auth_bar' ) || self::is_feature_enabled( 'widget_mobile_menu' ) ) {
 			if ( defined( 'ELEMENTOR__FILE__' ) ) {
 				$fa_ver = defined( 'ELEMENTOR_VERSION' ) ? ELEMENTOR_VERSION : '5.15';
 				if ( ! wp_style_is( 'elementor-icons-fa-regular', 'registered' ) ) {
@@ -534,9 +567,18 @@ final class Plugin {
 			wp_enqueue_script( 'damena-mobile-menu' );
 		}
 
+		if ( self::is_feature_enabled( 'widget_hero_section' ) || self::is_feature_enabled( 'widget_button' ) ) {
+			wp_enqueue_script( 'damena-link-tooltip' );
+		}
+
 		if ( self::is_feature_enabled( 'widget_hero_section' ) ) {
 			wp_enqueue_style( 'damena-hero-section' );
 			wp_enqueue_script( 'damena-hero-section' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_button' ) ) {
+			wp_enqueue_style( 'damena-button' );
+			wp_enqueue_script( 'damena-button' );
 		}
 
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
@@ -585,9 +627,18 @@ final class Plugin {
 			wp_enqueue_script( 'damena-mobile-menu' );
 		}
 
+		if ( self::is_feature_enabled( 'widget_hero_section' ) || self::is_feature_enabled( 'widget_button' ) ) {
+			wp_enqueue_script( 'damena-link-tooltip' );
+		}
+
 		if ( self::is_feature_enabled( 'widget_hero_section' ) ) {
 			wp_enqueue_style( 'damena-hero-section' );
 			wp_enqueue_script( 'damena-hero-section' );
+		}
+
+		if ( self::is_feature_enabled( 'widget_button' ) ) {
+			wp_enqueue_style( 'damena-button' );
+			wp_enqueue_script( 'damena-button' );
 		}
 
 		if ( self::is_feature_enabled( 'feature_micro_interactions' ) ) {
