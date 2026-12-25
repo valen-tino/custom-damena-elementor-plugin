@@ -1,7 +1,7 @@
 /**
  * Damena Video Preloader Client Controller
  *
- * Plays the branded video animation centered on screen over an instant fallback mark.
+ * Plays the branded video animation centered on screen.
  * Supports two configurable dismissal modes:
  * - 'page_load' (default): dismisses smoothly once window.load completes and minDuration elapses.
  * - 'video_end': waits for both video completion and window.load (capped by safety watchdogs/maxTimeout).
@@ -453,7 +453,6 @@
         clearTimeout(stallTimer);
         stallTimer = null;
       }
-      loader.classList.add('damena-preloader--video-ready');
     }
 
     function dismissPreloader() {
@@ -570,7 +569,7 @@
         }, 1200);
       }
 
-      // Reveal video layer only once a real frame is ready/playing
+      // Mark playback ready once a real frame is rendering (keeps video visible at all times)
       video.addEventListener('playing', markVideoReady, { once: true });
       video.addEventListener('loadeddata', function() {
         if (video.readyState >= 2 && !video.paused) {

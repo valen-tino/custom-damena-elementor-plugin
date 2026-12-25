@@ -73,8 +73,6 @@ class Damena_Admin_Settings {
 			'preloader_show_once'            => 1,
 			'preloader_width'                => 360,
 			'preloader_wait_mode'            => 'page_load',
-			'preloader_poster_url'           => '',
-			'preloader_video_webm'           => '',
 			'feature_micro_interactions'     => 1,
 			'feature_sticky_header'          => 1,
 			'sticky_header_bg_color'         => '#10273C',
@@ -270,9 +268,6 @@ class Damena_Admin_Settings {
 			} elseif ( $key === 'preloader_wait_mode' ) {
 				$mode              = isset( $input[ $key ] ) ? sanitize_key( wp_unslash( $input[ $key ] ) ) : $defaults[ $key ];
 				$sanitized[ $key ] = in_array( $mode, [ 'page_load', 'video_end' ], true ) ? $mode : $defaults[ $key ];
-			} elseif ( in_array( $key, [ 'preloader_poster_url', 'preloader_video_webm' ], true ) ) {
-				$raw_url           = isset( $input[ $key ] ) ? trim( (string) wp_unslash( $input[ $key ] ) ) : '';
-				$sanitized[ $key ] = '' !== $raw_url ? esc_url_raw( $raw_url, [ 'http', 'https' ] ) : '';
 			} else {
 				$sanitized[ $key ] = ! empty( $input[ $key ] ) ? 1 : 0;
 			}
@@ -337,8 +332,6 @@ class Damena_Admin_Settings {
 		$preloader_min_duration    = isset( $settings['preloader_min_duration'] ) && '' !== $settings['preloader_min_duration'] ? absint( $settings['preloader_min_duration'] ) : $defaults['preloader_min_duration'];
 		$preloader_timeout         = isset( $settings['preloader_max_timeout'] ) && '' !== $settings['preloader_max_timeout'] ? absint( $settings['preloader_max_timeout'] ) : $defaults['preloader_max_timeout'];
 		$preloader_wait_mode       = isset( $settings['preloader_wait_mode'] ) && in_array( $settings['preloader_wait_mode'], [ 'page_load', 'video_end' ], true ) ? $settings['preloader_wait_mode'] : $defaults['preloader_wait_mode'];
-		$preloader_poster_url      = isset( $settings['preloader_poster_url'] ) ? (string) $settings['preloader_poster_url'] : '';
-		$preloader_video_webm      = isset( $settings['preloader_video_webm'] ) ? (string) $settings['preloader_video_webm'] : '';
 		$is_micro_interactions_active = isset( $settings['feature_micro_interactions'] ) ? ! empty( $settings['feature_micro_interactions'] ) : true;
 		$sticky_header_config         = self::get_sticky_header_config();
 		$is_sticky_header_active      = $sticky_header_config['enabled'];
@@ -898,28 +891,6 @@ class Damena_Admin_Settings {
 								<p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
 									<?php esc_html_e( '5000 ms recommended for page load mode; 8000+ ms for full video mode.', 'custom-damena-elementor-plugin' ); ?>
 								</p>
-							</div>
-
-							<div style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
-								<div>
-									<label for="damena-preloader-poster-url" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
-										<?php esc_html_e( 'Poster / Fallback Logo URL (Optional)', 'custom-damena-elementor-plugin' ); ?>
-									</label>
-									<input id="damena-preloader-poster-url" type="url" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_poster_url]" value="<?php echo esc_attr( $preloader_poster_url ); ?>" placeholder="https://..." style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
-									<p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
-										<?php esc_html_e( 'Use a dark-on-light vertical logo (PNG, WebP, or SVG) for instant frame-1 paint. Falls back to the site wordmark when empty.', 'custom-damena-elementor-plugin' ); ?>
-									</p>
-								</div>
-
-								<div>
-									<label for="damena-preloader-video-webm" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
-										<?php esc_html_e( 'WebM (VP9) Video URL (Optional)', 'custom-damena-elementor-plugin' ); ?>
-									</label>
-									<input id="damena-preloader-video-webm" type="url" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_video_webm]" value="<?php echo esc_attr( $preloader_video_webm ); ?>" placeholder="https://..." style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
-									<p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
-										<?php esc_html_e( 'Recommended for universal playback in Chrome, Firefox, and headless Chromium audits.', 'custom-damena-elementor-plugin' ); ?>
-									</p>
-								</div>
 							</div>
 						</div>
 

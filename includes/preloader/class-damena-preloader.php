@@ -91,47 +91,6 @@ class Damena_Preloader {
 	}
 
 	/**
-	 * Pick a high-contrast foreground color for fallback branding against a hex backdrop.
-	 *
-	 * @param string $hex Background hex color.
-	 * @return array{ink: string, track: string}
-	 */
-	private function get_contrast_colors( $hex ) {
-		$clean = ltrim( (string) $hex, '#' );
-		if ( 3 === strlen( $clean ) ) {
-			$clean = $clean[0] . $clean[0] . $clean[1] . $clean[1] . $clean[2] . $clean[2];
-		}
-		if ( 6 !== strlen( $clean ) ) {
-			return [
-				'ink'   => '#10273C',
-				'track' => 'rgba(16, 39, 60, 0.14)',
-			];
-		}
-
-		$r = hexdec( substr( $clean, 0, 2 ) ) / 255;
-		$g = hexdec( substr( $clean, 2, 2 ) ) / 255;
-		$b = hexdec( substr( $clean, 4, 2 ) ) / 255;
-
-		$to_linear = static function ( $c ) {
-			return ( $c <= 0.03928 ) ? ( $c / 12.92 ) : pow( ( $c + 0.055 ) / 1.055, 2.4 );
-		};
-
-		$luminance = 0.2126 * $to_linear( $r ) + 0.7152 * $to_linear( $g ) + 0.0722 * $to_linear( $b );
-
-		if ( $luminance < 0.45 ) {
-			return [
-				'ink'   => '#FFFFFF',
-				'track' => 'rgba(255, 255, 255, 0.22)',
-			];
-		}
-
-		return [
-			'ink'   => '#10273C',
-			'track' => 'rgba(16, 39, 60, 0.14)',
-		];
-	}
-
-	/**
 	 * Get preloader configuration values from plugin settings.
 	 *
 	 * @return array
@@ -176,14 +135,10 @@ class Damena_Preloader {
 		$default_h264   = site_url( '/wp-content/uploads/2026/10/Logo-Vertical-h264.mp4' );
 		$video_hevc_url = ! empty( $settings['preloader_video_hevc'] ) ? $settings['preloader_video_hevc'] : $default_hevc;
 		$video_h264_url = ! empty( $settings['preloader_video_h264'] ) ? $settings['preloader_video_h264'] : $default_h264;
-		$video_webm_url = ! empty( $settings['preloader_video_webm'] ) ? $settings['preloader_video_webm'] : '';
-		$poster_url     = ! empty( $settings['preloader_poster_url'] ) ? $settings['preloader_poster_url'] : '';
 
 		return [
 			'videoHevcUrl' => esc_url_raw( $video_hevc_url, [ 'http', 'https' ] ),
-			'videoWebmUrl' => '' !== $video_webm_url ? esc_url_raw( $video_webm_url, [ 'http', 'https' ] ) : '',
 			'videoH264Url' => esc_url_raw( $video_h264_url, [ 'http', 'https' ] ),
-			'posterUrl'    => '' !== $poster_url ? esc_url_raw( $poster_url, [ 'http', 'https' ] ) : '',
 			'bgColor'      => $bg_color,
 			'fadeDuration' => $fade_duration,
 			'minDuration'  => $min_duration,
@@ -202,12 +157,8 @@ class Damena_Preloader {
 			return;
 		}
 
-		$config   = $this->get_config();
-		$contrast = $this->get_contrast_colors( $config['bgColor'] );
+		$config = $this->get_config();
 		?>
-		<?php if ( ! empty( $config['posterUrl'] ) ) : ?>
-		<link rel="preload" href="<?php echo esc_url( $config['posterUrl'] ); ?>" as="image" fetchpriority="high">
-		<?php endif; ?>
 		<script id="damena-preloader-head-lock">
 			(function() {
 				var skip = false;
@@ -288,75 +239,7 @@ class Damena_Preloader {
 				padding: 20px;
 				box-sizing: border-box;
 			}
-			.damena-preloader__stage {
-				position: relative;
-				display: grid;
-				place-items: center;
-				width: 100%;
-				min-height: 120px;
-			}
-			.damena-preloader__fallback {
-				grid-area: 1 / 1;
-				display: flex;
-				flex-direction: column;
-				align-items: center;
-				justify-content: center;
-				gap: 14px;
-				width: 100%;
-				opacity: 1;
-				transition: opacity 250ms ease;
-			}
-			.damena-preloader__poster {
-				width: 100%;
-				height: auto;
-				max-height: 80vh;
-				max-height: 80dvh;
-				object-fit: contain;
-				display: block;
-			}
-			.damena-preloader__wordmark {
-				font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-				font-size: clamp(20px, 5vw, 28px);
-				font-weight: 700;
-				line-height: 1.2;
-				letter-spacing: 0.14em;
-				text-transform: uppercase;
-				color: <?php echo esc_attr( $contrast['ink'] ); ?>;
-				text-align: center;
-				margin: 0;
-			}
-			.damena-preloader__progress {
-				position: relative;
-				width: 96px;
-				height: 2px;
-				border-radius: 999px;
-				overflow: hidden;
-				background-color: <?php echo esc_attr( $contrast['track'] ); ?>;
-			}
-			.damena-preloader__progress::after {
-				content: "";
-				position: absolute;
-				inset: 0;
-				background-color: <?php echo esc_attr( $contrast['ink'] ); ?>;
-				transform-origin: left center;
-				transform: translateX(-100%) scaleX(0.45);
-				animation: damena-preloader-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-			}
-			@keyframes damena-preloader-slide {
-				0% {
-					transform: translateX(-100%) scaleX(0.45);
-				}
-				50% {
-					transform: translateX(35%) scaleX(0.65);
-				}
-				100% {
-					transform: translateX(100%) scaleX(0.45);
-				}
-			}
 			.damena-preloader__video {
-				grid-area: 1 / 1;
-				position: relative;
-				z-index: 1;
 				width: 100%;
 				height: auto;
 				max-height: 80vh;
@@ -364,21 +247,10 @@ class Damena_Preloader {
 				object-fit: contain;
 				display: block;
 				background: transparent;
-				opacity: 0;
-				transition: opacity 200ms ease;
-			}
-			.damena-preloader.damena-preloader--video-ready .damena-preloader__video {
-				opacity: 1;
-			}
-			.damena-preloader.damena-preloader--video-ready .damena-preloader__fallback {
-				opacity: 0;
-				pointer-events: none;
 			}
 			@media (prefers-reduced-motion: reduce) {
-				.damena-preloader,
-				.damena-preloader__progress::after {
+				.damena-preloader {
 					display: none !important;
-					animation: none !important;
 				}
 			}
 			.elementor-editor-active .damena-preloader,
@@ -399,34 +271,17 @@ class Damena_Preloader {
 
 		self::$rendered = true;
 		$config         = $this->get_config();
-		$site_name      = trim( (string) get_bloginfo( 'name' ) );
-		if ( '' === $site_name ) {
-			$site_name = 'Damena';
-		}
 		?>
 		<div id="damena-preloader" class="damena-preloader" role="status" aria-live="polite" aria-label="<?php esc_attr_e( 'Loading page', 'custom-damena-elementor-plugin' ); ?>">
 			<div class="damena-preloader__inner">
-				<div class="damena-preloader__stage">
-					<div class="damena-preloader__fallback">
-						<?php if ( ! empty( $config['posterUrl'] ) ) : ?>
-							<img class="damena-preloader__poster" src="<?php echo esc_url( $config['posterUrl'] ); ?>" alt="<?php echo esc_attr( $site_name ); ?>" width="<?php echo esc_attr( $config['width'] ); ?>" height="<?php echo esc_attr( $config['width'] ); ?>" fetchpriority="high" decoding="sync">
-						<?php else : ?>
-							<span class="damena-preloader__wordmark"><?php echo esc_html( $site_name ); ?></span>
-						<?php endif; ?>
-						<span class="damena-preloader__progress" aria-hidden="true"></span>
-					</div>
-					<video id="damena-preloader-video" class="damena-preloader__video" width="<?php echo esc_attr( $config['width'] ); ?>" height="<?php echo esc_attr( $config['width'] ); ?>"<?php echo ! empty( $config['posterUrl'] ) ? ' poster="' . esc_url( $config['posterUrl'] ) . '"' : ''; ?> autoplay muted playsinline preload="metadata" aria-hidden="true">
-						<?php if ( ! empty( $config['videoHevcUrl'] ) ) : ?>
-							<source src="<?php echo esc_url( $config['videoHevcUrl'] ); ?>" type='video/mp4; codecs="hvc1"'>
-						<?php endif; ?>
-						<?php if ( ! empty( $config['videoWebmUrl'] ) ) : ?>
-							<source src="<?php echo esc_url( $config['videoWebmUrl'] ); ?>" type="video/webm">
-						<?php endif; ?>
-						<?php if ( ! empty( $config['videoH264Url'] ) ) : ?>
-							<source src="<?php echo esc_url( $config['videoH264Url'] ); ?>" type="video/mp4">
-						<?php endif; ?>
-					</video>
-				</div>
+				<video id="damena-preloader-video" class="damena-preloader__video" width="<?php echo esc_attr( $config['width'] ); ?>" height="<?php echo esc_attr( $config['width'] ); ?>" autoplay muted playsinline preload="auto">
+					<?php if ( ! empty( $config['videoHevcUrl'] ) ) : ?>
+						<source src="<?php echo esc_url( $config['videoHevcUrl'] ); ?>" type='video/mp4; codecs="hvc1"'>
+					<?php endif; ?>
+					<?php if ( ! empty( $config['videoH264Url'] ) ) : ?>
+						<source src="<?php echo esc_url( $config['videoH264Url'] ); ?>" type="video/mp4">
+					<?php endif; ?>
+				</video>
 			</div>
 		</div>
 		<script id="damena-preloader-config">
