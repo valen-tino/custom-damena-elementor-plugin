@@ -29,6 +29,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Damena_Buyer_Accounts {
 
 	/**
+	 * Default sender email address used for wp_mail() account messages.
+	 */
+	const DEFAULT_MAIL_FROM = 'noreply@damenabali.com';
+
+	/**
 	 * Single instance.
 	 *
 	 * @var Damena_Buyer_Accounts|null
@@ -94,6 +99,9 @@ class Damena_Buyer_Accounts {
 		// page, buyers skip the dashboard after a successful login.
 		add_action( 'wp_login_failed', [ $this, 'redirect_failed_login' ] );
 		add_filter( 'login_redirect', [ $this, 'filter_login_redirect' ], 10, 3 );
+
+		// Replace WordPress's default wordpress@<host> sender address with the branded noreply address.
+		add_filter( 'wp_mail_from', [ $this, 'filter_default_mail_from' ], 5 );
 
 		// Deprecation admin notice while [damena_register] remains placed on a page.
 		if ( is_admin() ) {
@@ -820,6 +828,22 @@ class Damena_Buyer_Accounts {
 	}
 
 	/**
+	 * Replace WordPress's default wordpress@<host> sender address for wp_mail().
+	 *
+	 * Leaves explicit From headers (widget settings, PRO Elements forms) and
+	 * higher-priority SMTP plugin overrides untouched.
+	 *
+	 * @param string $from_email Candidate sender email address.
+	 * @return string
+	 */
+	public function filter_default_mail_from( $from_email ) {
+		if ( is_string( $from_email ) && 0 === stripos( trim( $from_email ), 'wordpress@' ) ) {
+			return self::DEFAULT_MAIL_FROM;
+		}
+		return $from_email;
+	}
+
+	/**
 	 * Failed login (wrong email or password) on the wp-login.php form:
 	 * back to the branded login page with the error banner. AJAX,
 	 * REST and XML-RPC flows handle their own errors and are left
@@ -1063,12 +1087,20 @@ class Damena_Buyer_Accounts {
 				home_url( '/reset-password/' )
 			);
 
-			$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+			$site      = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+			$from_name = trim( str_replace( [ "\r", "\n", "\0", '<', '>', '"' ], '', $site ) );
+			if ( '' === $from_name ) {
+				$from_name = 'Damena';
+			}
+			$headers = [
+				sprintf( 'From: %s <%s>', $from_name, self::DEFAULT_MAIL_FROM ),
+				'Content-Type: text/plain; charset=UTF-8',
+			];
 			$body = "Someone requested a password reset for your account at {$site}.\n\n"
 				. "To set a new password, open this link:\n{$reset_url}\n\n"
 				. "The link expires in 24 hours. If you did not request this, you can ignore this email and your password stays unchanged.\n\n"
 				. $site;
-			$sent = wp_mail( $user->user_email, "Password reset request for {$site}", $body );
+			$sent = wp_mail( $user->user_email, "Password reset request for {$site}", $body, $headers );
 
 			if ( ! $sent ) {
 				error_log(

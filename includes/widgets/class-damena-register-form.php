@@ -708,7 +708,7 @@ class Damena_Register_Form extends Widget_Base {
 			[
 				'label'       => esc_html__( 'Reply-To', 'custom-damena-elementor-plugin' ),
 				'type'        => Controls_Manager::TEXT,
-				'default'     => (string) get_option( 'admin_email' ),
+				'default'     => Damena_Register_Handler::get_default_from_email(),
 				'render_type' => 'none',
 				'dynamic'     => [ 'active' => true ],
 			]
@@ -871,7 +871,7 @@ class Damena_Register_Form extends Widget_Base {
 			[
 				'label'       => esc_html__( 'Reply-To', 'custom-damena-elementor-plugin' ),
 				'type'        => Controls_Manager::TEXT,
-				'default'     => (string) get_option( 'admin_email' ),
+				'default'     => Damena_Register_Handler::get_default_from_email(),
 				'render_type' => 'none',
 				'dynamic'     => [ 'active' => true ],
 			]
