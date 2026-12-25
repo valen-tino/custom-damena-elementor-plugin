@@ -19,11 +19,11 @@ A modular, lightweight WordPress plugin providing custom Elementor widgets for *
   - Supports `style` (`solid`, `subtle`, `outline`) and `size` (`sm`, `md`, `lg`).
   - `[damena_product_terms]` (and `[damena_fish_cuts]`, `[damena_fish_types]`) render comma-separated taxonomy/meta lists.
 - **Branded Video Page Preloader**:
-  - Fullscreen branded preloader displaying an animated vertical logo video (`Logo-Vertical-*.mp4`, HEVC + H.264 fallback) centered on a configurable backdrop while the page finishes loading.
-  - Configurable in **Damena Elements > Settings & Features** (background color, video dimensions, show-once-per-session frequency, and safety timeout).
-  - Applies an immediate `<head>` scroll-lock while active, skips locking in `<head>` on repeat `showOnce` session visits, and dispatches `damena:preloader:done` when dismissed.
+  - Fullscreen branded preloader displaying an animated vertical logo video (`Logo-Vertical-*.mp4`, HEVC + optional VP9 WebM + H.264 fallback) over an instant frame-1 branded fallback (optional static `poster`/logo URL or contrast-aware site wordmark + subtle GPU-composited progress indicator) so the viewport never paints blank white.
+  - Configurable in **Damena Elements > Settings & Features**: background color, video width, show-once-per-session frequency (default on), dismissal mode (`page_load` + `min_duration` `1200ms` default, or `video_end`), fade duration (`400ms` default), safety timeout (`5000ms` default), optional poster/fallback logo URL, and optional VP9 WebM video URL.
+  - Applies an immediate `<head>` scroll-lock while active, skips locking in `<head>` on repeat `showOnce` visits and `prefers-reduced-motion: reduce`, loads `damena-preloader.js` with `defer` (WP 6.3+ `strategy` with WP 5.8–6.2 filter fallback), fails open on autoplay rejection, source/network errors, stalls, or a `1800ms` playback-start watchdog, and dispatches `damena:preloader:done` on `window` when dismissed.
   - **Cross-Page URL Anchor (`#hash`) Support**: After unlocking scroll at the start of fade-out, deterministically scrolls to `window.location.hash` targets (such as `/products/#the-catalogue`) with Elementor sticky-header / `#wpadminbar` clearance, visible-node resolution for responsive Elementor duplicates, and `load` re-alignment after early click/timeout dismissal.
-  - Built-in fail-safe timeout and click-to-dismiss prevent the site from hanging if external assets stall; automatically bypassed inside the Elementor editor and preview.
+  - Automatically bypassed inside the Elementor editor and preview.
 - **Sticky Header Scroll Safeguard** (`assets/css/damena-sticky-header.css`, `assets/js/damena-sticky-header.js`):
   - Keeps sticky headers (`.elementor-location-header`, `.sticky-menu`) transparent at scroll top over dark heroes while immediately applying an opaque `#10273C` (configurable) background with elevated `z-index` once scroll exceeds the trigger offset, preventing transparent white nav overlap over light sections. Configurable and toggleable in **Damena Elements > Settings & Features**.
 - **Site-Wide Micro-Interactions & Transitions**:
@@ -145,7 +145,6 @@ custom-damena-elementor-plugin/
     │   ├── damena-login-enhance.css      # /login/ validation & universal password toggle styles
     │   ├── damena-micro-interactions.css # Site-wide interactive transitions & micro-interactions
     │   ├── damena-mobile-menu.css        # Touch-safe Mobile Menu & <dialog> drawer styles
-    │   ├── damena-preloader.css          # Preloader overlay & transitions stylesheet
     │   ├── damena-process-timeline.css   # Scoped CSS (.damena-process-timeline-wrapper)
     │   ├── damena-register-form.css      # Scoped Register Form widget styles
     │   └── damena-sticky-header.css      # Scoped Sticky Header Scroll Safeguard styles
@@ -164,9 +163,6 @@ custom-damena-elementor-plugin/
     │   ├── damena-sticky-header.js       # Immediate scroll-threshold sticky header state controller
     │   └── vendor/
     │       └── lottie.min.js             # Self-hosted Lottie-Web runtime (v5.12.2)
-    └── lottie/
-        ├── lottie-logo-vertical-optimized.json # Compressed Lottie animation asset
-        └── lottie-logo-vertical.json           # Original Lottie animation source
 ```
 
 ---

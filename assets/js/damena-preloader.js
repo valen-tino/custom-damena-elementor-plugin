@@ -1,12 +1,11 @@
 /**
  * Damena Video Preloader Client Controller
  *
- * Plays the branded video animation centered on screen.
- * Strictly guarantees that:
- * 1. The video media is loaded and ready before playback begins.
- * 2. The entire video animation plays through completely (~7s).
- * 3. The website is fully loaded (window.load / document.readyState === 'complete').
- * Only when BOTH the video completes and the page is loaded does the preloader smoothly transition away.
+ * Plays the branded video animation centered on screen over an instant fallback mark.
+ * Supports two configurable dismissal modes:
+ * - 'page_load' (default): dismisses smoothly once window.load completes and minDuration elapses.
+ * - 'video_end': waits for both video completion and window.load (capped by safety watchdogs/maxTimeout).
+ * Fails open immediately on reduced motion, autoplay rejection, source errors, or stalled playback.
  */
 (function() {
   'use strict';
@@ -309,9 +308,17 @@
     }
 
     var config = window.DamenaPreloaderConfig || {};
-    var fadeDuration = parseInt(config.fadeDuration, 10) || 800;
-    var maxTimeout = parseInt(config.maxTimeout, 10) || 12000;
+    var parsedFade = parseInt(config.fadeDuration, 10);
+    var parsedMin = parseInt(config.minDuration, 10);
+    var parsedMax = parseInt(config.maxTimeout, 10);
+    var fadeDuration = isFinite(parsedFade) ? Math.min(1500, Math.max(100, parsedFade)) : 400;
+    var minDuration = isFinite(parsedMin) ? Math.min(5000, Math.max(0, parsedMin)) : 1200;
+    var maxTimeout = isFinite(parsedMax) ? Math.min(15000, Math.max(500, parsedMax)) : 5000;
+    var waitMode = (config.waitMode === 'video_end') ? 'video_end' : 'page_load';
     var showOnce = Boolean(config.showOnce);
+    var startTime = (window.performance && typeof window.performance.now === 'function')
+      ? window.performance.now()
+      : Date.now();
 
     function removeScrollLock() {
       if (document.documentElement) {
@@ -343,6 +350,24 @@
     }
 
     isInitialized = true;
+
+    // 0. Honor reduced-motion preference immediately
+    var prefersReduced = false;
+    try {
+      prefersReduced = Boolean(
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      );
+    } catch (e) {}
+
+    if (prefersReduced) {
+      removeScrollLock();
+      if (loader && loader.parentNode) {
+        loader.parentNode.removeChild(loader);
+      }
+      scheduleHashScroll();
+      dispatchPreloaderDone();
+      return;
+    }
 
     // 1. Session storage check
     if (showOnce && window.sessionStorage) {
@@ -380,12 +405,61 @@
     loader.style.transition = 'opacity ' + fadeDuration + 'ms cubic-bezier(0.4, 0, 0.2, 1), visibility ' + fadeDuration + 'ms cubic-bezier(0.4, 0, 0.2, 1)';
 
     var isDismissed = false;
+    var isCleanedUp = false;
     var isWindowLoaded = (document.readyState === 'complete');
     var isVideoFinished = false;
+    var isVideoReady = false;
+    var dismissTimer = null;
+    var maxTimeoutTimer = null;
+    var startWatchdogTimer = null;
+    var stallTimer = null;
+
+    function clearTimers() {
+      if (dismissTimer) {
+        clearTimeout(dismissTimer);
+        dismissTimer = null;
+      }
+      if (maxTimeoutTimer) {
+        clearTimeout(maxTimeoutTimer);
+        maxTimeoutTimer = null;
+      }
+      if (startWatchdogTimer) {
+        clearTimeout(startWatchdogTimer);
+        startWatchdogTimer = null;
+      }
+      if (stallTimer) {
+        clearTimeout(stallTimer);
+        stallTimer = null;
+      }
+    }
+
+    function getElapsedMs() {
+      var now = (window.performance && typeof window.performance.now === 'function')
+        ? window.performance.now()
+        : Date.now();
+      return Math.max(0, now - startTime);
+    }
+
+    function markVideoReady() {
+      if (isVideoReady || isDismissed) {
+        return;
+      }
+      isVideoReady = true;
+      if (startWatchdogTimer) {
+        clearTimeout(startWatchdogTimer);
+        startWatchdogTimer = null;
+      }
+      if (stallTimer) {
+        clearTimeout(stallTimer);
+        stallTimer = null;
+      }
+      loader.classList.add('damena-preloader--video-ready');
+    }
 
     function dismissPreloader() {
       if (isDismissed) return;
       isDismissed = true;
+      clearTimers();
 
       removeScrollLock();
       // Snap to the URL hash target while the overlay is still opaque at the start of its fade-out.
@@ -403,6 +477,10 @@
       loader.style.pointerEvents = 'none';
 
       var cleanup = function() {
+        if (isCleanedUp) {
+          return;
+        }
+        isCleanedUp = true;
         if (video) {
           try {
             video.pause();
@@ -418,11 +496,29 @@
       setTimeout(cleanup, fadeDuration + 200);
     }
 
-    // Check if both prerequisites are satisfied
+    // Check if prerequisites for the active wait mode are satisfied
     function checkPrerequisites() {
-      if (isVideoFinished && isWindowLoaded) {
-        dismissPreloader();
+      if (isDismissed) {
+        return;
       }
+
+      var readyToDismiss = (waitMode === 'video_end')
+        ? (isVideoFinished && isWindowLoaded)
+        : isWindowLoaded;
+
+      if (!readyToDismiss) {
+        return;
+      }
+
+      var remaining = Math.max(0, minDuration - getElapsedMs());
+      if (remaining > 0) {
+        if (!dismissTimer) {
+          dismissTimer = setTimeout(dismissPreloader, remaining);
+        }
+        return;
+      }
+
+      dismissPreloader();
     }
 
     // 2. Video Loading & Playback Lifecycle
@@ -433,20 +529,62 @@
       function onVideoEnd() {
         if (isVideoFinished) return;
         isVideoFinished = true;
+        if (startWatchdogTimer) {
+          clearTimeout(startWatchdogTimer);
+          startWatchdogTimer = null;
+        }
+        if (stallTimer) {
+          clearTimeout(stallTimer);
+          stallTimer = null;
+        }
         checkPrerequisites();
       }
 
       function startPlayback() {
-        var playPromise = video.play();
-        if (playPromise !== undefined) {
+        if (isDismissed || isVideoFinished) {
+          return;
+        }
+        var playPromise;
+        try {
+          playPromise = video.play();
+        } catch (e) {
+          onVideoEnd();
+          return;
+        }
+        if (playPromise && typeof playPromise.catch === 'function') {
           playPromise.catch(function() {
-            // Autoplay restriction fallback
+            onVideoEnd();
           });
         }
       }
 
-      // Check if video is already ready to play
-      if (video.readyState >= 3) {
+      function scheduleStallFallback() {
+        if (isVideoReady || isVideoFinished || isDismissed || stallTimer) {
+          return;
+        }
+        stallTimer = setTimeout(function() {
+          stallTimer = null;
+          if (!isVideoReady && video.readyState < 2) {
+            onVideoEnd();
+          }
+        }, 1200);
+      }
+
+      // Reveal video layer only once a real frame is ready/playing
+      video.addEventListener('playing', markVideoReady, { once: true });
+      video.addEventListener('loadeddata', function() {
+        if (video.readyState >= 2 && !video.paused) {
+          markVideoReady();
+        }
+      }, { once: true });
+
+      // Catch early load/source failures or frames already ready before deferred script ran
+      if (video.error || video.networkState === 3) {
+        onVideoEnd();
+      } else if (video.readyState >= 2) {
+        if (video.currentTime > 0) {
+          markVideoReady();
+        }
         startPlayback();
       } else {
         video.addEventListener('canplaythrough', startPlayback, { once: true });
@@ -458,16 +596,36 @@
 
       // Fallback check on timeupdate if ended event is delayed by browser
       video.addEventListener('timeupdate', function() {
+        if (video.currentTime > 0) {
+          markVideoReady();
+        }
         if (video.duration && video.currentTime >= (video.duration - 0.15)) {
           onVideoEnd();
         }
       });
 
-      // Error resilience: if video fails to load, do not lock user out
-      video.addEventListener('error', function() {
-        isVideoFinished = true;
-        checkPrerequisites();
-      });
+      // Error & stall resilience: never leave the user or auditor stuck on a blank video
+      video.addEventListener('error', onVideoEnd);
+      video.addEventListener('stalled', scheduleStallFallback);
+      video.addEventListener('abort', scheduleStallFallback);
+
+      var sources = video.querySelectorAll('source');
+      if (sources.length > 0) {
+        var lastSource = sources[sources.length - 1];
+        lastSource.addEventListener('error', function() {
+          if (!isVideoReady) {
+            onVideoEnd();
+          }
+        });
+      }
+
+      // Fail-open if playback never advances past frame 0 (e.g. missing codec or blocked autoplay)
+      startWatchdogTimer = setTimeout(function() {
+        startWatchdogTimer = null;
+        if (!isVideoReady && !isVideoFinished) {
+          onVideoEnd();
+        }
+      }, 1800);
     } else {
       // If no video element exists, mark video condition as satisfied
       isVideoFinished = true;
@@ -485,7 +643,7 @@
     }
 
     // 4. Safety fallback: always dismiss if external assets or network hang
-    setTimeout(dismissPreloader, maxTimeout);
+    maxTimeoutTimer = setTimeout(dismissPreloader, maxTimeout);
 
     // 5. Manual tap/click escape
     loader.addEventListener('click', dismissPreloader);

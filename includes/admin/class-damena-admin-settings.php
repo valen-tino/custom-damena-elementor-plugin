@@ -67,11 +67,14 @@ class Damena_Admin_Settings {
 			'tool_fish_importer'             => 1,
 			'feature_preloader'              => 1,
 			'preloader_bg_color'             => '#ffffff',
-			'preloader_fade_duration'        => 800,
-			'preloader_min_duration'         => 500,
-			'preloader_max_timeout'          => 8000,
-			'preloader_show_once'            => 0,
+			'preloader_fade_duration'        => 400,
+			'preloader_min_duration'         => 1200,
+			'preloader_max_timeout'          => 5000,
+			'preloader_show_once'            => 1,
 			'preloader_width'                => 360,
+			'preloader_wait_mode'            => 'page_load',
+			'preloader_poster_url'           => '',
+			'preloader_video_webm'           => '',
 			'feature_micro_interactions'     => 1,
 			'feature_sticky_header'          => 1,
 			'sticky_header_bg_color'         => '#10273C',
@@ -249,14 +252,27 @@ class Damena_Admin_Settings {
 
 		foreach ( array_keys( $defaults ) as $key ) {
 			if ( $key === 'preloader_bg_color' ) {
-				$sanitized[ $key ] = ! empty( $input[ $key ] ) ? sanitize_hex_color( $input[ $key ] ) : '#ffffff';
+				$hex               = ! empty( $input[ $key ] ) ? sanitize_hex_color( $input[ $key ] ) : '';
+				$sanitized[ $key ] = $hex ? $hex : $defaults[ $key ];
 			} elseif ( $key === 'sticky_header_bg_color' ) {
 				$hex               = ! empty( $input[ $key ] ) ? sanitize_hex_color( $input[ $key ] ) : '';
 				$sanitized[ $key ] = $hex ? $hex : '#10273C';
 			} elseif ( $key === 'sticky_header_scroll_offset' ) {
 				$sanitized[ $key ] = isset( $input[ $key ] ) ? min( 300, absint( $input[ $key ] ) ) : $defaults[ $key ];
-			} elseif ( in_array( $key, [ 'preloader_fade_duration', 'preloader_min_duration', 'preloader_max_timeout', 'preloader_width' ], true ) ) {
-				$sanitized[ $key ] = isset( $input[ $key ] ) ? absint( $input[ $key ] ) : $defaults[ $key ];
+			} elseif ( $key === 'preloader_fade_duration' ) {
+				$sanitized[ $key ] = isset( $input[ $key ] ) && '' !== $input[ $key ] ? min( 1500, max( 100, absint( $input[ $key ] ) ) ) : $defaults[ $key ];
+			} elseif ( $key === 'preloader_min_duration' ) {
+				$sanitized[ $key ] = isset( $input[ $key ] ) && '' !== $input[ $key ] ? min( 5000, absint( $input[ $key ] ) ) : $defaults[ $key ];
+			} elseif ( $key === 'preloader_max_timeout' ) {
+				$sanitized[ $key ] = isset( $input[ $key ] ) && '' !== $input[ $key ] ? min( 15000, max( 500, absint( $input[ $key ] ) ) ) : $defaults[ $key ];
+			} elseif ( $key === 'preloader_width' ) {
+				$sanitized[ $key ] = isset( $input[ $key ] ) && '' !== $input[ $key ] ? min( 800, max( 160, absint( $input[ $key ] ) ) ) : $defaults[ $key ];
+			} elseif ( $key === 'preloader_wait_mode' ) {
+				$mode              = isset( $input[ $key ] ) ? sanitize_key( wp_unslash( $input[ $key ] ) ) : $defaults[ $key ];
+				$sanitized[ $key ] = in_array( $mode, [ 'page_load', 'video_end' ], true ) ? $mode : $defaults[ $key ];
+			} elseif ( in_array( $key, [ 'preloader_poster_url', 'preloader_video_webm' ], true ) ) {
+				$raw_url           = isset( $input[ $key ] ) ? trim( (string) wp_unslash( $input[ $key ] ) ) : '';
+				$sanitized[ $key ] = '' !== $raw_url ? esc_url_raw( $raw_url, [ 'http', 'https' ] ) : '';
 			} else {
 				$sanitized[ $key ] = ! empty( $input[ $key ] ) ? 1 : 0;
 			}
@@ -312,11 +328,17 @@ class Damena_Admin_Settings {
 		$is_terms_shortcode_active = isset( $settings['shortcode_product_terms'] ) ? ! empty( $settings['shortcode_product_terms'] ) : true;
 		$is_redirect_active        = isset( $settings['redirect_fish_product_archive'] ) ? ! empty( $settings['redirect_fish_product_archive'] ) : true;
 		$is_importer_active        = ! empty( $settings['tool_fish_importer'] );
-		$is_preloader_active       = isset( $settings['feature_preloader'] ) ? ! empty( $settings['feature_preloader'] ) : true;
-		$preloader_bg_color        = ! empty( $settings['preloader_bg_color'] ) ? $settings['preloader_bg_color'] : '#ffffff';
-		$preloader_width           = ! empty( $settings['preloader_width'] ) ? $settings['preloader_width'] : 360;
-		$preloader_show_once       = ! empty( $settings['preloader_show_once'] );
-		$preloader_timeout         = ! empty( $settings['preloader_max_timeout'] ) ? $settings['preloader_max_timeout'] : 12000;
+		$defaults                  = self::get_default_features();
+		$is_preloader_active       = array_key_exists( 'feature_preloader', $settings ) ? ! empty( $settings['feature_preloader'] ) : (bool) $defaults['feature_preloader'];
+		$preloader_bg_color        = ! empty( $settings['preloader_bg_color'] ) ? $settings['preloader_bg_color'] : $defaults['preloader_bg_color'];
+		$preloader_width           = isset( $settings['preloader_width'] ) && '' !== $settings['preloader_width'] ? absint( $settings['preloader_width'] ) : $defaults['preloader_width'];
+		$preloader_show_once       = array_key_exists( 'preloader_show_once', $settings ) ? ! empty( $settings['preloader_show_once'] ) : (bool) $defaults['preloader_show_once'];
+		$preloader_fade_duration   = isset( $settings['preloader_fade_duration'] ) && '' !== $settings['preloader_fade_duration'] ? absint( $settings['preloader_fade_duration'] ) : $defaults['preloader_fade_duration'];
+		$preloader_min_duration    = isset( $settings['preloader_min_duration'] ) && '' !== $settings['preloader_min_duration'] ? absint( $settings['preloader_min_duration'] ) : $defaults['preloader_min_duration'];
+		$preloader_timeout         = isset( $settings['preloader_max_timeout'] ) && '' !== $settings['preloader_max_timeout'] ? absint( $settings['preloader_max_timeout'] ) : $defaults['preloader_max_timeout'];
+		$preloader_wait_mode       = isset( $settings['preloader_wait_mode'] ) && in_array( $settings['preloader_wait_mode'], [ 'page_load', 'video_end' ], true ) ? $settings['preloader_wait_mode'] : $defaults['preloader_wait_mode'];
+		$preloader_poster_url      = isset( $settings['preloader_poster_url'] ) ? (string) $settings['preloader_poster_url'] : '';
+		$preloader_video_webm      = isset( $settings['preloader_video_webm'] ) ? (string) $settings['preloader_video_webm'] : '';
 		$is_micro_interactions_active = isset( $settings['feature_micro_interactions'] ) ? ! empty( $settings['feature_micro_interactions'] ) : true;
 		$sticky_header_config         = self::get_sticky_header_config();
 		$is_sticky_header_active      = $sticky_header_config['enabled'];
@@ -816,39 +838,88 @@ class Damena_Admin_Settings {
 							</label>
 						</div>
 
-						<div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+						<div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
 							<div>
-								<label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+								<label for="damena-preloader-bg" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
 									<?php esc_html_e( 'Background Color', 'custom-damena-elementor-plugin' ); ?>
 								</label>
 								<div style="display: flex; align-items: center; gap: 8px;">
-									<input type="color" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_bg_color]" value="<?php echo esc_attr( $preloader_bg_color ); ?>" style="width: 36px; height: 32px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
-									<input type="text" value="<?php echo esc_attr( $preloader_bg_color ); ?>" readonly style="width: 80px; font-size: 12px; font-family: monospace; padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc;">
+									<input id="damena-preloader-bg" type="color" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_bg_color]" value="<?php echo esc_attr( $preloader_bg_color ); ?>" oninput="this.nextElementSibling.value = this.value.toUpperCase();" style="width: 36px; height: 32px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
+									<input type="text" value="<?php echo esc_attr( strtoupper( $preloader_bg_color ) ); ?>" readonly aria-label="<?php esc_attr_e( 'Preloader background hex color', 'custom-damena-elementor-plugin' ); ?>" style="width: 86px; font-size: 12px; font-family: monospace; padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 4px; background: #f8fafc;">
 								</div>
 							</div>
 
 							<div>
-								<label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+								<label for="damena-preloader-width" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
 									<?php esc_html_e( 'Video Width (px)', 'custom-damena-elementor-plugin' ); ?>
 								</label>
-								<input type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_width]" value="<?php echo esc_attr( $preloader_width ); ?>" min="160" max="800" step="10" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+								<input id="damena-preloader-width" type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_width]" value="<?php echo esc_attr( $preloader_width ); ?>" min="160" max="800" step="10" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
 							</div>
 
 							<div>
-								<label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+								<label style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
 									<?php esc_html_e( 'Display Frequency', 'custom-damena-elementor-plugin' ); ?>
 								</label>
-								<label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #475569; margin-top: 6px;">
+								<label style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: #475569; margin-top: 6px;">
 									<input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_show_once]" value="1" <?php checked( $preloader_show_once ); ?>>
 									<?php esc_html_e( 'Show once per session only', 'custom-damena-elementor-plugin' ); ?>
 								</label>
 							</div>
 
 							<div>
-								<label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+								<label for="damena-preloader-wait-mode" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+									<?php esc_html_e( 'Dismissal Mode', 'custom-damena-elementor-plugin' ); ?>
+								</label>
+								<select id="damena-preloader-wait-mode" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_wait_mode]" style="max-width: 100%; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+									<option value="page_load" <?php selected( $preloader_wait_mode, 'page_load' ); ?>><?php esc_html_e( 'Page load + min duration (recommended)', 'custom-damena-elementor-plugin' ); ?></option>
+									<option value="video_end" <?php selected( $preloader_wait_mode, 'video_end' ); ?>><?php esc_html_e( 'Wait for full video playback', 'custom-damena-elementor-plugin' ); ?></option>
+								</select>
+							</div>
+
+							<div>
+								<label for="damena-preloader-min-duration" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+									<?php esc_html_e( 'Min Display Duration (ms)', 'custom-damena-elementor-plugin' ); ?>
+								</label>
+								<input id="damena-preloader-min-duration" type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_min_duration]" value="<?php echo esc_attr( $preloader_min_duration ); ?>" min="0" max="5000" step="100" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+							</div>
+
+							<div>
+								<label for="damena-preloader-fade-duration" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+									<?php esc_html_e( 'Fade Duration (ms)', 'custom-damena-elementor-plugin' ); ?>
+								</label>
+								<input id="damena-preloader-fade-duration" type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_fade_duration]" value="<?php echo esc_attr( $preloader_fade_duration ); ?>" min="100" max="1500" step="50" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+							</div>
+
+							<div>
+								<label for="damena-preloader-timeout" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
 									<?php esc_html_e( 'Safety Timeout (ms)', 'custom-damena-elementor-plugin' ); ?>
 								</label>
-								<input type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_max_timeout]" value="<?php echo esc_attr( $preloader_timeout ); ?>" min="2000" max="15000" step="500" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+								<input id="damena-preloader-timeout" type="number" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_max_timeout]" value="<?php echo esc_attr( $preloader_timeout ); ?>" min="500" max="15000" step="500" style="width: 100px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+								<p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
+									<?php esc_html_e( '5000 ms recommended for page load mode; 8000+ ms for full video mode.', 'custom-damena-elementor-plugin' ); ?>
+								</p>
+							</div>
+
+							<div style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+								<div>
+									<label for="damena-preloader-poster-url" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+										<?php esc_html_e( 'Poster / Fallback Logo URL (Optional)', 'custom-damena-elementor-plugin' ); ?>
+									</label>
+									<input id="damena-preloader-poster-url" type="url" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_poster_url]" value="<?php echo esc_attr( $preloader_poster_url ); ?>" placeholder="https://..." style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+									<p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
+										<?php esc_html_e( 'Use a dark-on-light vertical logo (PNG, WebP, or SVG) for instant frame-1 paint. Falls back to the site wordmark when empty.', 'custom-damena-elementor-plugin' ); ?>
+									</p>
+								</div>
+
+								<div>
+									<label for="damena-preloader-video-webm" style="display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #334155;">
+										<?php esc_html_e( 'WebM (VP9) Video URL (Optional)', 'custom-damena-elementor-plugin' ); ?>
+									</label>
+									<input id="damena-preloader-video-webm" type="url" name="<?php echo esc_attr( self::OPTION_NAME ); ?>[preloader_video_webm]" value="<?php echo esc_attr( $preloader_video_webm ); ?>" placeholder="https://..." style="width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px;">
+									<p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">
+										<?php esc_html_e( 'Recommended for universal playback in Chrome, Firefox, and headless Chromium audits.', 'custom-damena-elementor-plugin' ); ?>
+									</p>
+								</div>
 							</div>
 						</div>
 

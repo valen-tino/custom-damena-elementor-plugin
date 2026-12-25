@@ -53,7 +53,7 @@
 	window.addEventListener( 'resize', requestSync, { passive: true } );
 	window.addEventListener( 'hashchange', syncStickyHeaders );
 	window.addEventListener( 'load', syncStickyHeaders );
-	document.addEventListener( 'damena:preloader:done', syncStickyHeaders );
+	window.addEventListener( 'damena:preloader:done', syncStickyHeaders );
 
 	if ( window.jQuery ) {
 		window.jQuery( window ).on( 'elementor/frontend/init', function () {
